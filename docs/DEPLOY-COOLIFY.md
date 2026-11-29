@@ -25,21 +25,20 @@ O campo Domains do Coolify não aceita curinga. O roteamento já está no `docke
 
 **2. Token da API do Cloudflare.** Em *My Profile > API Tokens > Create Token*, use o modelo **Edit zone DNS**, restrito à zona do domínio. Copie o token. Ele só é mostrado uma vez.
 
-**3. Resolver no proxy do Coolify.** Em *Servers > (servidor) > Proxy > Configuration*, acrescente ao serviço `traefik`:
+**3. Resolver no proxy do Coolify.** O roteador usa o resolver chamado `cloudflare`. Se o proxy (*Servers > (servidor) > Proxy > Configuration*) ainda não tiver esse resolver, acrescente ao serviço `traefik`:
 
 ```yaml
     environment:
-      - CF_DNS_API_TOKEN=cole-o-token-aqui
+      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN:?Defina o token da Cloudflare}
     command:
       # ...mantenha as linhas que já existem e acrescente:
-      - '--certificatesresolvers.letsencrypt-dns.acme.email=seu-email@exemplo.com'
-      - '--certificatesresolvers.letsencrypt-dns.acme.storage=/traefik/acme-dns.json'
-      - '--certificatesresolvers.letsencrypt-dns.acme.dnschallenge=true'
-      - '--certificatesresolvers.letsencrypt-dns.acme.dnschallenge.provider=cloudflare'
-      - '--certificatesresolvers.letsencrypt-dns.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53'
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge=true"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53"
+      - "--certificatesresolvers.cloudflare.acme.storage=/traefik/acme-cloudflare.json"
 ```
 
-Se a seção `environment` já existir, só acrescente a linha do token. Salve e clique em **Restart Proxy**.
+O token precisa ter permissão de edição de DNS na zona do domínio. Salve e clique em **Restart Proxy**.
 
 **4. Redeploy** do recurso. Na primeira visita a um subdomínio, o Traefik emite o certificado `*.PLATFORM_DOMAIN`, o que leva de 30 a 90 segundos. Esse certificado vale para todas as profissionais.
 
