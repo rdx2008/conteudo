@@ -2,6 +2,7 @@
 
 use App\Enums\Module;
 use App\Enums\TenantStatus;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Plan;
 use Database\Factories\TenantFactory;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -36,8 +37,12 @@ it('bloqueia o módulo não contratado com a tela de contratação', function ()
 it('responde 200 na navegação Inertia para renderizar a tela de bloqueio', function () {
     $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana');
 
+    // O cliente Inertia sempre manda a versão dos assets. Sem ela, com o
+    // build do Vite presente, o servidor responde 409 pedindo recarga.
+    $version = (string) app(HandleInertiaRequests::class)->version(request());
+
     $this->actingAs($tenant->owner)
-        ->get(tenantUrl($tenant, 'painel/packs'), ['X-Inertia' => 'true'])
+        ->get(tenantUrl($tenant, 'painel/packs'), ['X-Inertia' => 'true', 'X-Inertia-Version' => $version])
         ->assertOk()
         ->assertJsonPath('component', 'Painel/ModuleLocked');
 });

@@ -65,25 +65,10 @@ jobs:
       - name: Análise estática (Larastan)
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
+      # Roda depois do build de propósito: com o manifest do Vite presente,
+      # o Inertia versiona os assets, igual em produção.
       - name: Testes (Pest)
-        run: |
-          set -o pipefail
-          vendor/bin/pest --colors=never 2>&1 | tee pest.log
-
-      # O log do Actions exige login. O resumo da execução é público, então
-      # a falha dos testes fica legível ali.
-      - name: Resumo da falha dos testes
-        if: failure()
-        run: |
-          [ -f pest.log ] || exit 0
-          {
-            echo '### Falha nos testes'
-            echo '```'
-            grep -n -A25 -E 'FAILED|⨯|Error|Exception' pest.log | head -150
-            echo '...'
-            tail -15 pest.log
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: vendor/bin/pest --colors=never
 
   deploy:
     name: Deploy no Coolify
