@@ -21,6 +21,8 @@ https://plataforma.com.br:8080,https://admin.plataforma.com.br:8080,https://dire
 
 O campo Domains do Coolify não aceita curinga. O roteamento já está no `docker-compose.yml` (labels do serviço `app`, roteador `tenant-sites`). Falta só o certificado curinga, que o Let's Encrypt emite apenas pelo desafio DNS.
 
+**Atenção:** o Coolify não substitui variáveis (`${...}`) dentro de labels. Por isso o domínio está escrito direto nas labels (`conteudo.mastervps.online`). Se o `PLATFORM_DOMAIN` mudar, troque também nas labels. Um segundo ambiente (staging) no mesmo servidor precisa de outro domínio e de outros nomes de roteador, senão os dois entram em conflito no Traefik.
+
 **1. DNS no Cloudflare.** Crie um registro `A` para `*.PLATFORM_DOMAIN` apontando para o IP da VPS, com a nuvem **cinza** (DNS only). A nuvem laranja não serve: o certificado gratuito do Cloudflare não cobre subdomínio de segundo nível, como `ana.conteudo.exemplo.com`.
 
 **2. Token da API do Cloudflare.** Em *My Profile > API Tokens > Create Token*, use o modelo **Edit zone DNS**, restrito à zona do domínio. Copie o token. Ele só é mostrado uma vez.

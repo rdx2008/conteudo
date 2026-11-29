@@ -81,18 +81,21 @@ services:
     # docs/DEPLOY-COOLIFY.md, seção 2. Sem esse resolver o roteamento
     # funciona, mas com o certificado padrão do Traefik.
     #
+    # O Coolify NÃO substitui variáveis nas labels: o domínio precisa estar
+    # escrito aqui e ser igual ao PLATFORM_DOMAIN. Ao trocar de domínio,
+    # troque nas 4 linhas com conteudo.mastervps.online.
     # "$$" é o "$" literal da regex (o compose interpreta "$" sozinho).
     labels:
       - traefik.enable=true
-      - traefik.http.routers.tenant-sites.rule=HostRegexp(`^[a-z0-9-]+\.${PLATFORM_DOMAIN:?}$$`)
+      - traefik.http.routers.tenant-sites.rule=HostRegexp(`^[a-z0-9-]+\.conteudo\.mastervps\.online$$`)
       - traefik.http.routers.tenant-sites.entrypoints=https
       - traefik.http.routers.tenant-sites.priority=1
       - traefik.http.routers.tenant-sites.service=tenant-sites
       - traefik.http.routers.tenant-sites.tls=true
       - traefik.http.routers.tenant-sites.tls.certresolver=cloudflare
-      - traefik.http.routers.tenant-sites.tls.domains[0].main=${PLATFORM_DOMAIN:?}
-      - traefik.http.routers.tenant-sites.tls.domains[0].sans=*.${PLATFORM_DOMAIN:?}
-      - traefik.http.routers.tenant-sites-http.rule=HostRegexp(`^[a-z0-9-]+\.${PLATFORM_DOMAIN:?}$$`)
+      - traefik.http.routers.tenant-sites.tls.domains[0].main=conteudo.mastervps.online
+      - traefik.http.routers.tenant-sites.tls.domains[0].sans=*.conteudo.mastervps.online
+      - traefik.http.routers.tenant-sites-http.rule=HostRegexp(`^[a-z0-9-]+\.conteudo\.mastervps\.online$$`)
       - traefik.http.routers.tenant-sites-http.entrypoints=http
       - traefik.http.routers.tenant-sites-http.priority=1
       - traefik.http.routers.tenant-sites-http.middlewares=tenant-sites-https
