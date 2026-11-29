@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CouponRedemption;
+use App\Models\MessageLog;
 use App\Models\PlatformInvoice;
 use App\Models\TenantDomain;
 use App\Models\TenantModule;
@@ -18,6 +19,7 @@ const PLATFORM_MANAGED_MODELS = [
     TenantModule::class, // escrito só por Tenant::syncModules()
     PlatformInvoice::class, // fatura da agência; o painel filtra pelo tenant atual
     CouponRedemption::class, // uso de cupom, escrito no cadastro
+    MessageLog::class, // também guarda mensagens da agência (tenant nulo); o painel filtra pelo tenant atual
 ];
 
 it('exige BelongsToTenant em todo model com tenant_id', function () {

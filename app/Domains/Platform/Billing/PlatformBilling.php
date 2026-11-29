@@ -2,6 +2,7 @@
 
 namespace App\Domains\Platform\Billing;
 
+use App\Domains\Messaging\PlatformNotifier;
 use App\Domains\Payments\Asaas\AsaasException;
 use App\Domains\Payments\CheckoutException;
 use App\Domains\Platform\TenantLifecycle;
@@ -88,6 +89,8 @@ final class PlatformBilling
         // Cupom de 100%: nada a pagar.
         if ($invoice->total_cents === 0) {
             $this->markPaid($invoice);
+        } else {
+            DB::afterCommit(fn () => app(PlatformNotifier::class)->invoiceCreated($invoice));
         }
 
         return $invoice;
@@ -176,7 +179,9 @@ final class PlatformBilling
      */
     public function markPaid(PlatformInvoice $invoice, ?Payment $payment = null, array $raw = [], string $reason = 'Mensalidade paga'): void
     {
-        DB::transaction(function () use ($invoice, $payment, $raw, $reason): void {
+        $newlyPaid = false;
+
+        DB::transaction(function () use ($invoice, $payment, $raw, $reason, &$newlyPaid): void {
             $locked = PlatformInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
 
             if ($payment !== null && $payment->status !== ChargeStatus::Paid) {
@@ -188,6 +193,7 @@ final class PlatformBilling
             }
 
             $locked->forceFill(['status' => InvoiceStatus::Paid, 'paid_at' => CarbonImmutable::now()])->save();
+            $newlyPaid = true;
 
             $tenant = Tenant::query()->whereKey($locked->tenant_id)->lockForUpdate()->firstOrFail();
 
@@ -209,6 +215,10 @@ final class PlatformBilling
         });
 
         $this->cancelOtherCharges($invoice, $payment);
+
+        if ($newlyPaid && $invoice->total_cents > 0) {
+            DB::afterCommit(fn () => app(PlatformNotifier::class)->paymentReceived($invoice->refresh()));
+        }
     }
 
     private function cancelOtherCharges(PlatformInvoice $invoice, ?Payment $paid): void

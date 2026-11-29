@@ -30,6 +30,7 @@ const nav = computed(() => {
         { key: 'servicos', label: 'Serviços', icon: '💆', url: '/painel/servicos', active },
         { key: 'horarios', label: 'Horários', icon: '🕘', url: '/painel/horarios', active },
         { key: 'pagamentos', label: 'Pagamentos', icon: '💳', url: '/painel/pagamentos', active },
+        { key: 'whatsapp', label: 'WhatsApp', icon: '💬', url: '/painel/whatsapp', active },
     ];
 
     const others = modules.value
@@ -43,6 +44,8 @@ const nav = computed(() => {
 });
 
 const accountIndex = computed(() => nav.value.findIndex((item) => item.key === 'assinatura'));
+// Primeiro item depois dos itens da agenda.
+const modulesIndex = computed(() => nav.value.findIndex((item) => item.key === 'whatsapp') + 1);
 
 const mobilePrimary = computed(() => nav.value.slice(0, 3));
 const mobileMore = computed(() => nav.value.slice(3));
@@ -94,7 +97,7 @@ watch(() => page.url + JSON.stringify(flash.value), () => (dismissed.value = fal
                 </Link>
 
                 <template v-for="(item, index) in nav" :key="item.key">
-                    <p v-if="index === 5" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Módulos</p>
+                    <p v-if="index === modulesIndex" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Módulos</p>
                     <p v-if="index === accountIndex" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Conta</p>
                     <Link
                         :href="item.url"

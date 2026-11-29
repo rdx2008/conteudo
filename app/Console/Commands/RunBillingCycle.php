@@ -16,12 +16,13 @@ final class RunBillingCycle extends Command
         $t = $cycle->run();
 
         $this->components->info(sprintf(
-            '%d vencidas, %d suspensas, %d canceladas, %d faturas geradas, %d cadastros abandonados, %d erros.',
+            '%d vencidas, %d suspensas, %d canceladas, %d faturas geradas, %d cadastros abandonados, %d lembretes, %d erros.',
             $t['overdue'],
             $t['suspended'],
             $t['canceled'],
             $t['invoiced'],
             $t['abandoned'],
+            $t['reminded'],
             $t['errors'],
         ));
 

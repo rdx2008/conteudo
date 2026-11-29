@@ -2,6 +2,7 @@
 
 namespace App\Domains\Platform\Billing;
 
+use App\Domains\Messaging\PlatformNotifier;
 use App\Domains\Platform\TenantLifecycle;
 use App\Enums\InvoiceStatus;
 use App\Enums\TenantStatus;
@@ -19,21 +20,22 @@ use Throwable;
  * 3. Cancelamento pedido para o fim do período → cancelada.
  * 4. Gera a fatura do próximo ciclo N dias antes do vencimento.
  * 5. Cadastro que nunca pagou → cancelado.
+ * 6. Lembretes de vencimento: 3 dias e 1 dia antes (escopo P13).
  *
  * Cada profissional roda isolada: a falha de uma não trava as outras.
- * Os lembretes por WhatsApp entram com a Fase 4 (comunicação).
  */
 final class BillingCycle
 {
-    /** @var array{overdue: int, suspended: int, canceled: int, invoiced: int, abandoned: int, errors: int} */
-    private array $totals = ['overdue' => 0, 'suspended' => 0, 'canceled' => 0, 'invoiced' => 0, 'abandoned' => 0, 'errors' => 0];
+    /** @var array{overdue: int, suspended: int, canceled: int, invoiced: int, abandoned: int, reminded: int, errors: int} */
+    private array $totals = ['overdue' => 0, 'suspended' => 0, 'canceled' => 0, 'invoiced' => 0, 'abandoned' => 0, 'reminded' => 0, 'errors' => 0];
 
     public function __construct(
         private readonly PlatformBilling $billing,
         private readonly TenantLifecycle $lifecycle,
+        private readonly PlatformNotifier $notifier,
     ) {}
 
-    /** @return array{overdue: int, suspended: int, canceled: int, invoiced: int, abandoned: int, errors: int} */
+    /** @return array{overdue: int, suspended: int, canceled: int, invoiced: int, abandoned: int, reminded: int, errors: int} */
     public function run(?CarbonImmutable $today = null): array
     {
         // Datas de cobrança seguem o calendário brasileiro, não o UTC.
@@ -50,6 +52,7 @@ final class BillingCycle
             ->each(fn (PlatformInvoice $invoice) => $this->isolated(function () use ($invoice): void {
                 $invoice->forceFill(['status' => InvoiceStatus::Overdue])->save();
                 $this->lifecycle->markOverdue($invoice->tenant, 'Fatura '.$invoice->number.' vencida');
+                $this->notifier->invoiceOverdue($invoice);
                 $this->totals['overdue']++;
             }));
 
@@ -98,6 +101,19 @@ final class BillingCycle
                 $this->lifecycle->cancel($tenant, 'Cadastro sem pagamento');
                 $this->totals['abandoned']++;
             }));
+
+        // 6. Lembretes de vencimento.
+        foreach ([3, 1] as $days) {
+            PlatformInvoice::query()
+                ->with('tenant')
+                ->where('status', InvoiceStatus::Open)
+                ->where('total_cents', '>', 0)
+                ->whereDate('due_date', $today->addDays($days)->toDateString())
+                ->each(fn (PlatformInvoice $invoice) => $this->isolated(function () use ($invoice, $days): void {
+                    $this->notifier->invoiceDueSoon($invoice, $days);
+                    $this->totals['reminded']++;
+                }));
+        }
 
         return $this->totals;
     }

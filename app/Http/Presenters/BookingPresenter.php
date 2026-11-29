@@ -37,6 +37,8 @@ final class BookingPresenter
             'paidCents' => $booking->paid_cents,
             'creditMinutesUsed' => $booking->credit_minutes_used,
             'source' => $booking->source->label(),
+            // Presença confirmada pelo link do lembrete (só conta enquanto confirmado).
+            'clientConfirmed' => $booking->confirmed_by_client_at !== null && $booking->status === BookingStatus::Confirmed,
             'customer' => [
                 'id' => $booking->customer->id,
                 'name' => $booking->customer->name,

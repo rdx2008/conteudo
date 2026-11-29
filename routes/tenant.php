@@ -9,6 +9,7 @@ use App\Http\Controllers\Painel\ModulePageController;
 use App\Http\Controllers\Painel\PaymentSettingsController;
 use App\Http\Controllers\Painel\ServiceController;
 use App\Http\Controllers\Painel\SubscriptionController;
+use App\Http\Controllers\Painel\WhatsAppController;
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\CheckoutController;
 use App\Http\Controllers\Tenant\PublicBookingController;
@@ -42,6 +43,10 @@ Route::middleware('tenant.available')->group(function (): void {
         Route::post('/reserva/{token}/aceitar', [PublicBookingController::class, 'accept'])
             ->middleware('throttle:public-booking')
             ->name('booking.accept');
+        Route::get('/confirmar/{token}', [PublicBookingController::class, 'confirmShow'])->name('booking.confirm');
+        Route::post('/confirmar/{token}', [PublicBookingController::class, 'confirmStore'])
+            ->middleware('throttle:public-booking')
+            ->name('booking.confirm.store');
         Route::post('/reserva/{token}/pagar', [CheckoutController::class, 'forBooking'])
             ->middleware('throttle:checkout')
             ->name('booking.pay');
@@ -112,6 +117,16 @@ Route::prefix('painel')
                 ->name('payments.connect');
             Route::put('/pagamentos/metodos', [PaymentSettingsController::class, 'methods'])->name('payments.methods');
             Route::delete('/pagamentos/conta', [PaymentSettingsController::class, 'disconnect'])->name('payments.disconnect');
+
+            // WhatsApp e avisos (escopo T14 e T15).
+            Route::get('/whatsapp', [WhatsAppController::class, 'index'])->name('whatsapp.index');
+            Route::post('/whatsapp/qr', [WhatsAppController::class, 'qr'])->middleware('throttle:checkout')->name('whatsapp.qr');
+            Route::get('/whatsapp/estado', [WhatsAppController::class, 'status'])->name('whatsapp.status');
+            Route::post('/whatsapp/desconectar', [WhatsAppController::class, 'disconnect'])->name('whatsapp.disconnect');
+            Route::post('/whatsapp/teste', [WhatsAppController::class, 'test'])->middleware('throttle:checkout')->name('whatsapp.test');
+            Route::put('/whatsapp/avisos', [WhatsAppController::class, 'settings'])->name('whatsapp.settings');
+            Route::put('/whatsapp/mensagens/{key}', [WhatsAppController::class, 'updateTemplate'])->name('whatsapp.templates.update');
+            Route::delete('/whatsapp/mensagens/{key}', [WhatsAppController::class, 'resetTemplate'])->name('whatsapp.templates.reset');
         });
 
         // Demais módulos: página provisória até a fase de cada um.

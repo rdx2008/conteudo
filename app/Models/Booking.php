@@ -35,6 +35,7 @@ use Illuminate\Support\Str;
  * @property CarbonInterface|null $payment_due_at
  * @property string $manage_token
  * @property CarbonInterface|null $confirmed_by_client_at
+ * @property CarbonInterface|null $reminder_sent_at
  * @property CarbonInterface|null $proposed_starts_at
  * @property string|null $cancel_reason
  * @property BookingSource $source
@@ -61,6 +62,7 @@ class Booking extends Model
         'reschedule_count',
         'payment_due_at',
         'confirmed_by_client_at',
+        'reminder_sent_at',
         'proposed_starts_at',
         'cancel_reason',
         'source',
@@ -68,6 +70,13 @@ class Booking extends Model
     ];
 
     protected $hidden = ['manage_token'];
+
+    /** Padrões do banco já no model recém-criado (sem precisar de refresh). */
+    protected $attributes = [
+        'paid_cents' => 0,
+        'credit_minutes_used' => 0,
+        'reschedule_count' => 0,
+    ];
 
     protected static function booted(): void
     {
@@ -90,6 +99,7 @@ class Booking extends Model
             'reschedule_count' => 'integer',
             'payment_due_at' => 'datetime',
             'confirmed_by_client_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
             'proposed_starts_at' => 'datetime',
         ];
     }

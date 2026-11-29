@@ -45,6 +45,12 @@ return [
     'evolution' => [
         'url' => env('EVOLUTION_API_URL'),
         'key' => env('EVOLUTION_API_KEY'),
+        // Instância da agência: avisa as profissionais e o admin.
+        'platform_instance' => env('EVOLUTION_PLATFORM_INSTANCE'),
+        // Prefixo do nome da instância de cada profissional (prefixo-t{id}).
+        'instance_prefix' => env('EVOLUTION_INSTANCE_PREFIX', 'mbp'),
+        // Limite de mensagens por minuto em cada instância.
+        'per_minute' => (int) env('EVOLUTION_PER_MINUTE', 20),
     ],
 
     'jitsi' => [

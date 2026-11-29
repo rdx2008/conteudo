@@ -120,6 +120,25 @@ A mensalidade é cobrada na conta Asaas **da agência**. As vendas de cada profi
 
 A rotina diária roda às 03:00 (horário de Brasília) no container `scheduler`. Sem a chave da agência, o cadastro funciona e a fatura é criada, mas a página de pagamento mostra "indisponível". Nesse caso, dê baixa manual em **Admin > Faturas > Marcar como paga**.
 
+## 6.2 WhatsApp e e-mails (Fase 4)
+
+Há dois tipos de instância na Evolution:
+
+- **Uma por profissional** (`mbp-t{id}`), criada sozinha na primeira ativação ou quando ela abre **Painel > WhatsApp**. Ela conecta lendo o QR code ali. Os avisos aos clientes dela saem desse número.
+- **A da agência**, que avisa as profissionais (novo agendamento, mensalidade, atraso, suspensão, resumo do mês) e o admin.
+
+1. No Coolify:
+   - `EVOLUTION_PLATFORM_INSTANCE`: nome da instância da agência. Pode ser uma que já existe na sua Evolution.
+   - `PLATFORM_ADMIN_WHATSAPP`: seu número com DDD, só dígitos, para o aviso de mensalidade paga.
+   - Opcionais: `EVOLUTION_INSTANCE_PREFIX=mbp` e `EVOLUTION_PER_MINUTE=20` (limite de envios por minuto em cada número).
+   - E-mail (reserva quando não há WhatsApp): `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` (Secret, interpolação Literal se tiver `$`) e `MAIL_FROM_ADDRESS`.
+2. Redeploy.
+3. Em **Admin > Comunicação > WhatsApp da agência**, confira se aparece "Conectado". Se não, clique em **Conectar** e leia o QR code com o celular da agência. Mande uma mensagem de teste.
+
+As mensagens saem pela fila `messages` (Horizon, container `worker`), com nova tentativa e limite por minuto. Se o WhatsApp falhar de vez, a mensagem vai por e-mail. Tudo fica em **Admin > Comunicação > Mensagens**.
+
+Rotinas no `scheduler`: lembretes de agendamento a cada 15 minutos (padrão 24h antes, com link de confirmação de presença) e resumo do mês no dia 1º às 09:00.
+
 ## 7. Problemas comuns
 
 | Sintoma no log | Causa | Solução |

@@ -23,3 +23,15 @@ Schedule::command('scheduling:maintenance --wallet')
     ->twiceDaily(3, 15)
     ->withoutOverlapping()
     ->onOneServer();
+
+// Comunicação (escopo T15): lembretes com confirmação e resumo mensal.
+Schedule::command('messaging:reminders')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('messaging:monthly-report')
+    ->monthlyOn(1, '09:00')
+    ->timezone('America/Sao_Paulo')
+    ->withoutOverlapping()
+    ->onOneServer();

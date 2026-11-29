@@ -75,6 +75,7 @@ const copied = ref(false);
         <div class="mt-3 mb-6 flex flex-wrap items-center gap-3">
             <h1 class="font-display text-4xl font-semibold">{{ booking.customer.name }}</h1>
             <StatusBadge :tone="booking.tone" :label="booking.statusLabel" />
+            <StatusBadge v-if="booking.clientConfirmed" tone="success" label="Cliente confirmou presença" />
         </div>
 
         <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">

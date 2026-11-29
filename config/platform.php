@@ -49,6 +49,9 @@ return [
         'abandon_days' => (int) env('PLATFORM_ABANDON_DAYS', 30),
     ],
 
+    // WhatsApp do admin da agência (aviso de mensalidade paga). Só dígitos com DDD.
+    'admin_whatsapp' => env('PLATFORM_ADMIN_WHATSAPP'),
+
     // Variáveis que precisam existir para a aplicação subir em produção.
     // Conferidas por `php artisan platform:check-secrets` no início do container.
     'required_secrets' => [

@@ -2,6 +2,9 @@
 
 namespace App\Domains\Platform;
 
+use App\Domains\Messaging\Evolution\EvolutionClient;
+use App\Domains\Messaging\PlatformNotifier;
+use App\Domains\Messaging\WhatsAppInstances;
 use App\Enums\InvoiceStatus;
 use App\Enums\TenantStatus;
 use App\Models\PlatformInvoice;
@@ -9,8 +12,10 @@ use App\Models\Tenant;
 use App\Models\WorkingHour;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use LogicException;
+use Throwable;
 
 /**
  * Ciclo de vida da profissional (escopo P6 e seção 8.1).
@@ -40,6 +45,7 @@ final class TenantLifecycle
         }
 
         $first = $tenant->activated_at === null;
+        $wasBlocked = in_array($tenant->status, [TenantStatus::Overdue, TenantStatus::Suspended], true);
 
         $this->move($tenant, TenantStatus::Active, $reason, [
             'suspended_at' => null,
@@ -48,6 +54,10 @@ final class TenantLifecycle
 
         if ($first) {
             $this->provision($tenant);
+        }
+
+        if ($wasBlocked) {
+            DB::afterCommit(fn () => app(PlatformNotifier::class)->reactivated($tenant));
         }
     }
 
@@ -62,6 +72,7 @@ final class TenantLifecycle
     {
         if (in_array($tenant->status, [TenantStatus::Active, TenantStatus::Overdue], true)) {
             $this->move($tenant, TenantStatus::Suspended, $reason, ['suspended_at' => CarbonImmutable::now()]);
+            DB::afterCommit(fn () => app(PlatformNotifier::class)->suspended($tenant));
         }
     }
 
@@ -106,7 +117,8 @@ final class TenantLifecycle
 
     /**
      * Primeira ativação (escopo P7): agenda padrão de segunda a sexta,
-     * 9h às 18h, para o site já abrir horários. Ela ajusta depois.
+     * 9h às 18h, para o site já abrir horários, e a instância de WhatsApp
+     * dela na Evolution (ela conecta lendo o QR code no painel).
      */
     private function provision(Tenant $tenant): void
     {
@@ -117,6 +129,19 @@ final class TenantLifecycle
 
             foreach (range(1, 5) as $weekday) {
                 WorkingHour::query()->create(['weekday' => $weekday, 'start_time' => '09:00', 'end_time' => '18:00']);
+            }
+        });
+
+        DB::afterCommit(function () use ($tenant): void {
+            if (! app(EvolutionClient::class)->configured()) {
+                return;
+            }
+
+            try {
+                app(WhatsAppInstances::class)->ensure($tenant);
+            } catch (Throwable $e) {
+                // Sem problema: ela cria ao abrir a tela de WhatsApp.
+                report($e);
             }
         });
     }

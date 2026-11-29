@@ -2,6 +2,7 @@
 
 namespace App\Domains\Scheduling;
 
+use App\Domains\Messaging\BookingNotifier;
 use App\Domains\Payments\Checkout;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
@@ -99,6 +100,8 @@ final class BookingService
             $booking->save();
             $this->log($booking, null, $status, $actorId, $source === BookingSource::Site ? 'Agendado pelo site' : 'Criado no painel');
 
+            DB::afterCommit(fn () => app(BookingNotifier::class)->created($booking));
+
             return $booking;
         });
     }
@@ -130,7 +133,7 @@ final class BookingService
             $booking->cancel_reason = $reason;
             $note = $this->settle($booking, $preview['retention_percent'], 'Cancelamento');
             $who = $byCustomer ? 'Cancelado pelo cliente' : 'Cancelado pela profissional';
-            $this->transition($booking, BookingStatus::Cancelled, $actorId, $this->join($who, $reason, $note));
+            $this->transition($booking, BookingStatus::Cancelled, $actorId, $this->join($who, $reason, $note), byCustomer: $byCustomer);
         });
     }
 
@@ -245,6 +248,28 @@ final class BookingService
     }
 
     /**
+     * O cliente confirma presença pelo link do lembrete. Idempotente.
+     */
+    public function confirmAttendance(Booking $booking): void
+    {
+        if ($booking->status !== BookingStatus::Confirmed || $booking->starts_at->isPast()) {
+            throw new SchedulingException('Este agendamento não está aguardando confirmação de presença.');
+        }
+
+        if ($booking->confirmed_by_client_at !== null) {
+            return;
+        }
+
+        DB::transaction(function () use ($booking): void {
+            $booking->confirmed_by_client_at = CarbonImmutable::now()->utc();
+            $booking->save();
+            $this->log($booking, $booking->status, $booking->status, null, 'Presença confirmada pelo cliente');
+
+            DB::afterCommit(fn () => app(BookingNotifier::class)->clientConfirmed($booking));
+        });
+    }
+
+    /**
      * Remarcação direta. Pelo cliente, respeita a política (permitida,
      * limite por agendamento, antecedência mínima). O valor pago e o
      * crédito reservado continuam no agendamento.
@@ -287,6 +312,8 @@ final class BookingService
             }
 
             $booking->save();
+
+            DB::afterCommit(fn () => app(BookingNotifier::class)->rescheduled($booking));
 
             $tz = $this->tenant()->timezone;
             $this->log($booking, $booking->status, $booking->status, $actorId, sprintf(
@@ -403,7 +430,7 @@ final class BookingService
     }
 
     /** @param  list<BookingStatus>|null  $from  estados de origem aceitos, além da tabela do enum */
-    private function transition(Booking $booking, BookingStatus $to, ?int $actorId, ?string $note, ?array $from = null): void
+    private function transition(Booking $booking, BookingStatus $to, ?int $actorId, ?string $note, ?array $from = null, bool $byCustomer = false): void
     {
         $current = $booking->status;
 
@@ -426,6 +453,8 @@ final class BookingService
         if ($to->isFinal() && $to !== BookingStatus::Completed) {
             DB::afterCommit(fn () => app(Checkout::class)->cancelForBooking($booking));
         }
+
+        DB::afterCommit(fn () => app(BookingNotifier::class)->changed($booking, $current, $to, $byCustomer));
     }
 
     private function log(Booking $booking, ?BookingStatus $from, BookingStatus $to, ?int $actorId, ?string $note): void

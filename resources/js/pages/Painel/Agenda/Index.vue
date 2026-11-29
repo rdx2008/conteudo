@@ -162,7 +162,7 @@ function submit() {
                             <p class="truncate">{{ b.customer.name }}</p>
                             <p class="truncate text-xs text-ink-muted">{{ b.service.name }}</p>
                             <p class="truncate text-xs" :class="b.tone === 'danger' ? 'text-danger' : b.tone === 'success' ? 'text-success' : 'text-ink-muted'">
-                                {{ b.statusLabel }}
+                                {{ b.statusLabel }}<span v-if="b.clientConfirmed"> · presença ✓</span>
                             </p>
                         </Link>
                     </li>

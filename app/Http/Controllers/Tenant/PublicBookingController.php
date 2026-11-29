@@ -167,6 +167,30 @@ final class PublicBookingController extends Controller
         return back()->with('success', 'Novo horário confirmado.');
     }
 
+    /**
+     * Confirmação de presença pelo link do lembrete (escopo T15). O GET só
+     * mostra a página: a prévia de link do WhatsApp abre a URL sozinha e
+     * não pode confirmar no lugar do cliente.
+     */
+    public function confirmShow(string $token): View
+    {
+        $booking = $this->findByToken($token);
+        $tenant = $this->current->getOrFail();
+
+        return view('tenant.booking.confirm', [
+            'tenant' => $tenant,
+            'booking' => $booking,
+            'start' => $booking->starts_at->copy()->setTimezone($tenant->timezone),
+        ]);
+    }
+
+    public function confirmStore(string $token): RedirectResponse
+    {
+        $this->bookings->confirmAttendance($this->findByToken($token));
+
+        return back()->with('success', 'Presença confirmada! Até lá. 💆');
+    }
+
     private function findByToken(string $token): Booking
     {
         return Booking::query()

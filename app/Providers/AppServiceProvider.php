@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domains\Messaging\Evolution\EvolutionClient;
+use App\Jobs\SendWhatsAppMessage;
 use App\Models\Booking;
 use App\Models\Order;
 use App\Models\PlatformInvoice;
@@ -22,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // scoped: descartado ao fim de cada request e entre jobs da fila.
         $this->app->scoped(CurrentTenant::class);
+
+        $this->app->singleton(EvolutionClient::class, fn (): EvolutionClient => EvolutionClient::fromConfig());
     }
 
     public function boot(): void
@@ -59,6 +63,9 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perDay(3)->by('sue|'.strtolower((string) $request->input('email'))),
             ];
         });
+
+        // WhatsApp: limite por instância, para o número não ser bloqueado.
+        RateLimiter::for('whatsapp', fn (SendWhatsAppMessage $job): Limit => Limit::perMinute(max(1, (int) config('services.evolution.per_minute', 20)))->by('wa|'.$job->instance));
 
         Relation::enforceMorphMap([
             'booking' => Booking::class,
