@@ -46,7 +46,7 @@ O token precisa ter permissão de edição de DNS na zona do domínio. Salve e c
 
 O token fica só no proxy da VPS, nunca no repositório. Requisito: Traefik v3, o padrão do Coolify 4. No v2 a sintaxe do `HostRegexp` é outra.
 
-**Domínios próprios das profissionais:** ainda não automatizado. A validação do mecanismo pelo Traefik do Coolify está pendente (ver escopo, seção 3).
+**Domínios próprios das profissionais:** ver seção 6.5.
 
 ## 3. Variáveis de ambiente
 
@@ -156,6 +156,40 @@ Usa o Jitsi que já existe, com as variáveis `JITSI_URL`, `JITSI_APP_ID` e `JIT
 - A sala fica em `https://{profissional}.conteudo.mastervps.online/sala/{sessão}` e abre 5 minutos antes do horário.
 - Rotina `video:tick` a cada minuto no `scheduler`: cancela por ausência depois de 5 min, encerra no fim do horário e quando os dois somem por mais de 2 min.
 - A tela atualiza o tempo e os minutos cobrados a cada 20 s (sem Reverb por enquanto).
+
+## 6.5 Site, link na bio, encurtador, domínios e diretório (Fase 7)
+
+**Site e link na bio.** A profissional edita em Painel › Meu site e Painel › Link na bio. Fotos e vídeo enviados ficam no volume `storage` (`storage/app/public`), servidos em `/storage/...` pelo `AUTORUN_LARAVEL_STORAGE_LINK`. As imagens e o vídeo padrão do modelo estão em `public/site-assets`.
+
+**Encurtador** (`SHORTENER_HOST`, ex.: `pgl.mastervps.online`). Cada botão da bio vira um link curto (`pgl.mastervps.online/ana-agendar`). Os cliques são contados em fila pelo Horizon. Raiz e slug inexistente vão para `SHORTENER_FALLBACK_URL` ou, se vazio, para o `APP_URL`.
+
+**Diretório** (`DIRECTORY_HOST`, ex.: `meupg.mastervps.online`). Com `DIRECTORY_MODERATION=true` (padrão), anúncio novo aparece em Admin › Presença online › Anúncios para aprovar ou recusar. Suspensão oculta o anúncio; a reativação devolve. Os tipos de massagem do filtro são editados em Admin › Tipos de massagem.
+
+**Domínios próprios.** A profissional cadastra em Painel › Domínio e recebe as instruções de DNS:
+
+1. `TXT _mbp-verify.{domínio}` com o token mostrado na tela (prova que o domínio é dela).
+2. `CNAME {domínio} → CUSTOM_DOMAIN_CNAME_TARGET` ou `A {domínio} → CUSTOM_DOMAIN_A_RECORD`.
+
+Variáveis:
+
+| Variável | Exemplo | Para quê |
+|---|---|---|
+| `CUSTOM_DOMAIN_CNAME_TARGET` | `sites.conteudo.mastervps.online` | Destino do CNAME. Crie esse host como registro A para o IP da VPS. |
+| `CUSTOM_DOMAIN_A_RECORD` | IP da VPS | Para domínio raiz (sem www), que não aceita CNAME. |
+| `TRAEFIK_DYNAMIC_DIR` | `/traefik-dynamic` | Liga a criação automática de rota + SSL. Vazio: desligado. |
+| `TRAEFIK_CERT_RESOLVER` | `letsencrypt` | Resolver HTTP do proxy do Coolify (o padrão dele se chama `letsencrypt`). |
+
+**SSL automático.** O `docker-compose.yml` monta `/data/coolify/proxy/dynamic` (pasta que o Traefik do Coolify já observa) em `/traefik-dynamic` nos serviços `app` e `scheduler`. Com `TRAEFIK_DYNAMIC_DIR=/traefik-dynamic`, cada domínio verificado entra no arquivo `mbp-custom-domains.yaml` dessa pasta, com roteador próprio apontando para o serviço `tenant-sites` e certificado Let's Encrypt. O Traefik lê sem reiniciar. Remover o domínio tira a rota.
+
+Antes de ligar, dê permissão de escrita ao usuário do container (uid 33, `www-data`) uma vez na VPS:
+
+```bash
+sudo chgrp 33 /data/coolify/proxy/dynamic && sudo chmod g+w /data/coolify/proxy/dynamic
+```
+
+Se o seu Coolify usar outro caminho para a configuração dinâmica (*Servers › Proxy › Dynamic Configurations* mostra a pasta), troque o caminho no compose.
+
+**Rotina diária** às 04:30 (`domains:daily`): tenta verificar quem ainda aguarda DNS, consulta o vencimento pelo RDAP (Registro.br para `.br`) dos domínios com mais de 11 meses e regrava o arquivo do Traefik. Em Admin › Domínios a agência vê pedidos de registro, vencimentos com cor por proximidade e pode mudar a situação manualmente. O registro no Registro.br continua manual.
 
 ## 7. Problemas comuns
 

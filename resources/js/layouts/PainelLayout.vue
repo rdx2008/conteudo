@@ -31,6 +31,8 @@ const nav = computed(() => {
         { key: 'horarios', label: 'Horários', icon: '🕘', url: '/painel/horarios', active },
         { key: 'pagamentos', label: 'Pagamentos', icon: '💳', url: '/painel/pagamentos', active },
         { key: 'whatsapp', label: 'WhatsApp', icon: '💬', url: '/painel/whatsapp', active },
+        { key: 'site', label: 'Meu site', icon: '🌐', url: '/painel/site', active },
+        { key: 'dominio', label: 'Domínio', icon: '🔐', url: '/painel/dominio', active },
     ];
 
     const others = modules.value
@@ -45,7 +47,7 @@ const nav = computed(() => {
 
 const accountIndex = computed(() => nav.value.findIndex((item) => item.key === 'assinatura'));
 // Primeiro item depois dos itens da agenda.
-const modulesIndex = computed(() => nav.value.findIndex((item) => item.key === 'whatsapp') + 1);
+const modulesIndex = computed(() => nav.value.findIndex((item) => item.key === 'dominio') + 1);
 
 const mobilePrimary = computed(() => nav.value.slice(0, 3));
 const mobileMore = computed(() => nav.value.slice(3));

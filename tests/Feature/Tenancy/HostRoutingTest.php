@@ -9,7 +9,7 @@ use Database\Factories\TenantFactory;
 it('mostra o site da plataforma no host principal', function () {
     $this->get(hostUrl('platform'))
         ->assertOk()
-        ->assertSee('Agenda, pagamentos e presença online');
+        ->assertSee('A plataforma cuida do resto.');
 });
 
 it('mostra o diretório no host do diretório', function () {
@@ -20,7 +20,7 @@ it('mostra o diretório no host do diretório', function () {
 
 it('redireciona o encurtador para a plataforma', function () {
     $this->get(hostUrl('shortener', 'abc123'))
-        ->assertRedirect('https://'.config('platform.hosts.platform'));
+        ->assertRedirect(rtrim((string) config('app.url'), '/').'/');
 });
 
 it('mostra o site da profissional no subdomínio dela', function () {

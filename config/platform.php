@@ -31,6 +31,25 @@ return [
         'diretorio', 'curto', 'static', 'cdn', 'assets', 'status', 'suporte',
     ],
 
+    // Para onde o encurtador manda a raiz e os slugs que não existem.
+    'shortener_fallback' => env('SHORTENER_FALLBACK_URL'),
+
+    // Domínios próprios das profissionais (escopo P8).
+    'custom_domains' => [
+        // Destino que a profissional aponta no DNS: CNAME para este host
+        // ou registro A para este IP. Vazio desliga a conferência daquele tipo.
+        'cname_target' => env('CUSTOM_DOMAIN_CNAME_TARGET'),
+        'a_record' => env('CUSTOM_DOMAIN_A_RECORD'),
+        // Pasta de configuração dinâmica do Traefik (montada do proxy do
+        // Coolify). Vazio: a aplicação não grava rotas, o SSL fica manual.
+        'traefik_dir' => env('TRAEFIK_DYNAMIC_DIR'),
+        'traefik_service' => env('TRAEFIK_TENANT_SERVICE', 'tenant-sites@docker'),
+        'traefik_resolver' => env('TRAEFIK_CERT_RESOLVER', 'letsencrypt'),
+    ],
+
+    // Diretório: anúncio novo passa pela agência antes de aparecer.
+    'directory_moderation' => (bool) env('DIRECTORY_MODERATION', true),
+
     'default_timezone' => env('TENANT_DEFAULT_TIMEZONE', 'America/Sao_Paulo'),
 
     // Usado só pelo PlatformSeeder para criar o primeiro super admin.

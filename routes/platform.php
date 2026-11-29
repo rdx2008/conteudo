@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Platform\HomeController;
 use App\Http\Controllers\Platform\InvoicePaymentController;
 use App\Http\Controllers\Platform\SignupController;
 use App\Http\Controllers\Webhooks\AsaasPlatformWebhookController;
@@ -7,7 +8,7 @@ use App\Http\Controllers\Webhooks\AsaasTenantWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Site da plataforma (agência).
-Route::view('/', 'platform.home')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 // Cadastro da profissional (escopo P1).
 Route::get('/seja-profissional', [SignupController::class, 'show'])->name('signup');

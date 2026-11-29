@@ -69,6 +69,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('checkout', fn (Request $request): Limit => Limit::perMinute(10)->by('co|'.$request->ip()));
 
+        // Encurtador e "agendar" do diretório: freiam robôs inflando cliques.
+        RateLimiter::for('shortener', fn (Request $request): Limit => Limit::perMinute(60)->by('sl|'.$request->ip()));
+
+        // Upload de fotos e vídeo do site, da bio e do anúncio.
+        RateLimiter::for('uploads', fn (Request $request): Limit => Limit::perMinute(20)->by('up|'.$request->user()?->id.'|'.$request->ip()));
+
         // Tipos polimórficos gravados como apelido, não como nome de classe:
         // renomear um model não quebra os dados.
         RateLimiter::for('signup', function (Request $request): array {

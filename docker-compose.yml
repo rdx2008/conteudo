@@ -65,6 +65,16 @@ x-app-env: &app-env
   PLATFORM_GRACE_DAYS: ${PLATFORM_GRACE_DAYS:-5}
   PLATFORM_ABANDON_DAYS: ${PLATFORM_ABANDON_DAYS:-30}
 
+  # Presença online (Fase 7): encurtador, diretório e domínios próprios.
+  SHORTENER_FALLBACK_URL: ${SHORTENER_FALLBACK_URL:-}
+  DIRECTORY_MODERATION: ${DIRECTORY_MODERATION:-true}
+  CUSTOM_DOMAIN_CNAME_TARGET: ${CUSTOM_DOMAIN_CNAME_TARGET:-}
+  CUSTOM_DOMAIN_A_RECORD: ${CUSTOM_DOMAIN_A_RECORD:-}
+  # Vazio desliga a gravação das rotas no Traefik (SSL dos domínios fica manual).
+  TRAEFIK_DYNAMIC_DIR: ${TRAEFIK_DYNAMIC_DIR:-}
+  TRAEFIK_TENANT_SERVICE: ${TRAEFIK_TENANT_SERVICE:-tenant-sites@docker}
+  TRAEFIK_CERT_RESOLVER: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+
   SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
   SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
 
@@ -117,6 +127,9 @@ services:
       - traefik.http.services.tenant-sites.loadbalancer.server.port=8080
     volumes:
       - storage:/var/www/html/storage/app
+      # Pasta de configuração dinâmica do proxy do Coolify: rotas e SSL
+      # dos domínios próprios (ver docs/DEPLOY-COOLIFY.md, seção 6.5).
+      - /data/coolify/proxy/dynamic:/traefik-dynamic
     depends_on:
       postgres:
         condition: service_healthy
@@ -153,6 +166,7 @@ services:
       AUTORUN_ENABLED: "false"
     volumes:
       - storage:/var/www/html/storage/app
+      - /data/coolify/proxy/dynamic:/traefik-dynamic
     healthcheck:
       test: ["CMD", "healthcheck-schedule"]
       start_period: 15s

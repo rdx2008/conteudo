@@ -3,6 +3,7 @@
 use App\Models\CouponRedemption;
 use App\Models\MessageLog;
 use App\Models\PlatformInvoice;
+use App\Models\ShortLink;
 use App\Models\TenantDomain;
 use App\Models\TenantModule;
 use App\Support\Tenancy\BelongsToTenant;
@@ -20,6 +21,7 @@ const PLATFORM_MANAGED_MODELS = [
     PlatformInvoice::class, // fatura da agência; o painel filtra pelo tenant atual
     CouponRedemption::class, // uso de cupom, escrito no cadastro
     MessageLog::class, // também guarda mensagens da agência (tenant nulo); o painel filtra pelo tenant atual
+    ShortLink::class, // resolvido pelo encurtador sem tenant; links da agência têm tenant nulo
 ];
 
 it('exige BelongsToTenant em todo model com tenant_id', function () {

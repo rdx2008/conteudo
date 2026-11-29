@@ -1,14 +1,18 @@
 <?php
 
+use App\Domains\Site\SiteTemplates;
 use App\Enums\Module;
 use App\Http\Controllers\Painel\AgendaController;
 use App\Http\Controllers\Painel\AvailabilityController;
 use App\Http\Controllers\Painel\CustomerController;
 use App\Http\Controllers\Painel\DashboardController;
-use App\Http\Controllers\Painel\ModulePageController;
+use App\Http\Controllers\Painel\DirectoryController as PainelDirectoryController;
+use App\Http\Controllers\Painel\DomainController;
+use App\Http\Controllers\Painel\LinksController;
 use App\Http\Controllers\Painel\PackageController;
 use App\Http\Controllers\Painel\PaymentSettingsController;
 use App\Http\Controllers\Painel\ServiceController;
+use App\Http\Controllers\Painel\SiteController as PainelSiteController;
 use App\Http\Controllers\Painel\SubscriptionController;
 use App\Http\Controllers\Painel\VaultController as PainelVaultController;
 use App\Http\Controllers\Painel\VideoController;
@@ -17,10 +21,12 @@ use App\Http\Controllers\Painel\WhatsAppController;
 use App\Http\Controllers\Tenant\AccountController;
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\CheckoutController;
+use App\Http\Controllers\Tenant\LinkPageController;
 use App\Http\Controllers\Tenant\PublicBookingController;
 use App\Http\Controllers\Tenant\RoomController;
 use App\Http\Controllers\Tenant\ShopController;
 use App\Http\Controllers\Tenant\SiteController;
+use App\Http\Controllers\Tenant\SitemapController;
 use App\Http\Controllers\Tenant\VaultController;
 use App\Http\Controllers\Tenant\VideoShopController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +43,12 @@ use Illuminate\Support\Facades\Route;
 // Site público: fora do ar se a profissional não estiver em dia.
 Route::middleware('tenant.available')->group(function (): void {
     Route::get('/', SiteController::class)->name('tenant.site');
+    Route::get('/sitemap.xml', SitemapController::class)->name('tenant.sitemap');
+
+    // Link na bio (escopo T13). O slug é opcional: /l basta.
+    Route::get('/l/{slug?}', LinkPageController::class)
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('links.show');
 
     // Agendamento pelo site e autoatendimento pelo link (escopo C2).
     Route::middleware('module:'.Module::Scheduling->value)->group(function (): void {
@@ -225,16 +237,46 @@ Route::prefix('painel')
             Route::post('/video/conceder', [VideoController::class, 'grant'])->name('video.grant');
         });
 
-        // Demais módulos: página provisória até a fase de cada um.
-        $modulePaths = [
-            Module::Bio->value => 'links',
-            Module::Directory->value => 'anuncio',
-        ];
+        // Site público e domínio próprio (escopo T17 e P8): parte do plano base.
+        Route::middleware('module:'.Module::Scheduling->value)->group(function (): void {
+            Route::get('/site', [PainelSiteController::class, 'index'])->name('site.index');
+            Route::put('/site', [PainelSiteController::class, 'update'])->name('site.update');
+            Route::post('/site/midia/{field}', [PainelSiteController::class, 'upload'])
+                ->whereIn('field', array_keys(SiteTemplates::MEDIA_FIELDS))
+                ->middleware('throttle:uploads')
+                ->name('site.media.upload');
+            Route::delete('/site/midia/{field}', [PainelSiteController::class, 'removeMedia'])
+                ->whereIn('field', array_keys(SiteTemplates::MEDIA_FIELDS))
+                ->name('site.media.destroy');
 
-        foreach ($modulePaths as $module => $path) {
-            Route::get('/'.$path, ModulePageController::class)
-                ->defaults('module', $module)
-                ->middleware('module:'.$module)
-                ->name('module.'.$module);
-        }
+            Route::get('/dominio', [DomainController::class, 'index'])->name('domains.index');
+            Route::post('/dominio', [DomainController::class, 'store'])->middleware('throttle:checkout')->name('domains.store');
+            Route::post('/dominio/{domain}/verificar', [DomainController::class, 'verify'])->whereNumber('domain')->middleware('throttle:checkout')->name('domains.verify');
+            Route::post('/dominio/{domain}/principal', [DomainController::class, 'primary'])->whereNumber('domain')->name('domains.primary');
+            Route::post('/dominio/plataforma', [DomainController::class, 'usePlatform'])->name('domains.platform');
+            Route::delete('/dominio/{domain}', [DomainController::class, 'destroy'])->whereNumber('domain')->name('domains.destroy');
+        });
+
+        // Link na bio (escopo T13).
+        Route::middleware('module:'.Module::Bio->value)->group(function (): void {
+            Route::get('/links', [LinksController::class, 'index'])->name('module.bio');
+            Route::put('/links', [LinksController::class, 'update'])->name('links.update');
+            Route::post('/links/foto', [LinksController::class, 'photo'])->middleware('throttle:uploads')->name('links.photo');
+            Route::post('/links/botoes', [LinksController::class, 'storeButton'])->name('links.buttons.store');
+            Route::put('/links/botoes/ordem', [LinksController::class, 'reorder'])->name('links.buttons.reorder');
+            Route::put('/links/botoes/{button}', [LinksController::class, 'updateButton'])->name('links.buttons.update');
+            Route::delete('/links/botoes/{button}', [LinksController::class, 'destroyButton'])->name('links.buttons.destroy');
+            Route::post('/links/zerar', [LinksController::class, 'resetStats'])->name('links.reset');
+        });
+
+        // Anúncio no diretório (escopo P9).
+        Route::middleware('module:'.Module::Directory->value)->group(function (): void {
+            Route::get('/anuncio', [PainelDirectoryController::class, 'index'])->name('module.directory');
+            Route::put('/anuncio', [PainelDirectoryController::class, 'update'])->name('directory.update');
+            Route::post('/anuncio/capa', [PainelDirectoryController::class, 'cover'])->middleware('throttle:uploads')->name('directory.cover');
+            Route::post('/anuncio/fotos', [PainelDirectoryController::class, 'addPhoto'])->middleware('throttle:uploads')->name('directory.photos.store');
+            Route::delete('/anuncio/fotos/{index}', [PainelDirectoryController::class, 'removePhoto'])->whereNumber('index')->name('directory.photos.destroy');
+            Route::post('/anuncio/publicar', [PainelDirectoryController::class, 'publish'])->name('directory.publish');
+            Route::post('/anuncio/despublicar', [PainelDirectoryController::class, 'unpublish'])->name('directory.unpublish');
+        });
     });

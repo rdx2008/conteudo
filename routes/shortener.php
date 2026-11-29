@@ -1,10 +1,10 @@
 <?php
 
+use App\Http\Controllers\Shortener\ResolveController;
 use Illuminate\Support\Facades\Route;
 
-// Encurtador da rede. Resolução de slug e contagem de cliques entram na Fase 7.
-// Por enquanto a raiz e qualquer slug levam ao site da plataforma.
-
-Route::get('/{slug?}', fn () => redirect()->away('https://'.config('platform.hosts.platform')))
+// Encurtador da rede (escopo P10).
+Route::get('/{slug?}', ResolveController::class)
     ->where('slug', '[A-Za-z0-9_-]+')
+    ->middleware('throttle:shortener')
     ->name('resolve');

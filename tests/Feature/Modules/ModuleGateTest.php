@@ -18,8 +18,7 @@ it('libera o módulo contratado', function () {
         ->get(tenantUrl($tenant, 'painel/links'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Painel/ModulePlaceholder')
-            ->where('module.slug', 'bio'));
+            ->component('Painel/Links/Index'));
 });
 
 it('libera a agenda, módulo base, em todos os planos', function () {

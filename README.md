@@ -6,7 +6,7 @@ Substitui os plugins WordPress `massage-booking-pro` e `mbp-platform`.
 
 - Escopo completo: [ESCOPO-PLATAFORMA-LARAVEL.md](ESCOPO-PLATAFORMA-LARAVEL.md)
 - Deploy: [docs/DEPLOY-COOLIFY.md](docs/DEPLOY-COOLIFY.md)
-- Status: **Fase 6 (vídeo chamada)** concluída. Próxima: Fase 7 (presença online: site, link na bio, domínios e diretório).
+- Status: **Fase 7 (presença online: site, link na bio, encurtador, domínios e diretório)** concluída. Próxima: Fase 8 (relatórios e LGPD).
 
 ## Stack
 

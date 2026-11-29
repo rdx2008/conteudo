@@ -2,6 +2,7 @@
 
 namespace App\Domains\Platform;
 
+use App\Domains\Directory\DirectoryListings;
 use App\Domains\Messaging\Evolution\EvolutionClient;
 use App\Domains\Messaging\PlatformNotifier;
 use App\Domains\Messaging\WhatsAppInstances;
@@ -106,6 +107,14 @@ final class TenantLifecycle
 
         $tenant->forceFill(['status' => $to, ...$extra])->save();
         $tenant->refreshModuleCache();
+
+        // Anúncio do diretório acompanha o status (escopo P9).
+        $listings = app(DirectoryListings::class);
+        if (in_array($to, [TenantStatus::Suspended, TenantStatus::Canceled], true)) {
+            $listings->autoHide($tenant);
+        } elseif ($to === TenantStatus::Active && in_array($from, [TenantStatus::Overdue, TenantStatus::Suspended], true)) {
+            $listings->restore($tenant);
+        }
 
         Log::info('tenant.status', [
             'tenant_id' => $tenant->id,

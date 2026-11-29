@@ -48,3 +48,10 @@ Schedule::command('video:tick')
     ->everyMinute()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Domínios próprios (escopo P8): verificação de DNS e vencimento (RDAP).
+Schedule::command('domains:daily')
+    ->dailyAt('04:30')
+    ->timezone('America/Sao_Paulo')
+    ->withoutOverlapping()
+    ->onOneServer();
