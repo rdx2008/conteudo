@@ -72,6 +72,33 @@ services:
       AUTORUN_LARAVEL_STORAGE_LINK: "true"
     expose:
       - "8080"
+    # Sites das profissionais: {slug}.PLATFORM_DOMAIN. Os hosts fixos
+    # (plataforma, admin, diretório, encurtador) continuam no campo Domains
+    # do Coolify; este roteador só pega subdomínios do PLATFORM_DOMAIN.
+    #
+    # O certificado curinga vem do resolver "letsencrypt-dns" (desafio DNS
+    # no Cloudflare), configurado no proxy do Coolify. Ver
+    # docs/DEPLOY-COOLIFY.md, seção 2. Sem esse resolver o roteamento
+    # funciona, mas com o certificado padrão do Traefik.
+    #
+    # "$$" é o "$" literal da regex (o compose interpreta "$" sozinho).
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.tenant-sites.rule=HostRegexp(`^[a-z0-9-]+\.${PLATFORM_DOMAIN:?}$$`)
+      - traefik.http.routers.tenant-sites.entrypoints=https
+      - traefik.http.routers.tenant-sites.priority=1
+      - traefik.http.routers.tenant-sites.service=tenant-sites
+      - traefik.http.routers.tenant-sites.tls=true
+      - traefik.http.routers.tenant-sites.tls.certresolver=letsencrypt-dns
+      - traefik.http.routers.tenant-sites.tls.domains[0].main=${PLATFORM_DOMAIN:?}
+      - traefik.http.routers.tenant-sites.tls.domains[0].sans=*.${PLATFORM_DOMAIN:?}
+      - traefik.http.routers.tenant-sites-http.rule=HostRegexp(`^[a-z0-9-]+\.${PLATFORM_DOMAIN:?}$$`)
+      - traefik.http.routers.tenant-sites-http.entrypoints=http
+      - traefik.http.routers.tenant-sites-http.priority=1
+      - traefik.http.routers.tenant-sites-http.middlewares=tenant-sites-https
+      - traefik.http.routers.tenant-sites-http.service=tenant-sites
+      - traefik.http.middlewares.tenant-sites-https.redirectscheme.scheme=https
+      - traefik.http.services.tenant-sites.loadbalancer.server.port=8080
     volumes:
       - storage:/var/www/html/storage/app
     depends_on:

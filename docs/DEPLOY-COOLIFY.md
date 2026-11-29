@@ -17,7 +17,33 @@ No campo de domínios do serviço `app`, informe todos os hosts fixos com a port
 https://plataforma.com.br:8080,https://admin.plataforma.com.br:8080,https://diretorio.com.br:8080,https://curto.bio:8080
 ```
 
-**Subdomínios das profissionais** (`{slug}.plataforma.com.br`): use um domínio curinga `https://*.plataforma.com.br:8080`. O certificado curinga exige o desafio DNS do Let's Encrypt configurado no proxy do Coolify (Servers > Proxy). Sem isso, cada subdomínio precisa ser adicionado à mão.
+### Subdomínios das profissionais (`{slug}.PLATFORM_DOMAIN`)
+
+O campo Domains do Coolify não aceita curinga. O roteamento já está no `docker-compose.yml` (labels do serviço `app`, roteador `tenant-sites`). Falta só o certificado curinga, que o Let's Encrypt emite apenas pelo desafio DNS.
+
+**1. DNS no Cloudflare.** Crie um registro `A` para `*.PLATFORM_DOMAIN` apontando para o IP da VPS, com a nuvem **cinza** (DNS only). A nuvem laranja não serve: o certificado gratuito do Cloudflare não cobre subdomínio de segundo nível, como `ana.conteudo.exemplo.com`.
+
+**2. Token da API do Cloudflare.** Em *My Profile > API Tokens > Create Token*, use o modelo **Edit zone DNS**, restrito à zona do domínio. Copie o token. Ele só é mostrado uma vez.
+
+**3. Resolver no proxy do Coolify.** Em *Servers > (servidor) > Proxy > Configuration*, acrescente ao serviço `traefik`:
+
+```yaml
+    environment:
+      - CF_DNS_API_TOKEN=cole-o-token-aqui
+    command:
+      # ...mantenha as linhas que já existem e acrescente:
+      - '--certificatesresolvers.letsencrypt-dns.acme.email=seu-email@exemplo.com'
+      - '--certificatesresolvers.letsencrypt-dns.acme.storage=/traefik/acme-dns.json'
+      - '--certificatesresolvers.letsencrypt-dns.acme.dnschallenge=true'
+      - '--certificatesresolvers.letsencrypt-dns.acme.dnschallenge.provider=cloudflare'
+      - '--certificatesresolvers.letsencrypt-dns.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53'
+```
+
+Se a seção `environment` já existir, só acrescente a linha do token. Salve e clique em **Restart Proxy**.
+
+**4. Redeploy** do recurso. Na primeira visita a um subdomínio, o Traefik emite o certificado `*.PLATFORM_DOMAIN`, o que leva de 30 a 90 segundos. Esse certificado vale para todas as profissionais.
+
+O token fica só no proxy da VPS, nunca no repositório. Requisito: Traefik v3, o padrão do Coolify 4. No v2 a sintaxe do `HostRegexp` é outra.
 
 **Domínios próprios das profissionais:** ainda não automatizado. A validação do mecanismo pelo Traefik do Coolify está pendente (ver escopo, seção 3).
 
