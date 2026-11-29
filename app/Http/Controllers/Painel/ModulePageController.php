@@ -15,7 +15,6 @@ use Inertia\Response;
 final class ModulePageController extends Controller
 {
     private const PHASE = [
-        'scheduling' => 1,
         'packages' => 5,
         'vip' => 5,
         'vault' => 5,
@@ -34,7 +33,7 @@ final class ModulePageController extends Controller
                 'label' => $module->label(),
                 'description' => $module->description(),
                 'icon' => $module->icon(),
-                'phase' => self::PHASE[$module->value],
+                'phase' => self::PHASE[$module->value] ?? null,
             ],
         ]);
     }

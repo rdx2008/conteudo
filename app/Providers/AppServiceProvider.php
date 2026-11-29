@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -32,5 +34,17 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($key);
         });
+
+        // Agendamento público: freia robôs sem atrapalhar quem agenda.
+        RateLimiter::for('public-booking', function (Request $request): array {
+            return [
+                Limit::perMinute(6)->by('pb|'.$request->ip()),
+                Limit::perHour(30)->by('pbh|'.$request->ip()),
+            ];
+        });
+
+        // Datas como "qua, 02/12" no painel e nos sites.
+        Carbon::setLocale((string) config('app.locale'));
+        CarbonImmutable::setLocale((string) config('app.locale'));
     }
 }

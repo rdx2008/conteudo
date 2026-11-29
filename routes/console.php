@@ -1,8 +1,18 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+| Rotinas agendadas (escopo, seção 10). O container "scheduler" roda
+| `php artisan schedule:work`; não depende de visitas ao site.
+*/
+
+Schedule::command('scheduling:maintenance')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('scheduling:maintenance --wallet')
+    ->twiceDaily(3, 15)
+    ->withoutOverlapping()
+    ->onOneServer();

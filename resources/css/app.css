@@ -61,3 +61,28 @@ body {
     background: var(--mbp-surface);
     color: var(--mbp-ink);
 }
+
+/* Peças repetidas do painel: campo, botão e cartão. */
+@utility input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink outline-none focus:border-accent aria-invalid:border-danger disabled:opacity-60;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+    @apply btn bg-accent text-accent-ink hover:brightness-110;
+}
+
+@utility btn-ghost {
+    @apply btn border border-line hover:border-accent;
+}
+
+@utility btn-danger {
+    @apply btn border border-danger text-danger hover:bg-danger/10;
+}
+
+@utility card {
+    @apply rounded-2xl border border-line bg-surface-raised p-5;
+}

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useTheme } from '../composables/useTheme';
 
@@ -14,14 +14,37 @@ const drawerOpen = ref(false);
 const tenant = computed(() => page.props.tenant);
 const user = computed(() => page.props.auth?.user);
 const modules = computed(() => page.props.modules ?? []);
-const currentUrl = computed(() => page.url);
+const currentPath = computed(() => page.url.split('?')[0]);
 
-// Barra inferior do celular: os 3 primeiros destinos + "Mais".
-const mobilePrimary = computed(() => modules.value.slice(0, 3));
+/*
+| A agenda (módulo base) abre em quatro itens: Agenda, Clientes, Serviços
+| e Horários. Os outros módulos vêm depois, cada um com o seu cadeado.
+*/
+const nav = computed(() => {
+    const scheduling = modules.value.find((m) => m.slug === 'scheduling');
+    const active = scheduling?.active ?? false;
+
+    const agenda = [
+        { key: 'agenda', label: 'Agenda', icon: '📅', url: '/painel/agenda', active },
+        { key: 'clientes', label: 'Clientes', icon: '👥', url: '/painel/clientes', active },
+        { key: 'servicos', label: 'Serviços', icon: '💆', url: '/painel/servicos', active },
+        { key: 'horarios', label: 'Horários', icon: '🕘', url: '/painel/horarios', active },
+    ];
+
+    const others = modules.value
+        .filter((m) => m.slug !== 'scheduling')
+        .map((m) => ({ key: m.slug, label: m.label, icon: m.icon, url: m.url, active: m.active }));
+
+    return [...agenda, ...others];
+});
+
+const mobilePrimary = computed(() => nav.value.slice(0, 3));
+const mobileMore = computed(() => nav.value.slice(3));
 
 function isCurrent(url) {
     try {
-        return new URL(url, window.location.origin).pathname === currentUrl.value.split('?')[0];
+        const path = new URL(url, window.location.origin).pathname;
+        return currentPath.value === path || currentPath.value.startsWith(path + '/');
     } catch {
         return false;
     }
@@ -30,6 +53,14 @@ function isCurrent(url) {
 function logout() {
     router.post('/sair');
 }
+
+// Mensagens de retorno: sucesso, erro e regra de negócio violada.
+const flash = computed(() => ({
+    success: page.props.flash?.success,
+    error: page.props.flash?.error || page.props.errors?.booking,
+}));
+const dismissed = ref(false);
+watch(() => page.url + JSON.stringify(flash.value), () => (dismissed.value = false));
 </script>
 
 <template>
@@ -46,31 +77,29 @@ function logout() {
                 </a>
             </div>
 
-            <nav class="flex-1 space-y-1 overflow-y-auto px-3">
+            <nav class="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
                 <Link
                     href="/painel"
                     class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium"
-                    :class="currentUrl === '/painel' ? 'bg-accent text-accent-ink' : 'hover:bg-surface'"
+                    :class="currentPath === '/painel' ? 'bg-accent text-accent-ink' : 'hover:bg-surface'"
                 >
                     <span aria-hidden="true">📊</span>
                     <span>Visão geral</span>
                 </Link>
 
-                <Link
-                    v-for="item in modules"
-                    :key="item.slug"
-                    :href="item.url"
-                    class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium"
-                    :class="
-                        isCurrent(item.url)
-                            ? 'bg-accent text-accent-ink'
-                            : ['hover:bg-surface', item.active ? '' : 'text-ink-muted']
-                    "
-                >
-                    <span aria-hidden="true">{{ item.icon }}</span>
-                    <span class="flex-1">{{ item.label }}</span>
-                    <span v-if="!item.active" aria-label="Módulo não contratado" title="Módulo não contratado">🔒</span>
-                </Link>
+                <template v-for="(item, index) in nav" :key="item.key">
+                    <p v-if="index === 4" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Módulos</p>
+                    <Link
+                        :href="item.url"
+                        class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium"
+                        :class="isCurrent(item.url) ? 'bg-accent text-accent-ink' : ['hover:bg-surface', item.active ? '' : 'text-ink-muted']"
+                        :aria-current="isCurrent(item.url) ? 'page' : undefined"
+                    >
+                        <span aria-hidden="true">{{ item.icon }}</span>
+                        <span class="flex-1">{{ item.label }}</span>
+                        <span v-if="!item.active" aria-label="Módulo não contratado" title="Módulo não contratado">🔒</span>
+                    </Link>
+                </template>
             </nav>
 
             <div class="border-t border-line px-6 py-4 text-sm">
@@ -106,19 +135,41 @@ function logout() {
                 Sua assinatura está <strong>{{ tenant.statusLabel.toLowerCase() }}</strong>. Os módulos ficam bloqueados até a regularização.
             </div>
 
-            <h1 v-if="title" class="mb-6 font-display text-4xl font-semibold">{{ title }}</h1>
+            <div v-if="!dismissed && (flash.success || flash.error)" class="mb-6 space-y-2">
+                <div
+                    v-if="flash.error"
+                    class="flex items-start justify-between gap-4 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm"
+                    role="alert"
+                >
+                    <span>{{ flash.error }}</span>
+                    <button type="button" aria-label="Fechar aviso" class="text-ink-muted" @click="dismissed = true">×</button>
+                </div>
+                <div
+                    v-else-if="flash.success"
+                    class="flex items-start justify-between gap-4 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm"
+                    role="status"
+                >
+                    <span>{{ flash.success }}</span>
+                    <button type="button" aria-label="Fechar aviso" class="text-ink-muted" @click="dismissed = true">×</button>
+                </div>
+            </div>
+
+            <div v-if="title || $slots.actions" class="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h1 v-if="title" class="font-display text-4xl font-semibold">{{ title }}</h1>
+                <div class="flex flex-wrap gap-2"><slot name="actions" /></div>
+            </div>
 
             <slot />
         </main>
 
         <!-- Barra inferior (celular) -->
         <nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface-raised lg:hidden" aria-label="Navegação do painel">
-            <Link href="/painel" class="flex flex-col items-center gap-1 py-2 text-[11px]" :class="currentUrl === '/painel' ? 'text-accent' : ''">
+            <Link href="/painel" class="flex flex-col items-center gap-1 py-2 text-[11px]" :class="currentPath === '/painel' ? 'text-accent' : ''">
                 <span aria-hidden="true" class="text-lg">📊</span>Painel
             </Link>
             <Link
                 v-for="item in mobilePrimary"
-                :key="item.slug"
+                :key="item.key"
                 :href="item.url"
                 class="flex flex-col items-center gap-1 py-2 text-[11px]"
                 :class="isCurrent(item.url) ? 'text-accent' : item.active ? '' : 'text-ink-muted'"
@@ -132,10 +183,10 @@ function logout() {
 
         <!-- Gaveta "Mais" (celular) -->
         <div v-if="drawerOpen" class="fixed inset-0 z-30 bg-black/50 lg:hidden" @click="drawerOpen = false">
-            <div class="absolute inset-x-0 bottom-0 rounded-t-2xl bg-surface-raised p-4" role="dialog" aria-label="Mais opções" @click.stop>
+            <div class="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl bg-surface-raised p-4" role="dialog" aria-label="Mais opções" @click.stop>
                 <Link
-                    v-for="item in modules.slice(3)"
-                    :key="item.slug"
+                    v-for="item in mobileMore"
+                    :key="item.key"
                     :href="item.url"
                     class="flex items-center gap-3 rounded-lg px-3 py-3"
                     :class="item.active ? '' : 'text-ink-muted'"

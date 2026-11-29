@@ -15,11 +15,32 @@ it('libera o módulo contratado', function () {
     $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana');
 
     $this->actingAs($tenant->owner)
-        ->get(tenantUrl($tenant, 'painel/agenda'))
+        ->get(tenantUrl($tenant, 'painel/links'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Painel/ModulePlaceholder')
-            ->where('module.slug', 'scheduling'));
+            ->where('module.slug', 'bio'));
+});
+
+it('libera a agenda, módulo base, em todos os planos', function () {
+    $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana');
+
+    foreach (['agenda', 'clientes', 'servicos', 'horarios'] as $path) {
+        $this->actingAs($tenant->owner)
+            ->get(tenantUrl($tenant, 'painel/'.$path))
+            ->assertOk();
+    }
+});
+
+it('bloqueia a agenda com a assinatura suspensa', function () {
+    $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana', status: TenantStatus::Suspended);
+
+    $this->actingAs($tenant->owner)
+        ->get(tenantUrl($tenant, 'painel/clientes'))
+        ->assertForbidden()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Painel/ModuleLocked')
+            ->where('reason', 'tenant_inactive'));
 });
 
 it('bloqueia o módulo não contratado com a tela de contratação', function () {

@@ -1,0 +1,148 @@
+@extends('layouts.public')
+
+@section('title', 'Agendar · '.$tenant->name)
+
+@php
+    $money = fn (int $cents) => 'R$ '.number_format($cents / 100, 2, ',', '.');
+    $step = $service === null ? 1 : ($time === null ? 2 : 3);
+@endphp
+
+@section('content')
+    <main class="mx-auto max-w-2xl px-5 py-10 sm:py-16">
+        <a href="{{ route('tenant.site') }}" class="text-sm text-ink-muted underline underline-offset-4">← {{ $tenant->name }}</a>
+        <h1 class="mt-4 font-display text-4xl font-semibold sm:text-5xl">Agendar horário</h1>
+
+        <ol class="mt-6 flex gap-2 text-xs font-semibold uppercase tracking-widest" aria-label="Etapas">
+            @foreach (['Serviço', 'Data e hora', 'Seus dados'] as $i => $label)
+                <li @class([
+                    'rounded-full px-3 py-1',
+                    'bg-accent text-accent-ink' => $step === $i + 1,
+                    'bg-surface-raised text-ink-muted border border-line' => $step !== $i + 1,
+                ]) @if ($step === $i + 1) aria-current="step" @endif>{{ $i + 1 }}. {{ $label }}</li>
+            @endforeach
+        </ol>
+
+        @if ($errors->any())
+            <div class="mt-6 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm" role="alert">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+
+        {{-- 1. Serviço --}}
+        <section class="mt-8" aria-labelledby="passo-servico">
+            <h2 id="passo-servico" class="mb-3 text-sm font-semibold uppercase tracking-widest text-accent">Serviço</h2>
+
+            <div class="grid gap-3">
+                @forelse ($services as $item)
+                    <a href="{{ route('booking.index', ['servico' => $item->id]) }}#passo-data"
+                       @class([
+                           'flex items-center justify-between rounded-2xl border px-5 py-4 transition',
+                           'border-accent bg-accent/10' => $service?->id === $item->id,
+                           'border-line bg-surface-raised hover:border-accent' => $service?->id !== $item->id,
+                       ])
+                       @if ($service?->id === $item->id) aria-current="true" @endif>
+                        <span>
+                            <span class="block font-medium">{{ $item->name }}</span>
+                            <span class="text-sm text-ink-muted">{{ $item->duration_minutes }} min</span>
+                        </span>
+                        <span class="font-medium tabular-nums">{{ $money($item->price_cents) }}</span>
+                    </a>
+                @empty
+                    <p class="text-ink-muted">Nenhum serviço disponível para agendamento no momento.</p>
+                @endforelse
+            </div>
+        </section>
+
+        {{-- 2. Data e hora --}}
+        @if ($service !== null)
+            <section class="mt-10" aria-labelledby="passo-data">
+                <h2 id="passo-data" class="mb-3 scroll-mt-4 text-sm font-semibold uppercase tracking-widest text-accent">Data</h2>
+
+                <div class="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2">
+                    @foreach ($days as $day)
+                        <a href="{{ route('booking.index', ['servico' => $service->id, 'data' => $day['date']]) }}#horarios"
+                           @class([
+                               'flex min-w-16 flex-col items-center rounded-xl border px-3 py-2 text-sm',
+                               'border-accent bg-accent text-accent-ink' => $date === $day['date'],
+                               'border-line bg-surface-raised hover:border-accent' => $date !== $day['date'],
+                           ])
+                           @if ($date === $day['date']) aria-current="date" @endif>
+                            <span class="text-xs uppercase">{{ $day['weekday'] }}</span>
+                            <span class="font-semibold tabular-nums">{{ $day['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+
+                @if ($date !== null)
+                    <h3 id="horarios" class="mb-3 mt-6 scroll-mt-4 text-sm font-semibold uppercase tracking-widest text-accent">Horário · {{ $dateLabel }}</h3>
+
+                    @if ($slots === [])
+                        <p class="rounded-xl border border-line bg-surface-raised px-4 py-3 text-ink-muted">Sem horários livres neste dia. Tente outra data.</p>
+                    @else
+                        <div class="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                            @foreach ($slots as $slot)
+                                <a href="{{ route('booking.index', ['servico' => $service->id, 'data' => $date, 'hora' => $slot]) }}#passo-dados"
+                                   @class([
+                                       'rounded-lg border py-2 text-center font-medium tabular-nums',
+                                       'border-accent bg-accent text-accent-ink' => $time === $slot,
+                                       'border-line bg-surface-raised hover:border-accent' => $time !== $slot,
+                                   ])
+                                   @if ($time === $slot) aria-current="time" @endif>{{ $slot }}</a>
+                            @endforeach
+                        </div>
+                    @endif
+                @endif
+            </section>
+        @endif
+
+        {{-- 3. Dados --}}
+        @if ($time !== null)
+            <section class="mt-10" aria-labelledby="passo-dados">
+                <h2 id="passo-dados" class="mb-3 scroll-mt-4 text-sm font-semibold uppercase tracking-widest text-accent">Seus dados</h2>
+
+                <form method="POST" action="{{ route('booking.store') }}" class="space-y-4 rounded-2xl border border-line bg-surface-raised p-5">
+                    @csrf
+                    <input type="hidden" name="service_id" value="{{ $service->id }}">
+                    <input type="hidden" name="date" value="{{ $date }}">
+                    <input type="hidden" name="time" value="{{ $time }}">
+
+                    <div class="absolute -left-[9999px]" aria-hidden="true">
+                        <label>Não preencha <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+                    </div>
+
+                    <p class="text-sm">
+                        <strong>{{ $service->name }}</strong> · {{ $dateLabel }} às <strong class="tabular-nums">{{ $time }}</strong>
+                        · {{ $money($service->price_cents) }}
+                    </p>
+
+                    @foreach ([
+                        ['name', 'Nome', 'text', 'name'],
+                        ['email', 'E-mail', 'email', 'email'],
+                        ['phone', 'WhatsApp', 'tel', 'tel'],
+                    ] as [$field, $label, $type, $autocomplete])
+                        <div class="space-y-1">
+                            <label for="{{ $field }}" class="text-sm font-medium">{{ $label }}</label>
+                            <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ old($field) }}" required
+                                   autocomplete="{{ $autocomplete }}"
+                                   @error($field) aria-invalid="true" aria-describedby="{{ $field }}-erro" @enderror
+                                   class="w-full rounded-lg border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent">
+                            @error($field)
+                                <p id="{{ $field }}-erro" class="text-sm text-danger">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endforeach
+
+                    <div class="space-y-1">
+                        <label for="notes" class="text-sm font-medium">Observações <span class="text-ink-muted">(opcional)</span></label>
+                        <textarea id="notes" name="notes" rows="3" class="w-full rounded-lg border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent">{{ old('notes') }}</textarea>
+                    </div>
+
+                    <button type="submit" class="w-full rounded-lg bg-accent px-4 py-3 font-semibold text-accent-ink">Confirmar agendamento</button>
+                    <p class="text-xs text-ink-muted">Você recebe um link para acompanhar, remarcar ou cancelar.</p>
+                </form>
+            </section>
+        @endif
+    </main>
+@endsection

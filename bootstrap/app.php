@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Scheduling\SchedulingException;
 use App\Http\Middleware\EnsureModuleActive;
 use App\Http\Middleware\EnsureTenantIsAvailable;
 use App\Http\Middleware\EnsureTenantMember;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -41,5 +43,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Regra de negócio da agenda violada: volta para a tela com a
+        // mensagem, como erro de formulário. Não é falha do sistema.
+        $exceptions->dontReport(SchedulingException::class);
+
+        $exceptions->render(function (SchedulingException $e, Request $request) {
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                return response()->json(['code' => 'scheduling_rule', 'message' => $e->getMessage()], 422);
+            }
+
+            return back()->withInput()->withErrors(['booking' => $e->getMessage()]);
+        });
     })->create();

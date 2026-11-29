@@ -3,12 +3,20 @@
 namespace Database\Seeders;
 
 use App\Domains\Platform\Actions\CreateTenant;
+use App\Domains\Scheduling\Availability;
+use App\Domains\Scheduling\BookingService;
+use App\Domains\Scheduling\Wallet;
+use App\Enums\BookingSource;
 use App\Enums\TenantStatus;
+use App\Enums\WalletEntryType;
+use App\Models\Customer;
 use App\Models\Plan;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WorkingHour;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 
 /**
@@ -57,7 +65,7 @@ class DemoSeeder extends Seeder
             status: TenantStatus::Active,
         );
 
-        app(CurrentTenant::class)->run($tenant, function () use ($services): void {
+        app(CurrentTenant::class)->run($tenant, function (Tenant $tenant) use ($services): void {
             foreach ($services as [$serviceName, $price, $minutes]) {
                 Service::query()->create([
                     'name' => $serviceName,
@@ -66,6 +74,61 @@ class DemoSeeder extends Seeder
                     'is_active' => true,
                 ]);
             }
+
+            $this->demoAgenda($tenant);
         });
+    }
+
+    /**
+     * Segunda a sábado com almoço, três clientes, crédito para um deles e
+     * agendamentos nos próximos dias em estados variados.
+     */
+    private function demoAgenda(Tenant $tenant): void
+    {
+        foreach (range(1, 6) as $weekday) {
+            WorkingHour::query()->create(['weekday' => $weekday, 'start_time' => '09:00', 'end_time' => '12:00']);
+            WorkingHour::query()->create(['weekday' => $weekday, 'start_time' => '13:00', 'end_time' => '19:00']);
+        }
+
+        $customers = collect([
+            ['Carla Mendes', 'carla@demo.localhost', '11990000001'],
+            ['Juliana Rocha', 'juliana@demo.localhost', '11990000002'],
+            ['Marina Lopes', 'marina@demo.localhost', '11990000003'],
+        ])->map(fn (array $c): Customer => Customer::query()->create(['name' => $c[0], 'email' => $c[1], 'phone' => $c[2]]))->values()->all();
+
+        app(Wallet::class)->grant($customers[0], 180, now()->addDays(90), 'manual', WalletEntryType::Adjust, 'Crédito de boas-vindas');
+
+        $service = Service::query()->orderBy('id')->firstOrFail();
+        $bookings = app(BookingService::class);
+        $tz = $tenant->timezone;
+        // [cliente, dias à frente, origem, usa crédito]. Só a Carla tem crédito.
+        $plan = [
+            [1, 2, BookingSource::Site, false],
+            [0, 3, BookingSource::Panel, true],
+            [2, 4, BookingSource::Site, false],
+        ];
+
+        foreach ($plan as [$customerIndex, $daysAhead, $source, $useCredit]) {
+            $date = CarbonImmutable::now($tz)->addDays($daysAhead);
+
+            // Pula o domingo, sem expediente.
+            if ($date->isSunday()) {
+                $date = $date->addDay();
+            }
+
+            $slots = Availability::for($tenant)->slots($service, $date->toDateString());
+
+            if ($slots === []) {
+                continue;
+            }
+
+            $bookings->create(
+                customer: $customers[$customerIndex],
+                service: $service,
+                startsAt: $slots[intdiv(count($slots), 2)],
+                source: $source,
+                useCredit: $useCredit,
+            );
+        }
     }
 }

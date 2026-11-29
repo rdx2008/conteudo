@@ -6,6 +6,9 @@
     <main class="mx-auto max-w-3xl px-6 py-16">
         <header class="mb-12">
             <h1 class="font-display text-5xl font-semibold">{{ $tenant->name }}</h1>
+            @if ($services->isNotEmpty() && $tenant->hasModule(\App\Enums\Module::Scheduling))
+                <a href="{{ route('booking.index') }}" class="mt-6 inline-block rounded-lg bg-accent px-6 py-3 font-semibold text-accent-ink">Agendar horário</a>
+            @endif
         </header>
 
         <section aria-labelledby="servicos">
