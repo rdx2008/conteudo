@@ -1,6 +1,6 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
-import PainelLayout from '../../Layouts/PainelLayout.vue';
+import PainelLayout from '../../layouts/PainelLayout.vue';
 
 defineProps({
     stats: { type: Object, required: true },

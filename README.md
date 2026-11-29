@@ -66,5 +66,5 @@ A CI do GitHub varre todo push com o gitleaks de qualquer forma.
 | `app/Enums/Module.php` | Catálogo único de módulos vendáveis |
 | `app/Domains/*/Actions` | Regras de negócio por domínio |
 | `app/Filament` | Painel da agência |
-| `resources/js/Pages` | Painel da profissional (Vue) |
+| `resources/js/pages` | Painel da profissional (Vue) |
 | `routes/{platform,tenant,directory,shortener}.php` | Rotas por host |
