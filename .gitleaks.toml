@@ -24,9 +24,14 @@ regex = '''\$aact_[A-Za-z0-9_\-]{20,}'''
 keywords = ["$aact_"]
 
 [allowlist]
-description = "Arquivos de exemplo sem valores reais"
+description = "Arquivos de exemplo e valores fictícios dos testes"
 paths = [
   '''\.env\.example$''',
   '''composer\.lock$''',
   '''package-lock\.json$''',
+]
+# Senhas fictícias usadas nos testes. Liberadas pelo valor exato, para a
+# regra genérica continuar pegando qualquer outra coisa.
+regexes = [
+  '''^senha-forte-123$''',
 ]
