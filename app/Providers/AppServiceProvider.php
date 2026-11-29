@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Booking;
+use App\Models\Order;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -42,6 +45,17 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(30)->by('pbh|'.$request->ip()),
             ];
         });
+
+        RateLimiter::for('webhooks', fn (Request $request): Limit => Limit::perMinute(240)->by('wh|'.$request->ip()));
+
+        RateLimiter::for('checkout', fn (Request $request): Limit => Limit::perMinute(10)->by('co|'.$request->ip()));
+
+        // Tipos polimórficos gravados como apelido, não como nome de classe:
+        // renomear um model não quebra os dados.
+        Relation::enforceMorphMap([
+            'booking' => Booking::class,
+            'order' => Order::class,
+        ]);
 
         // Datas como "qua, 02/12" no painel e nos sites.
         Carbon::setLocale((string) config('app.locale'));

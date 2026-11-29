@@ -6,8 +6,10 @@ use App\Http\Controllers\Painel\AvailabilityController;
 use App\Http\Controllers\Painel\CustomerController;
 use App\Http\Controllers\Painel\DashboardController;
 use App\Http\Controllers\Painel\ModulePageController;
+use App\Http\Controllers\Painel\PaymentSettingsController;
 use App\Http\Controllers\Painel\ServiceController;
 use App\Http\Controllers\Tenant\AuthController;
+use App\Http\Controllers\Tenant\CheckoutController;
 use App\Http\Controllers\Tenant\PublicBookingController;
 use App\Http\Controllers\Tenant\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +41,16 @@ Route::middleware('tenant.available')->group(function (): void {
         Route::post('/reserva/{token}/aceitar', [PublicBookingController::class, 'accept'])
             ->middleware('throttle:public-booking')
             ->name('booking.accept');
+        Route::post('/reserva/{token}/pagar', [CheckoutController::class, 'forBooking'])
+            ->middleware('throttle:checkout')
+            ->name('booking.pay');
+
+        // Checkout (escopo T9): Pix na página, cartão na página segura do Asaas.
+        Route::get('/checkout/{token}', [CheckoutController::class, 'show'])->name('checkout.show');
+        Route::post('/checkout/{token}', [CheckoutController::class, 'pay'])
+            ->middleware('throttle:checkout')
+            ->name('checkout.pay');
+        Route::get('/checkout/{token}/status', [CheckoutController::class, 'status'])->name('checkout.status');
     });
 });
 
@@ -87,6 +99,13 @@ Route::prefix('painel')
             Route::post('/horarios/bloqueios', [AvailabilityController::class, 'storeBlock'])->name('availability.blocks.store');
             Route::delete('/horarios/bloqueios/{block}', [AvailabilityController::class, 'destroyBlock'])->name('availability.blocks.destroy');
             Route::put('/horarios/configuracoes', [AvailabilityController::class, 'updateSettings'])->name('availability.settings');
+
+            Route::get('/pagamentos', [PaymentSettingsController::class, 'index'])->name('payments.index');
+            Route::post('/pagamentos/conta', [PaymentSettingsController::class, 'connect'])
+                ->middleware('throttle:checkout')
+                ->name('payments.connect');
+            Route::put('/pagamentos/metodos', [PaymentSettingsController::class, 'methods'])->name('payments.methods');
+            Route::delete('/pagamentos/conta', [PaymentSettingsController::class, 'disconnect'])->name('payments.disconnect');
         });
 
         // Demais módulos: página provisória até a fase de cada um.

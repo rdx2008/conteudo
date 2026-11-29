@@ -2,6 +2,7 @@
 
 namespace App\Domains\Scheduling;
 
+use App\Domains\Payments\Checkout;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
@@ -418,6 +419,13 @@ final class BookingService
         $booking->save();
 
         $this->log($booking, $current, $to, $actorId, $note);
+
+        // Encerrado sem atendimento: cancela o pedido aberto e apaga a
+        // cobrança no Asaas. Depois do commit, para a chamada externa não
+        // segurar a trava da agenda nem rodar se a transação desfizer.
+        if ($to->isFinal() && $to !== BookingStatus::Completed) {
+            DB::afterCommit(fn () => app(Checkout::class)->cancelForBooking($booking));
+        }
     }
 
     private function log(Booking $booking, ?BookingStatus $from, BookingStatus $to, ?int $actorId, ?string $note): void

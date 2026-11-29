@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Domains\Payments\Checkout;
 use App\Domains\Scheduling\Availability;
 use App\Domains\Scheduling\BookingService;
 use App\Domains\Scheduling\SchedulingException;
 use App\Domains\Scheduling\SchedulingSettings;
 use App\Enums\BookingSource;
+use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Customer;
@@ -31,6 +33,7 @@ final class PublicBookingController extends Controller
     public function __construct(
         private readonly CurrentTenant $current,
         private readonly BookingService $bookings,
+        private readonly Checkout $checkout,
     ) {}
 
     public function index(Request $request): View
@@ -118,6 +121,14 @@ final class PublicBookingController extends Controller
             notes: $data['notes'] ?? null,
         );
 
+        // Pagamento antecipado com Asaas conectado: direto para o checkout.
+        if ($booking->status === BookingStatus::PendingPayment && $this->checkout->canPayBooking($booking)) {
+            $order = $this->checkout->orderForBooking($booking);
+
+            return to_route('checkout.show', ['token' => $order->token])
+                ->with('success', 'Horário reservado! Conclua o pagamento para garantir.');
+        }
+
         return to_route('booking.manage', ['token' => $booking->manage_token])
             ->with('success', 'Agendamento recebido!');
     }
@@ -135,6 +146,7 @@ final class PublicBookingController extends Controller
             'proposed' => $booking->proposed_starts_at?->copy()->setTimezone($tz),
             'preview' => $booking->status->occupiesSlot() ? $this->bookings->cancellationPreview($booking, byCustomer: true) : null,
             'settings' => SchedulingSettings::for($this->current->getOrFail()),
+            'canPay' => $this->checkout->canPayBooking($booking),
         ]);
     }
 

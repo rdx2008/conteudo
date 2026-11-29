@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Payments\CheckoutException;
 use App\Domains\Scheduling\SchedulingException;
 use App\Http\Middleware\EnsureModuleActive;
 use App\Http\Middleware\EnsureTenantIsAvailable;
@@ -39,13 +40,25 @@ return Application::configure(basePath: dirname(__DIR__))
             'module' => EnsureModuleActive::class,
         ]);
 
+        // Webhooks de gateway chegam sem sessão: autenticados pelo token
+        // de cada integração, não por CSRF.
+        $middleware->validateCsrfTokens(except: ['webhooks/*']);
+
         // O Coolify (Traefik) termina o TLS e repassa por proxy.
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Regra de negócio da agenda violada: volta para a tela com a
         // mensagem, como erro de formulário. Não é falha do sistema.
-        $exceptions->dontReport(SchedulingException::class);
+        $exceptions->dontReport([SchedulingException::class, CheckoutException::class]);
+
+        $exceptions->render(function (CheckoutException $e, Request $request) {
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                return response()->json(['code' => 'checkout', 'message' => $e->getMessage()], 422);
+            }
+
+            return back()->withInput()->withErrors(['payment' => $e->getMessage()]);
+        });
 
         $exceptions->render(function (SchedulingException $e, Request $request) {
             if ($request->expectsJson() && ! $request->header('X-Inertia')) {

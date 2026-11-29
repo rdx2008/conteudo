@@ -6,6 +6,7 @@ use App\Enums\DomainType;
 use App\Enums\Module;
 use App\Enums\TenantRole;
 use App\Enums\TenantStatus;
+use App\Support\Tenancy\TenantScope;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -75,6 +76,17 @@ class Tenant extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();
+    }
+
+    /**
+     * Conta Asaas dela. Sem o escopo de tenant: lida pelo admin da agência,
+     * fora do contexto de uma profissional (só exibe o estado, nunca a chave).
+     *
+     * @return HasOne<TenantPaymentSettings, $this>
+     */
+    public function paymentSettings(): HasOne
+    {
+        return $this->hasOne(TenantPaymentSettings::class)->withoutGlobalScope(TenantScope::class);
     }
 
     /** @return HasMany<TenantDomain, $this> */

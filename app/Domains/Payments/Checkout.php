@@ -1,0 +1,373 @@
+<?php
+
+namespace App\Domains\Payments;
+
+use App\Domains\Payments\Asaas\AsaasException;
+use App\Domains\Scheduling\BookingService;
+use App\Domains\Scheduling\SchedulingSettings;
+use App\Domains\Scheduling\Wallet;
+use App\Enums\ChargeStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\WalletEntryType;
+use App\Models\Booking;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Support\Cpf;
+use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * Checkout próprio (escopo T9). Substitui o WooCommerce.
+ *
+ * Pedido → cobrança no Asaas da profissional → webhook confirma → efeito
+ * do item (o agendamento fica pago). Pagamento que chega depois de o
+ * agendamento ter sido encerrado vira crédito: o dinheiro nunca some.
+ */
+final class Checkout
+{
+    public function __construct(
+        private readonly CurrentTenant $current,
+        private readonly TenantPayments $payments,
+        private readonly BookingService $bookings,
+        private readonly Wallet $wallet,
+    ) {}
+
+    /** O site pode oferecer pagamento online agora? */
+    public function isAvailable(): bool
+    {
+        return $this->payments->settings()->canCharge();
+    }
+
+    /** @return list<PaymentMethod> */
+    public function enabledMethods(): array
+    {
+        $settings = $this->payments->settings();
+
+        return array_values(array_filter([
+            $settings->pix_enabled ? PaymentMethod::Pix : null,
+            $settings->card_enabled ? PaymentMethod::CreditCard : null,
+        ]));
+    }
+
+    /**
+     * Pedido aberto do agendamento, ou um novo com o valor que falta.
+     *
+     * @throws CheckoutException
+     */
+    public function orderForBooking(Booking $booking): Order
+    {
+        if (! $booking->status->occupiesSlot() || $booking->isCovered()) {
+            throw new CheckoutException('Este agendamento não tem valor a pagar.');
+        }
+
+        $existing = Order::query()
+            ->where('status', OrderStatus::Open)
+            ->whereHas('items', fn ($q) => $q->where('purchasable_type', 'booking')->where('purchasable_id', $booking->id))
+            ->latest('id')
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $amount = $booking->price_cents - $booking->paid_cents;
+        $tz = $this->current->getOrFail()->timezone;
+
+        return DB::transaction(function () use ($booking, $amount, $tz): Order {
+            $order = Order::query()->create([
+                'customer_id' => $booking->customer_id,
+                'status' => OrderStatus::Open,
+                'total_cents' => $amount,
+                'expires_at' => $booking->payment_due_at ?? $booking->starts_at,
+            ]);
+
+            $order->items()->create([
+                'purchasable_type' => 'booking',
+                'purchasable_id' => $booking->id,
+                'description' => sprintf(
+                    '%s em %s',
+                    $booking->service->name,
+                    $booking->starts_at->copy()->setTimezone($tz)->format('d/m/Y H:i'),
+                ),
+                'quantity' => 1,
+                'amount_cents' => $amount,
+            ]);
+
+            return $order;
+        });
+    }
+
+    /**
+     * Cria (ou reaproveita) a cobrança do método escolhido.
+     *
+     * @throws CheckoutException
+     */
+    public function start(Order $order, PaymentMethod $method, ?string $cpf = null): Payment
+    {
+        if (! $order->isPayable()) {
+            throw new CheckoutException('Este pedido não está mais aberto para pagamento.');
+        }
+
+        if (! $this->isAvailable() || ! in_array($method, $this->enabledMethods(), true)) {
+            throw new CheckoutException('Esta forma de pagamento não está disponível. Fale com a profissional.');
+        }
+
+        $reusable = $order->payments()
+            ->where('method', $method)
+            ->where('status', ChargeStatus::Pending)
+            ->where('amount_cents', $order->total_cents)
+            ->latest('id')
+            ->first();
+
+        if ($reusable !== null) {
+            return $reusable;
+        }
+
+        $customer = $order->customer;
+        $this->rememberCpf($customer, $cpf);
+
+        try {
+            $client = $this->payments->client();
+            $customerId = $this->asaasCustomer($customer);
+            $tz = $this->current->getOrFail()->timezone;
+
+            $charge = $client->createCharge(
+                customerId: $customerId,
+                billingType: $method->asaasBillingType(),
+                amountCents: $order->total_cents,
+                dueDate: CarbonImmutable::now($tz)->toDateString(),
+                description: $order->items()->pluck('description')->implode(' · '),
+                externalReference: 'order:'.$order->id,
+            );
+
+            $qr = $method === PaymentMethod::Pix && isset($charge['id'])
+                ? $client->pixQrCode((string) $charge['id'])
+                : null;
+        } catch (AsaasException $e) {
+            $this->payments->reportFailure($e);
+
+            throw new CheckoutException($e->isAuthError()
+                ? 'O pagamento online está indisponível no momento. Fale com a profissional.'
+                : $e->getMessage());
+        }
+
+        return $order->payments()->create([
+            'gateway' => 'asaas',
+            'environment' => $client->environment->value,
+            'gateway_charge_id' => (string) ($charge['id'] ?? ''),
+            'method' => $method,
+            'amount_cents' => $order->total_cents,
+            'status' => ChargeStatus::fromAsaas((string) ($charge['status'] ?? 'PENDING')),
+            'pix_qr' => $qr['encodedImage'] ?? null,
+            'pix_copy_paste' => $qr['payload'] ?? null,
+            'invoice_url' => isset($charge['invoiceUrl']) ? (string) $charge['invoiceUrl'] : null,
+            'raw' => $charge,
+        ]);
+    }
+
+    /**
+     * Baixa de pagamento confirmado. Idempotente: o mesmo aviso duas vezes
+     * não paga duas vezes.
+     *
+     * @param  array<string, mixed>  $raw
+     */
+    public function markPaid(Payment $payment, array $raw = []): void
+    {
+        $order = $payment->payable;
+
+        if (! $order instanceof Order) {
+            return;
+        }
+
+        DB::transaction(function () use ($payment, $order, $raw): void {
+            // Relê com trava: dois webhooks simultâneos não passam juntos.
+            $locked = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === ChargeStatus::Paid) {
+                return;
+            }
+
+            $locked->forceFill([
+                'status' => ChargeStatus::Paid,
+                'paid_at' => CarbonImmutable::now(),
+                'raw' => $raw !== [] ? $raw : $locked->raw,
+            ])->save();
+
+            $wasOpen = $order->status === OrderStatus::Open;
+
+            if ($wasOpen) {
+                $order->forceFill(['status' => OrderStatus::Paid, 'paid_at' => CarbonImmutable::now()])->save();
+            }
+
+            $this->applyItems($order, $locked, ! $wasOpen);
+        });
+
+        $this->cancelOtherCharges($order, $payment);
+    }
+
+    /** Atualiza o estado de uma cobrança sem efeito no pedido. */
+    public function updateStatus(Payment $payment, ChargeStatus $status): void
+    {
+        // Um aviso atrasado de "vencido" não desfaz um pagamento.
+        if ($payment->status === ChargeStatus::Paid && $status !== ChargeStatus::Refunded) {
+            return;
+        }
+
+        $payment->forceFill(['status' => $status])->save();
+    }
+
+    /**
+     * Agendamento encerrado (expirou, cancelado, recusado): pedido aberto
+     * cancelado e cobranças pendentes apagadas no Asaas, para o cliente
+     * não pagar algo que não existe mais.
+     */
+    public function cancelForBooking(Booking $booking): void
+    {
+        $orders = Order::query()
+            ->where('status', OrderStatus::Open)
+            ->whereHas('items', fn ($q) => $q->where('purchasable_type', 'booking')->where('purchasable_id', $booking->id))
+            ->get();
+
+        foreach ($orders as $order) {
+            $order->forceFill(['status' => OrderStatus::Canceled])->save();
+            $this->cancelPendingCharges($order);
+        }
+    }
+
+    /**
+     * Efeito de cada item pago. Agendamento ativo fica pago; agendamento
+     * encerrado (ou pago em dobro) vira crédito para o cliente.
+     */
+    private function applyItems(Order $order, Payment $payment, bool $orderWasClosed): void
+    {
+        foreach ($order->items as $item) {
+            if ($item->purchasable_type !== 'booking') {
+                continue;
+            }
+
+            $booking = Booking::query()->with(['customer', 'service'])->find($item->purchasable_id);
+
+            if ($booking === null) {
+                continue;
+            }
+
+            if (! $orderWasClosed && $booking->status->occupiesSlot() && ! $booking->isCovered()) {
+                $this->bookings->markPaid($booking);
+
+                continue;
+            }
+
+            $this->creditInstead($booking, $item, $payment);
+        }
+    }
+
+    private function creditInstead(Booking $booking, OrderItem $item, Payment $payment): void
+    {
+        $minutes = $booking->price_cents > 0
+            ? (int) round($booking->durationMinutes() * min(1, $payment->amount_cents / $booking->price_cents))
+            : 0;
+
+        if ($minutes <= 0) {
+            return;
+        }
+
+        $days = SchedulingSettings::for($this->current->getOrFail())->refundCreditValidityDays();
+
+        $this->wallet->grant(
+            customer: $booking->customer,
+            minutes: $minutes,
+            expiresAt: $days > 0 ? CarbonImmutable::now()->addDays($days) : null,
+            sourceType: 'late_payment',
+            type: WalletEntryType::Refund,
+            note: 'Pagamento recebido com o agendamento #'.$booking->id.' já encerrado ou pago',
+            sourceId: $payment->id,
+            bookingId: $booking->id,
+        );
+    }
+
+    private function cancelOtherCharges(Order $order, Payment $paid): void
+    {
+        $order->payments()
+            ->whereKeyNot($paid->id)
+            ->where('status', ChargeStatus::Pending)
+            ->get()
+            ->each(fn (Payment $p) => $this->cancelCharge($p));
+    }
+
+    private function cancelPendingCharges(Order $order): void
+    {
+        $order->payments()
+            ->where('status', ChargeStatus::Pending)
+            ->get()
+            ->each(fn (Payment $p) => $this->cancelCharge($p));
+    }
+
+    private function cancelCharge(Payment $payment): void
+    {
+        try {
+            if ($payment->gateway_charge_id) {
+                $this->payments->client()->cancelCharge($payment->gateway_charge_id);
+            }
+
+            $payment->forceFill(['status' => ChargeStatus::Canceled])->save();
+        } catch (Throwable $e) {
+            // Já paga ou já apagada no Asaas: o webhook acerta o estado.
+            report($e);
+        }
+    }
+
+    private function rememberCpf(Customer $customer, ?string $cpf): void
+    {
+        if ($cpf === null || $cpf === '') {
+            if (! Cpf::isValid($customer->document)) {
+                throw new CheckoutException('Informe um CPF válido para gerar a cobrança.');
+            }
+
+            return;
+        }
+
+        if (! Cpf::isValid($cpf)) {
+            throw new CheckoutException('CPF inválido. Confira os números.');
+        }
+
+        $digits = Cpf::digits($cpf);
+
+        if ($customer->document !== $digits) {
+            // CPF novo: o cliente no Asaas é recriado com o documento certo.
+            $customer->forceFill(['document' => $digits, 'asaas_customer_id' => null])->save();
+        }
+    }
+
+    /** Cliente na conta Asaas da profissional, criado uma vez e lembrado. */
+    private function asaasCustomer(Customer $customer): string
+    {
+        $existing = $customer->getAttribute('asaas_customer_id');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $id = $this->payments->client()->createCustomer([
+            'name' => $customer->name,
+            'cpfCnpj' => (string) $customer->document,
+            'email' => $customer->email,
+            'mobilePhone' => $customer->phone !== null ? Cpf::digits($customer->phone) : null,
+            'externalReference' => 'customer:'.$customer->id,
+        ]);
+
+        $customer->forceFill(['asaas_customer_id' => $id])->save();
+
+        return $id;
+    }
+
+    /** Agendamento ainda pode receber pagamento online? Para os botões. */
+    public function canPayBooking(Booking $booking): bool
+    {
+        return $this->isAvailable() && $booking->status->occupiesSlot() && ! $booking->isCovered();
+    }
+}

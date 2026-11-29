@@ -16,6 +16,7 @@ class TenantsTable
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn ($query) => $query->with(['plan', 'owner', 'paymentSettings']))
             ->columns([
                 TextColumn::make('name')
                     ->label('Profissional')
@@ -29,6 +30,23 @@ class TenantsTable
                 TextColumn::make('plan.name')
                     ->label('Plano')
                     ->placeholder('Sem plano'),
+                // Alerta de chave revogada (escopo T9): a profissional não
+                // consegue cobrar até reconectar.
+                TextColumn::make('asaas')
+                    ->label('Asaas')
+                    ->state(fn (Tenant $record): string => match (true) {
+                        $record->paymentSettings?->last_error_at !== null => 'Chave recusada',
+                        $record->paymentSettings?->isConnected() === true => $record->paymentSettings->environment?->value === 'production' ? 'Produção' : 'Sandbox',
+                        default => 'Não conectada',
+                    })
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'Chave recusada' => 'danger',
+                        'Produção' => 'success',
+                        'Sandbox' => 'warning',
+                        default => 'gray',
+                    })
+                    ->tooltip(fn (Tenant $record): ?string => $record->paymentSettings?->last_error),
                 TextColumn::make('owner.email')
                     ->label('Dona da conta')
                     ->searchable()

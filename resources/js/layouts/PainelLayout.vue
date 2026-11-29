@@ -29,6 +29,7 @@ const nav = computed(() => {
         { key: 'clientes', label: 'Clientes', icon: '👥', url: '/painel/clientes', active },
         { key: 'servicos', label: 'Serviços', icon: '💆', url: '/painel/servicos', active },
         { key: 'horarios', label: 'Horários', icon: '🕘', url: '/painel/horarios', active },
+        { key: 'pagamentos', label: 'Pagamentos', icon: '💳', url: '/painel/pagamentos', active },
     ];
 
     const others = modules.value
@@ -88,7 +89,7 @@ watch(() => page.url + JSON.stringify(flash.value), () => (dismissed.value = fal
                 </Link>
 
                 <template v-for="(item, index) in nav" :key="item.key">
-                    <p v-if="index === 4" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Módulos</p>
+                    <p v-if="index === 5" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Módulos</p>
                     <Link
                         :href="item.url"
                         class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium"

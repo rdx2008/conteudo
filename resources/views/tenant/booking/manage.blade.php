@@ -50,6 +50,15 @@
             @elseif ($booking->status === BookingStatus::PendingPayment && $booking->payment_due_at)
                 <p class="text-sm text-ink-muted">Aguardando pagamento até {{ $booking->payment_due_at->copy()->setTimezone($tenant->timezone)->format('d/m H:i') }}. Depois disso o horário é liberado.</p>
             @endif
+
+            @if ($canPay)
+                <form method="POST" action="{{ route('booking.pay', ['token' => $booking->manage_token]) }}">
+                    @csrf
+                    <button type="submit" class="w-full rounded-lg bg-accent px-4 py-3 font-semibold text-accent-ink">Pagar agora · Pix ou cartão</button>
+                </form>
+            @elseif ($booking->payment_status === \App\Enums\PaymentStatus::Paid)
+                <p class="text-sm font-medium text-success">Pagamento confirmado.</p>
+            @endif
         </section>
 
         @if ($booking->status === BookingStatus::ReschedulingPending && $proposed)

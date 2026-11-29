@@ -6,7 +6,7 @@ Substitui os plugins WordPress `massage-booking-pro` e `mbp-platform`.
 
 - Escopo completo: [ESCOPO-PLATAFORMA-LARAVEL.md](ESCOPO-PLATAFORMA-LARAVEL.md)
 - Deploy: [docs/DEPLOY-COOLIFY.md](docs/DEPLOY-COOLIFY.md)
-- Status: **Fase 1 (agenda)** concluída. Próxima: Fase 2 (pagamentos dos clientes).
+- Status: **Fase 2 (pagamentos dos clientes)** concluída. Próxima: Fase 3 (plataforma SaaS).
 
 ## Stack
 
@@ -66,6 +66,7 @@ A CI do GitHub varre todo push com o gitleaks de qualquer forma.
 | `app/Enums/Module.php` | Catálogo único de módulos vendáveis |
 | `app/Domains/*/Actions` | Regras de negócio por domínio |
 | `app/Domains/Scheduling` | Agenda: horários livres, agendamentos e política, carteira de créditos |
+| `app/Domains/Payments` | Asaas da profissional, pedidos, checkout e webhook |
 | `app/Filament` | Painel da agência |
 | `resources/js/pages` | Painel da profissional (Vue) |
 | `routes/{platform,tenant,directory,shortener}.php` | Rotas por host |
