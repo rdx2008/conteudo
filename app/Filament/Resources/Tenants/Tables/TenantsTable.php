@@ -2,10 +2,17 @@
 
 namespace App\Filament\Resources\Tenants\Tables;
 
+use App\Domains\Platform\Billing\PlatformBilling;
+use App\Domains\Platform\TenantLifecycle;
 use App\Enums\TenantStatus;
 use App\Models\Tenant;
+use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -63,6 +70,40 @@ class TenantsTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                ActionGroup::make([
+                    // Fatura do ciclo atual (vence no próximo vencimento, ou hoje).
+                    Action::make('invoice')
+                        ->label('Gerar cobrança agora')
+                        ->icon(Heroicon::OutlinedDocumentPlus)
+                        ->visible(fn (Tenant $record): bool => $record->status !== TenantStatus::Canceled)
+                        ->requiresConfirmation()
+                        ->action(function (Tenant $record): void {
+                            $due = $record->next_charge_date ?? CarbonImmutable::today((string) config('platform.default_timezone'));
+                            $invoice = app(PlatformBilling::class)->invoiceFor($record, $due);
+                            Notification::make()
+                                ->title('Fatura '.$invoice->number)
+                                ->body('Link de pagamento: '.$invoice->payUrl())
+                                ->success()
+                                ->persistent()
+                                ->send();
+                        }),
+                    Action::make('suspend')
+                        ->label('Suspender')
+                        ->icon(Heroicon::OutlinedPauseCircle)
+                        ->color('danger')
+                        ->visible(fn (Tenant $record): bool => in_array($record->status, [TenantStatus::Active, TenantStatus::Overdue], true))
+                        ->requiresConfirmation()
+                        ->modalDescription('Os módulos e o site público saem do ar. O painel continua acessível para ela pagar.')
+                        ->action(fn (Tenant $record) => app(TenantLifecycle::class)->suspend($record, 'Suspensão manual pelo admin')),
+                    Action::make('reactivate')
+                        ->label('Reativar')
+                        ->icon(Heroicon::OutlinedPlayCircle)
+                        ->color('success')
+                        ->visible(fn (Tenant $record): bool => in_array($record->status, [TenantStatus::Pending, TenantStatus::Overdue, TenantStatus::Suspended], true))
+                        ->requiresConfirmation()
+                        ->modalDescription('Libera os módulos sem pagamento. As faturas em aberto continuam em aberto.')
+                        ->action(fn (Tenant $record) => app(TenantLifecycle::class)->activate($record, 'Reativação manual pelo admin')),
+                ]),
             ]);
         // Sem exclusão: cancelamento e anonimização entram na Fase 3, com auditoria.
     }

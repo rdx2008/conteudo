@@ -36,8 +36,13 @@ const nav = computed(() => {
         .filter((m) => m.slug !== 'scheduling')
         .map((m) => ({ key: m.slug, label: m.label, icon: m.icon, url: m.url, active: m.active }));
 
-    return [...agenda, ...others];
+    // Assinatura sempre liberada: é por ela que a conta suspensa volta.
+    const account = [{ key: 'assinatura', label: 'Assinatura', icon: '🧾', url: '/painel/assinatura', active: true }];
+
+    return [...agenda, ...others, ...account];
 });
+
+const accountIndex = computed(() => nav.value.findIndex((item) => item.key === 'assinatura'));
 
 const mobilePrimary = computed(() => nav.value.slice(0, 3));
 const mobileMore = computed(() => nav.value.slice(3));
@@ -90,6 +95,7 @@ watch(() => page.url + JSON.stringify(flash.value), () => (dismissed.value = fal
 
                 <template v-for="(item, index) in nav" :key="item.key">
                     <p v-if="index === 5" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Módulos</p>
+                    <p v-if="index === accountIndex" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">Conta</p>
                     <Link
                         :href="item.url"
                         class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium"
@@ -129,11 +135,14 @@ watch(() => page.url + JSON.stringify(flash.value), () => (dismissed.value = fal
 
         <main class="px-4 pb-28 pt-6 lg:ml-64 lg:px-10 lg:pb-10 lg:pt-10">
             <div
-                v-if="tenant && !tenant.allowsModules"
+                v-if="tenant && (!tenant.allowsModules || tenant.status === 'overdue')"
                 class="mb-6 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm"
                 role="alert"
             >
-                Sua assinatura está <strong>{{ tenant.statusLabel.toLowerCase() }}</strong>. Os módulos ficam bloqueados até a regularização.
+                <template v-if="tenant.status === 'pending'">Sua conta será liberada assim que a 1ª mensalidade for paga.</template>
+                <template v-else-if="tenant.status === 'overdue'">Mensalidade em atraso. Pague para evitar a suspensão da conta e do site.</template>
+                <template v-else>Sua assinatura está <strong>{{ tenant.statusLabel.toLowerCase() }}</strong>. Os módulos ficam bloqueados até a regularização.</template>
+                <Link href="/painel/assinatura" class="ml-1 font-semibold underline underline-offset-4">Ver assinatura</Link>
             </div>
 
             <div v-if="!dismissed && (flash.success || flash.error)" class="mb-6 space-y-2">

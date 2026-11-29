@@ -39,6 +39,16 @@ return [
         'password' => env('SEED_ADMIN_PASSWORD'),
     ],
 
+    // Mensalidade das profissionais (escopo P4), cobrada na conta Asaas da agência.
+    'billing' => [
+        // A fatura do próximo ciclo é gerada N dias antes do vencimento.
+        'lead_days' => (int) env('PLATFORM_INVOICE_LEAD_DAYS', 5),
+        // Dias de atraso em que os módulos continuam ligados (inadimplente).
+        'grace_days' => (int) env('PLATFORM_GRACE_DAYS', 5),
+        // Cadastro sem pagamento é cancelado depois de N dias.
+        'abandon_days' => (int) env('PLATFORM_ABANDON_DAYS', 30),
+    ],
+
     // Variáveis que precisam existir para a aplicação subir em produção.
     // Conferidas por `php artisan platform:check-secrets` no início do container.
     'required_secrets' => [

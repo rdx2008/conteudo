@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * Uma profissional (cliente da agência). Substitui a linha de mbpp_tenants
@@ -27,6 +28,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int|null $owner_user_id
  * @property string $timezone
  * @property array<string, mixed>|null $settings
+ * @property string|null $document CPF ou CNPJ, só dígitos
+ * @property string|null $whatsapp
+ * @property int|null $billing_day
+ * @property Carbon|null $next_charge_date
+ * @property bool $cancel_at_period_end
+ * @property string|null $asaas_customer_id
+ * @property Carbon|null $activated_at
+ * @property Carbon|null $suspended_at
+ * @property Carbon|null $canceled_at
  * @property-read Plan|null $plan
  * @property-read User|null $owner
  */
@@ -45,6 +55,12 @@ class Tenant extends Model
         'settings',
         'suspended_at',
         'canceled_at',
+        'document',
+        'whatsapp',
+        'billing_day',
+        'next_charge_date',
+        'cancel_at_period_end',
+        'activated_at',
     ];
 
     /** @var list<Module>|null */
@@ -57,6 +73,10 @@ class Tenant extends Model
             'settings' => 'array',
             'suspended_at' => 'datetime',
             'canceled_at' => 'datetime',
+            'billing_day' => 'integer',
+            'next_charge_date' => 'date',
+            'cancel_at_period_end' => 'boolean',
+            'activated_at' => 'datetime',
         ];
     }
 
@@ -87,6 +107,12 @@ class Tenant extends Model
     public function paymentSettings(): HasOne
     {
         return $this->hasOne(TenantPaymentSettings::class)->withoutGlobalScope(TenantScope::class);
+    }
+
+    /** @return HasMany<PlatformInvoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(PlatformInvoice::class);
     }
 
     /** @return HasMany<TenantDomain, $this> */

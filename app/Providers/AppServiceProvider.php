@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Booking;
 use App\Models\Order;
+use App\Models\PlatformInvoice;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -52,9 +53,17 @@ class AppServiceProvider extends ServiceProvider
 
         // Tipos polimórficos gravados como apelido, não como nome de classe:
         // renomear um model não quebra os dados.
+        RateLimiter::for('signup', function (Request $request): array {
+            return [
+                Limit::perHour(5)->by('su|'.$request->ip()),
+                Limit::perDay(3)->by('sue|'.strtolower((string) $request->input('email'))),
+            ];
+        });
+
         Relation::enforceMorphMap([
             'booking' => Booking::class,
             'order' => Order::class,
+            'platform_invoice' => PlatformInvoice::class,
         ]);
 
         // Datas como "qua, 02/12" no painel e nos sites.

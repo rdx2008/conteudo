@@ -101,6 +101,25 @@ Duas opções:
 
 Em **postgres > Backups**, agende backup diário com destino S3 e retenção de 30 dias. O legado não tinha rotina de backup.
 
+## 6.1 Mensalidade das profissionais (conta Asaas da agência)
+
+A mensalidade é cobrada na conta Asaas **da agência**. As vendas de cada profissional usam a conta dela, configurada no painel dela (Pagamentos).
+
+1. Cadastre no Coolify, como **Secret**:
+   - `ASAAS_PLATFORM_API_KEY`: chave de API da conta da agência.
+   - `ASAAS_PLATFORM_ENV`: `sandbox` para testar, `production` para valer.
+   - `ASAAS_PLATFORM_WEBHOOK_TOKEN`: texto aleatório com 32 caracteres ou mais. Você inventa; ele protege o aviso de pagamento.
+2. Faça o deploy e registre o webhook uma vez, pelo terminal do serviço `app`:
+
+   ```
+   php artisan platform:asaas-webhook seu-email@exemplo.com
+   ```
+
+   O e-mail recebe os avisos do Asaas se o webhook falhar. Rode de novo se trocar a chave ou o token.
+3. Opcionais, com estes padrões: `PLATFORM_INVOICE_LEAD_DAYS=5` (fatura gerada N dias antes do vencimento), `PLATFORM_GRACE_DAYS=5` (dias de atraso antes da suspensão), `PLATFORM_ABANDON_DAYS=30` (cadastro sem pagamento é cancelado).
+
+A rotina diária roda às 03:00 (horário de Brasília) no container `scheduler`. Sem a chave da agência, o cadastro funciona e a fatura é criada, mas a página de pagamento mostra "indisponível". Nesse caso, dê baixa manual em **Admin > Faturas > Marcar como paga**.
+
 ## 7. Problemas comuns
 
 | Sintoma no log | Causa | Solução |

@@ -43,7 +43,7 @@ final class EnsureModuleActive
                 'icon' => $required->icon(),
             ],
             'reason' => $tenant->status->allowsModules() ? 'not_contracted' : 'tenant_inactive',
-            'accountUrl' => 'https://'.config('platform.hosts.platform').'/minha-conta',
+            'accountUrl' => route('painel.subscription.index'),
         ])->toResponse($request);
 
         // Navegação Inertia precisa de 200 para renderizar a página em vez

@@ -8,6 +8,7 @@ use App\Http\Controllers\Painel\DashboardController;
 use App\Http\Controllers\Painel\ModulePageController;
 use App\Http\Controllers\Painel\PaymentSettingsController;
 use App\Http\Controllers\Painel\ServiceController;
+use App\Http\Controllers\Painel\SubscriptionController;
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\CheckoutController;
 use App\Http\Controllers\Tenant\PublicBookingController;
@@ -71,6 +72,11 @@ Route::prefix('painel')
     ->name('painel.')
     ->group(function (): void {
         Route::get('/', DashboardController::class)->name('dashboard');
+
+        // Assinatura: fora do bloqueio por módulo, para a suspensa poder pagar.
+        Route::get('/assinatura', [SubscriptionController::class, 'index'])->name('subscription.index');
+        Route::post('/assinatura/cancelar', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
+        Route::post('/assinatura/retomar', [SubscriptionController::class, 'resume'])->name('subscription.resume');
 
         // Agenda (módulo base scheduling): agenda, clientes, serviços e horários.
         Route::middleware('module:'.Module::Scheduling->value)->group(function (): void {
