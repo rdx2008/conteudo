@@ -34,4 +34,5 @@ paths = [
 # regra genérica continuar pegando qualquer outra coisa.
 regexes = [
   '''^senha-forte-123$''',
+  '''^segredo-de-teste-do-jitsi-com-32-bytes-ou-mais$''',
 ]
