@@ -67,8 +67,19 @@ jobs:
 
       # Roda depois do build de propósito: com o manifest do Vite presente,
       # o Inertia versiona os assets, igual em produção.
+      # Em caso de falha, o trecho relevante vira anotação: aparece no resumo
+      # da execução e inline nos pull requests, sem precisar abrir o log.
       - name: Testes (Pest)
-        run: vendor/bin/pest --colors=never
+        run: |
+          if vendor/bin/pest --colors=never > pest.log 2>&1; then
+            tail -5 pest.log
+            exit 0
+          fi
+          cat pest.log
+          msg=$( { grep -n -B2 -A30 -E 'FAILED|Fatal|Error|Exception' pest.log || true; echo '---'; tail -25 pest.log; } \
+            | head -150 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+          echo "::error title=Falha nos testes::${msg}"
+          exit 1
 
   deploy:
     name: Deploy no Coolify
