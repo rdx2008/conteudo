@@ -9,6 +9,7 @@ use App\Models\WalletEntry;
 use App\Models\WalletLot;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -27,18 +28,29 @@ final class Wallet
 {
     public const KIND_HOURS = 'hours';
 
-    public function balance(Customer $customer, string $kind = self::KIND_HOURS): int
+    /**
+     * Saldo em minutos. Com $serviceId, só os lotes que valem para o
+     * serviço (crédito de pacote ou VIP pode ser restrito a alguns).
+     */
+    public function balance(Customer $customer, string $kind = self::KIND_HOURS, ?int $serviceId = null): int
     {
         return (int) WalletEntry::query()
             ->where('wallet_entries.customer_id', $customer->id)
             ->where('wallet_entries.kind', $kind)
-            ->whereHas('lot', fn ($q) => $q->where(fn ($q) => $q
-                ->whereNull('expires_at')
-                ->orWhere('expires_at', '>', CarbonImmutable::now()->utc())))
+            ->whereHas('lot', function ($q) use ($serviceId): void {
+                $q->where(fn ($q) => $q
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', CarbonImmutable::now()->utc()));
+                $this->forService($q, $serviceId);
+            })
             ->sum('minutes');
     }
 
-    /** Entrada de crédito num lote novo. */
+    /**
+     * Entrada de crédito num lote novo.
+     *
+     * @param  list<int>|null  $serviceIds  serviços em que o lote vale (null = todos)
+     */
     public function grant(
         Customer $customer,
         int $minutes,
@@ -49,18 +61,20 @@ final class Wallet
         ?int $actorId = null,
         ?int $sourceId = null,
         ?int $bookingId = null,
+        ?array $serviceIds = null,
     ): WalletLot {
         if ($minutes <= 0) {
             throw new SchedulingException('A quantidade de minutos precisa ser positiva.');
         }
 
-        return DB::transaction(function () use ($customer, $minutes, $expiresAt, $sourceType, $type, $note, $actorId, $sourceId, $bookingId): WalletLot {
+        return DB::transaction(function () use ($customer, $minutes, $expiresAt, $sourceType, $type, $note, $actorId, $sourceId, $bookingId, $serviceIds): WalletLot {
             $lot = WalletLot::query()->create([
                 'customer_id' => $customer->id,
                 'kind' => self::KIND_HOURS,
                 'minutes' => $minutes,
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
+                'service_ids' => $serviceIds === null || $serviceIds === [] ? null : array_map('intval', $serviceIds),
                 'expires_at' => $expiresAt === null ? null : CarbonImmutable::instance($expiresAt)->utc(),
             ]);
 
@@ -82,22 +96,23 @@ final class Wallet
         ?int $bookingId = null,
         ?string $note = null,
         ?int $actorId = null,
+        ?int $serviceId = null,
     ): void {
         if ($minutes <= 0) {
             throw new SchedulingException('A quantidade de minutos precisa ser positiva.');
         }
 
-        DB::transaction(function () use ($customer, $minutes, $type, $bookingId, $note, $actorId): void {
+        DB::transaction(function () use ($customer, $minutes, $type, $bookingId, $note, $actorId, $serviceId): void {
             // Serializa débitos do mesmo cliente.
             Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
 
-            if ($this->balance($customer) < $minutes) {
+            if ($this->balance($customer, self::KIND_HOURS, $serviceId) < $minutes) {
                 throw new SchedulingException('Saldo de créditos insuficiente.');
             }
 
             $left = $minutes;
 
-            foreach ($this->availableLots($customer) as $lot) {
+            foreach ($this->availableLots($customer, $serviceId) as $lot) {
                 $take = min($left, (int) $lot->remaining_minutes);
 
                 if ($take <= 0) {
@@ -117,7 +132,7 @@ final class Wallet
     /** Separa minutos para um agendamento. */
     public function reserve(Booking $booking, int $minutes, ?int $actorId = null): void
     {
-        $this->debit($booking->customer, $minutes, WalletEntryType::Reserve, $booking->id, 'Reserva do agendamento #'.$booking->id, $actorId);
+        $this->debit($booking->customer, $minutes, WalletEntryType::Reserve, $booking->id, 'Reserva do agendamento #'.$booking->id, $actorId, $booking->service_id);
     }
 
     /**
@@ -189,18 +204,33 @@ final class Wallet
     }
 
     /** @return Collection<int, WalletLot> */
-    private function availableLots(Customer $customer): Collection
+    private function availableLots(Customer $customer, ?int $serviceId = null): Collection
     {
         return WalletLot::query()
             ->where('customer_id', $customer->id)
             ->where('kind', self::KIND_HOURS)
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', CarbonImmutable::now()->utc()))
+            ->where(fn ($q) => $this->forService($q, $serviceId))
             ->withSum('entries as remaining_minutes', 'minutes')
             // Lotes sem validade por último.
             ->orderByRaw('CASE WHEN expires_at IS NULL THEN 1 ELSE 0 END')
             ->orderBy('expires_at')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * Lotes que valem para o serviço: sem restrição ou com ele na lista.
+     *
+     * @param  Builder<WalletLot>  $q
+     */
+    private function forService(Builder $q, ?int $serviceId): void
+    {
+        if ($serviceId === null) {
+            return;
+        }
+
+        $q->where(fn ($q) => $q->whereNull('service_ids')->orWhereJsonContains('service_ids', $serviceId));
     }
 
     private function entry(WalletLot $lot, WalletEntryType $type, int $minutes, ?int $bookingId, ?string $note, ?int $actorId): void

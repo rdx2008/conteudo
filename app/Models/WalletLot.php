@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int $minutes
  * @property string $source_type
  * @property int|null $source_id
+ * @property list<int>|null $service_ids null = vale para qualquer serviço
  * @property Carbon|null $expires_at
  * @property int|null $remaining_minutes Preenchido por withSum nas consultas da carteira.
  */
@@ -25,12 +26,13 @@ class WalletLot extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['customer_id', 'kind', 'minutes', 'source_type', 'source_id', 'expires_at'];
+    protected $fillable = ['customer_id', 'kind', 'minutes', 'source_type', 'source_id', 'service_ids', 'expires_at'];
 
     protected function casts(): array
     {
         return [
             'minutes' => 'integer',
+            'service_ids' => 'array',
             'expires_at' => 'datetime',
         ];
     }

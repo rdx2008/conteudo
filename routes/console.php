@@ -35,3 +35,10 @@ Schedule::command('messaging:monthly-report')
     ->timezone('America/Sao_Paulo')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Monetização (escopo T10): VIP vencido e aviso de 7 dias.
+Schedule::command('monetization:daily')
+    ->dailyAt('08:00')
+    ->timezone('America/Sao_Paulo')
+    ->withoutOverlapping()
+    ->onOneServer();

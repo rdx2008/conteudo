@@ -139,6 +139,16 @@ As mensagens saem pela fila `messages` (Horizon, container `worker`), com nova t
 
 Rotinas no `scheduler`: lembretes de agendamento a cada 15 minutos (padrão 24h antes, com link de confirmação de presença) e resumo do mês no dia 1º às 09:00.
 
+## 6.3 Pacotes, VIP e packs (Fase 5)
+
+Não há variável nova. Pontos de atenção:
+
+- **Arquivos dos packs** ficam no volume `storage` (`storage/app/private/vault`), nunca em pasta pública. Esse volume entra no backup: sem ele, as mídias somem.
+- **Tamanho do envio:** o serviço `app` aceita até 200 MB por vídeo (`PHP_UPLOAD_MAX_FILE_SIZE`, já no compose). Se o Coolify ou o Cloudflare estiverem na frente com limite menor (o Cloudflare grátis corta em 100 MB), o vídeo maior falha no envio.
+- **Venda:** tudo é cobrado pela conta Asaas da própria profissional (Painel › Pagamentos). Sem ela conectada, as vitrines mostram "compra indisponível".
+- **Rotina diária** às 08:00 (`monetization:daily`): vence VIPs e avisa 7 dias antes. Créditos de pacote vencem pela rotina da carteira.
+- **Cliente final** entra em `/conta` por link mágico (WhatsApp da profissional ou e-mail), sem senha.
+
 ## 7. Problemas comuns
 
 | Sintoma no log | Causa | Solução |

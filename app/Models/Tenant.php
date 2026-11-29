@@ -212,6 +212,10 @@ class Tenant extends Model
 
         $scheme = app()->isProduction() ? 'https' : request()->getScheme();
 
+        // Em desenvolvimento o APP_URL tem porta (ex.: :8000); em produção, não.
+        $port = parse_url((string) config('app.url'), PHP_URL_PORT);
+        $host .= is_int($port) && ! in_array($port, [80, 443], true) ? ':'.$port : '';
+
         return $scheme.'://'.$host.'/'.ltrim($path, '/');
     }
 

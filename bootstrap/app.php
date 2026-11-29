@@ -2,6 +2,7 @@
 
 use App\Domains\Payments\CheckoutException;
 use App\Domains\Scheduling\SchedulingException;
+use App\Http\Middleware\EnsureCustomer;
 use App\Http\Middleware\EnsureModuleActive;
 use App\Http\Middleware\EnsureTenantIsAvailable;
 use App\Http\Middleware\EnsureTenantMember;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.available' => EnsureTenantIsAvailable::class,
             'tenant.member' => EnsureTenantMember::class,
             'module' => EnsureModuleActive::class,
+            'customer' => EnsureCustomer::class,
         ]);
 
         // Webhooks de gateway chegam sem sessão: autenticados pelo token

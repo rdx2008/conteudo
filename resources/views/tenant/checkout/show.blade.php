@@ -50,6 +50,9 @@
                 <p class="font-display text-2xl font-semibold">Pagamento confirmado!</p>
                 @if ($bookingToken)
                     <a href="{{ route('booking.manage', ['token' => $bookingToken]) }}" class="mt-4 inline-block rounded-lg bg-accent px-5 py-2.5 font-semibold text-accent-ink">Ver meu agendamento</a>
+                @else
+                    <p class="mt-2 text-sm">Enviamos um link de acesso para o seu WhatsApp e e-mail.</p>
+                    <a href="{{ route('account.index') }}" class="mt-4 inline-block rounded-lg bg-accent px-5 py-2.5 font-semibold text-accent-ink">Ir para minha conta</a>
                 @endif
             </section>
         @elseif (! $payable)

@@ -79,6 +79,10 @@ services:
       AUTORUN_ENABLED: "true"
       AUTORUN_LARAVEL_MIGRATION: "true"
       AUTORUN_LARAVEL_STORAGE_LINK: "true"
+      # Vídeos dos packs: até 200 MB por arquivo.
+      PHP_UPLOAD_MAX_FILE_SIZE: "210M"
+      PHP_POST_MAX_SIZE: "220M"
+      PHP_MAX_EXECUTION_TIME: "300"
     expose:
       - "8080"
     # Sites das profissionais: {slug}.PLATFORM_DOMAIN. Os hosts fixos

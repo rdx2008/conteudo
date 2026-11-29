@@ -27,7 +27,21 @@
             @endforelse
         </section>
 
-        <footer class="mt-16 text-sm text-ink-muted">
+        @php($shop = array_filter([
+            $tenant->hasModule(\App\Enums\Module::Packages) ? ['shop.packages', 'Pacotes de horas'] : null,
+            $tenant->hasModule(\App\Enums\Module::Vip) ? ['shop.vip', 'Planos VIP'] : null,
+            $tenant->hasModule(\App\Enums\Module::Vault) ? ['vault.index', 'Packs +18'] : null,
+        ]))
+        @if ($shop)
+            <nav class="mt-12 flex flex-wrap gap-2" aria-label="Produtos">
+                @foreach ($shop as [$route, $label])
+                    <a href="{{ route($route) }}" class="rounded-lg border border-line px-4 py-2 text-sm hover:border-accent">{{ $label }}</a>
+                @endforeach
+            </nav>
+        @endif
+
+        <footer class="mt-16 flex gap-4 text-sm text-ink-muted">
+            <a href="{{ route('account.login') }}" class="underline underline-offset-4">Minha conta</a>
             <a href="{{ route('login') }}" class="underline underline-offset-4">Área da profissional</a>
         </footer>
     </main>

@@ -26,6 +26,8 @@ final class Templates
         'link' => 'Link do agendamento (pagar, confirmar ou ver)',
         'motivo' => 'Motivo informado (recusa ou cancelamento)',
         'numero' => 'Número do agendamento',
+        'produto' => 'Produto comprado (pacote, VIP ou pack)',
+        'plano' => 'Plano VIP',
     ];
 
     /**
@@ -118,6 +120,40 @@ final class Templates
             'editable' => true,
             'subject' => 'Presença confirmada',
             'body' => '👍 {cliente} confirmou presença em {data} às {hora} ({servico}).',
+        ],
+
+        // Vendas: para o cliente (instância da profissional).
+        'purchase.confirmed.customer' => [
+            'label' => 'Compra confirmada',
+            'audience' => 'customer',
+            'editable' => true,
+            'subject' => 'Compra confirmada',
+            'body' => '✅ *Compra confirmada!*
+
+Olá, {cliente}! Recebemos o pagamento de *{produto}* ({valor}).
+
+Acesse sua área para usar:
+{link}',
+        ],
+        'vip.expiring.customer' => [
+            'label' => 'VIP vence em 7 dias',
+            'audience' => 'customer',
+            'editable' => true,
+            'subject' => 'Seu VIP vence em breve',
+            'body' => '⭐ Olá, {cliente}! Seu VIP *{plano}* vence em {data}.
+
+Renove para não perder o acesso:
+{link}',
+        ],
+        'customer.login' => [
+            'label' => 'Link de acesso do cliente',
+            'audience' => 'customer',
+            'editable' => false,
+            'subject' => 'Seu link de acesso',
+            'body' => '🔐 Seu link de acesso à área do cliente de {profissional}:
+{link}
+
+Vale por 30 minutos. Se não foi você que pediu, ignore esta mensagem.',
         ],
 
         // Agência → profissional (fixas).

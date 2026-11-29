@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $notes
  * @property bool $is_blocked
  * @property string|null $block_reason
+ * @property CarbonInterface|null $birthdate
+ * @property CarbonInterface|null $age_verified_at
+ * @property string|null $age_terms_version
  */
 class Customer extends Model
 {
@@ -42,12 +46,17 @@ class Customer extends Model
         'notes',
         'is_blocked',
         'block_reason',
+        'birthdate',
+        'age_verified_at',
+        'age_terms_version',
     ];
 
     protected function casts(): array
     {
         return [
             'is_blocked' => 'boolean',
+            'birthdate' => 'date',
+            'age_verified_at' => 'datetime',
         ];
     }
 

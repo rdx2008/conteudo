@@ -117,7 +117,19 @@
                         · {{ $money($service->price_cents) }}
                     </p>
 
-                    @foreach ([
+                    @if ($customer)
+                        <p class="text-sm text-ink-muted">Agendando como <strong class="text-ink">{{ $customer->name }}</strong> ({{ $customer->email }}).</p>
+                        @if ($creditMinutes >= $service->duration_minutes)
+                            <label class="flex items-start gap-2 rounded-lg border border-accent bg-accent/10 px-3 py-2.5 text-sm">
+                                <input type="checkbox" name="use_credit" value="1" class="mt-0.5" @checked(old('use_credit', true))>
+                                <span>Usar meus créditos ({{ rtrim(rtrim(number_format($creditMinutes / 60, 1, ',', ''), '0'), ',') }} h disponíveis). Não precisa pagar.</span>
+                            </label>
+                        @elseif ($creditMinutes > 0)
+                            <p class="text-xs text-ink-muted">Seu saldo de créditos não cobre este serviço.</p>
+                        @endif
+                    @endif
+
+                    @foreach ($customer ? [] : [
                         ['name', 'Nome', 'text', 'name'],
                         ['email', 'E-mail', 'email', 'email'],
                         ['phone', 'WhatsApp', 'tel', 'tel'],
@@ -141,6 +153,9 @@
 
                     <button type="submit" class="w-full rounded-lg bg-accent px-4 py-3 font-semibold text-accent-ink">Confirmar agendamento</button>
                     <p class="text-xs text-ink-muted">Você recebe um link para acompanhar, remarcar ou cancelar.</p>
+                    @unless ($customer)
+                        <p class="text-xs text-ink-muted">Tem créditos? <a href="{{ route('account.login') }}" class="underline underline-offset-4">Entre na sua conta</a> para usar.</p>
+                    @endunless
                 </form>
             </section>
         @endif

@@ -2,6 +2,7 @@
 
 namespace App\Domains\Payments;
 
+use App\Domains\Monetization\Fulfillment;
 use App\Domains\Payments\Asaas\AsaasException;
 use App\Domains\Scheduling\BookingService;
 use App\Domains\Scheduling\SchedulingSettings;
@@ -18,6 +19,7 @@ use App\Models\Payment;
 use App\Support\Cpf;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -96,6 +98,56 @@ final class Checkout
                 ),
                 'quantity' => 1,
                 'amount_cents' => $amount,
+            ]);
+
+            return $order;
+        });
+    }
+
+    /**
+     * Pedido de um produto (pacote, VIP ou pack). Reaproveita o pedido
+     * aberto do mesmo cliente para o mesmo produto, para não acumular
+     * cobranças se ele clicar em comprar duas vezes.
+     *
+     * @throws CheckoutException
+     */
+    public function orderForProduct(Customer $customer, string $type, Model $product, string $description, int $amountCents): Order
+    {
+        if (! in_array($type, Fulfillment::TYPES, true)) {
+            throw new CheckoutException('Produto desconhecido.');
+        }
+
+        if ($amountCents <= 0) {
+            throw new CheckoutException('Este produto não tem valor a pagar.');
+        }
+
+        $existing = Order::query()
+            ->where('customer_id', $customer->id)
+            ->where('status', OrderStatus::Open)
+            ->where('total_cents', $amountCents)
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', CarbonImmutable::now()->utc()))
+            ->whereHas('items', fn ($q) => $q->where('purchasable_type', $type)->where('purchasable_id', $product->getKey()))
+            ->latest('id')
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return DB::transaction(function () use ($customer, $type, $product, $description, $amountCents): Order {
+            $order = Order::query()->create([
+                'customer_id' => $customer->id,
+                'status' => OrderStatus::Open,
+                'total_cents' => $amountCents,
+                'expires_at' => CarbonImmutable::now()->addDay(),
+            ]);
+
+            $order->items()->create([
+                'purchasable_type' => $type,
+                'purchasable_id' => $product->getKey(),
+                'description' => mb_substr($description, 0, 255),
+                'quantity' => 1,
+                'amount_cents' => $amountCents,
             ]);
 
             return $order;
@@ -246,6 +298,13 @@ final class Checkout
     private function applyItems(Order $order, Payment $payment, bool $orderWasClosed): void
     {
         foreach ($order->items as $item) {
+            // Pacote, VIP e pack: cada um libera o seu efeito (idempotente).
+            if (in_array($item->purchasable_type, Fulfillment::TYPES, true)) {
+                app(Fulfillment::class)->apply($order, $item);
+
+                continue;
+            }
+
             if ($item->purchasable_type !== 'booking') {
                 continue;
             }

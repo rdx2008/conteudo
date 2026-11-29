@@ -3,10 +3,14 @@
 namespace App\Providers;
 
 use App\Domains\Messaging\Evolution\EvolutionClient;
+use App\Domains\Monetization\CustomerAuth;
 use App\Jobs\SendWhatsAppMessage;
 use App\Models\Booking;
 use App\Models\Order;
+use App\Models\Package;
 use App\Models\PlatformInvoice;
+use App\Models\VaultItem;
+use App\Models\VipPlan;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -24,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // scoped: descartado ao fim de cada request e entre jobs da fila.
         $this->app->scoped(CurrentTenant::class);
+        $this->app->scoped(CustomerAuth::class);
 
         $this->app->singleton(EvolutionClient::class, fn (): EvolutionClient => EvolutionClient::fromConfig());
     }
@@ -53,6 +58,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('webhooks', fn (Request $request): Limit => Limit::perMinute(240)->by('wh|'.$request->ip()));
 
+        // Link mágico do cliente: por IP e por e-mail.
+        RateLimiter::for('customer-login', fn (Request $request): array => [
+            Limit::perMinute(5)->by('cl|'.$request->ip()),
+            Limit::perHour(5)->by('cle|'.strtolower((string) $request->input('email'))),
+        ]);
+
         RateLimiter::for('checkout', fn (Request $request): Limit => Limit::perMinute(10)->by('co|'.$request->ip()));
 
         // Tipos polimórficos gravados como apelido, não como nome de classe:
@@ -71,6 +82,9 @@ class AppServiceProvider extends ServiceProvider
             'booking' => Booking::class,
             'order' => Order::class,
             'platform_invoice' => PlatformInvoice::class,
+            'package' => Package::class,
+            'vip_plan' => VipPlan::class,
+            'vault_item' => VaultItem::class,
         ]);
 
         // Datas como "qua, 02/12" no painel e nos sites.

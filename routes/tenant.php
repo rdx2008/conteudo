@@ -6,14 +6,20 @@ use App\Http\Controllers\Painel\AvailabilityController;
 use App\Http\Controllers\Painel\CustomerController;
 use App\Http\Controllers\Painel\DashboardController;
 use App\Http\Controllers\Painel\ModulePageController;
+use App\Http\Controllers\Painel\PackageController;
 use App\Http\Controllers\Painel\PaymentSettingsController;
 use App\Http\Controllers\Painel\ServiceController;
 use App\Http\Controllers\Painel\SubscriptionController;
+use App\Http\Controllers\Painel\VaultController as PainelVaultController;
+use App\Http\Controllers\Painel\VipController;
 use App\Http\Controllers\Painel\WhatsAppController;
+use App\Http\Controllers\Tenant\AccountController;
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\CheckoutController;
 use App\Http\Controllers\Tenant\PublicBookingController;
+use App\Http\Controllers\Tenant\ShopController;
 use App\Http\Controllers\Tenant\SiteController;
+use App\Http\Controllers\Tenant\VaultController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -57,6 +63,38 @@ Route::middleware('tenant.available')->group(function (): void {
             ->middleware('throttle:checkout')
             ->name('checkout.pay');
         Route::get('/checkout/{token}/status', [CheckoutController::class, 'status'])->name('checkout.status');
+    });
+
+    // Área do cliente (escopo C1): entrada por link mágico.
+    Route::get('/conta/entrar', [AccountController::class, 'login'])->name('account.login');
+    Route::post('/conta/entrar', [AccountController::class, 'sendLink'])->middleware('throttle:customer-login')->name('account.login.send');
+    Route::get('/conta/acesso/{customer}', [AccountController::class, 'access'])->middleware('signed:relative')->name('account.access');
+    Route::middleware('customer')->group(function (): void {
+        Route::get('/conta', [AccountController::class, 'index'])->name('account.index');
+        Route::post('/conta/sair', [AccountController::class, 'logout'])->name('account.logout');
+    });
+
+    // Pacotes de crédito (escopo T8).
+    Route::middleware('module:'.Module::Packages->value)->group(function (): void {
+        Route::get('/pacotes', [ShopController::class, 'packages'])->name('shop.packages');
+        Route::post('/pacotes/{package}/comprar', [ShopController::class, 'buyPackage'])->middleware('throttle:checkout')->name('shop.packages.buy');
+    });
+
+    // Planos VIP (escopo T10).
+    Route::middleware('module:'.Module::Vip->value)->group(function (): void {
+        Route::get('/vip', [ShopController::class, 'vip'])->name('shop.vip');
+        Route::post('/vip/{plan}/assinar', [ShopController::class, 'buyVip'])->middleware('throttle:checkout')->name('shop.vip.buy');
+    });
+
+    // Packs +18 (escopo T11): nada aparece antes da confirmação de idade.
+    Route::middleware('module:'.Module::Vault->value)->group(function (): void {
+        Route::get('/packs/idade', [VaultController::class, 'gate'])->name('vault.gate');
+        Route::post('/packs/idade', [VaultController::class, 'confirmAge'])->middleware('throttle:public-booking')->name('vault.age');
+        Route::get('/packs', [VaultController::class, 'index'])->name('vault.index');
+        Route::get('/packs/midia/{media}', [VaultController::class, 'media'])->middleware('signed:relative')->name('vault.media');
+        Route::get('/packs/{item}', [VaultController::class, 'show'])->whereNumber('item')->name('vault.show');
+        Route::post('/packs/{item}/comprar', [VaultController::class, 'buy'])->middleware('throttle:checkout')->name('vault.buy');
+        Route::post('/packs/{item}/favoritar', [VaultController::class, 'favorite'])->middleware('customer')->name('vault.favorite');
     });
 });
 
@@ -129,11 +167,43 @@ Route::prefix('painel')
             Route::delete('/whatsapp/mensagens/{key}', [WhatsAppController::class, 'resetTemplate'])->name('whatsapp.templates.reset');
         });
 
+        // Pacotes de crédito (escopo T8).
+        Route::middleware('module:'.Module::Packages->value)->group(function (): void {
+            Route::get('/pacotes', [PackageController::class, 'index'])->name('module.packages');
+            Route::post('/pacotes', [PackageController::class, 'store'])->name('packages.store');
+            Route::put('/pacotes/{package}', [PackageController::class, 'update'])->name('packages.update');
+            Route::delete('/pacotes/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
+            Route::post('/pacotes/conceder', [PackageController::class, 'grant'])->name('packages.grant');
+        });
+
+        // Planos VIP (escopo T10).
+        Route::middleware('module:'.Module::Vip->value)->group(function (): void {
+            Route::get('/vip', [VipController::class, 'index'])->name('module.vip');
+            Route::post('/vip', [VipController::class, 'store'])->name('vip.store');
+            Route::put('/vip/{plan}', [VipController::class, 'update'])->name('vip.update');
+            Route::delete('/vip/{plan}', [VipController::class, 'destroy'])->name('vip.destroy');
+            Route::post('/vip/conceder', [VipController::class, 'grant'])->name('vip.grant');
+            Route::post('/vip/assinaturas/{subscription}/cancelar', [VipController::class, 'cancel'])->name('vip.cancel');
+        });
+
+        // Packs +18 (escopo T11).
+        Route::middleware('module:'.Module::Vault->value)->group(function (): void {
+            Route::get('/packs', [PainelVaultController::class, 'index'])->name('module.vault');
+            Route::post('/packs', [PainelVaultController::class, 'store'])->name('vault.store');
+            Route::put('/packs/marca-dagua', [PainelVaultController::class, 'settings'])->name('vault.settings');
+            Route::get('/packs/{item}', [PainelVaultController::class, 'show'])->whereNumber('item')->name('vault.show');
+            Route::put('/packs/{item}', [PainelVaultController::class, 'update'])->whereNumber('item')->name('vault.update');
+            Route::delete('/packs/{item}', [PainelVaultController::class, 'destroy'])->whereNumber('item')->name('vault.destroy');
+            Route::post('/packs/{item}/midias', [PainelVaultController::class, 'upload'])->name('vault.upload');
+            Route::post('/packs/{item}/midias/{media}/mover', [PainelVaultController::class, 'move'])->name('vault.media.move');
+            Route::post('/packs/{item}/midias/{media}/capa', [PainelVaultController::class, 'preview'])->name('vault.media.preview');
+            Route::delete('/packs/{item}/midias/{media}', [PainelVaultController::class, 'destroyMedia'])->name('vault.media.destroy');
+            Route::post('/packs/{item}/acessos', [PainelVaultController::class, 'grant'])->name('vault.grant');
+            Route::delete('/packs/{item}/acessos/{customer}', [PainelVaultController::class, 'revoke'])->name('vault.revoke');
+        });
+
         // Demais módulos: página provisória até a fase de cada um.
         $modulePaths = [
-            Module::Packages->value => 'pacotes',
-            Module::Vip->value => 'vip',
-            Module::Vault->value => 'packs',
             Module::Streaming->value => 'video',
             Module::Bio->value => 'links',
             Module::Directory->value => 'anuncio',

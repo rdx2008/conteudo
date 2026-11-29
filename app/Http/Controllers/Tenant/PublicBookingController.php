@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Domains\Monetization\CustomerAuth;
 use App\Domains\Payments\Checkout;
 use App\Domains\Scheduling\Availability;
 use App\Domains\Scheduling\BookingService;
 use App\Domains\Scheduling\SchedulingException;
 use App\Domains\Scheduling\SchedulingSettings;
+use App\Domains\Scheduling\Wallet;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
@@ -34,6 +36,8 @@ final class PublicBookingController extends Controller
         private readonly CurrentTenant $current,
         private readonly BookingService $bookings,
         private readonly Checkout $checkout,
+        private readonly CustomerAuth $auth,
+        private readonly Wallet $wallet,
     ) {}
 
     public function index(Request $request): View
@@ -69,7 +73,12 @@ final class PublicBookingController extends Controller
         $time = (string) $request->query('hora', '');
         $time = in_array($time, $slots, true) ? $time : null;
 
+        $customer = $this->auth->current();
+
         return view('tenant.booking.index', [
+            'customer' => $customer,
+            // Saldo que vale para este serviço (crédito pode ser restrito).
+            'creditMinutes' => $customer !== null && $service !== null ? $this->wallet->balance($customer, Wallet::KIND_HOURS, $service->id) : 0,
             'tenant' => $tenant,
             'services' => $services,
             'service' => $service,
@@ -88,14 +97,20 @@ final class PublicBookingController extends Controller
             abort(422);
         }
 
+        $logged = $this->auth->current();
+        $identity = $logged !== null ? [] : [
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['required', 'string', 'min:8', 'max:30'],
+        ];
+
         $data = $request->validate([
             'service_id' => ['required', 'integer'],
             'date' => ['required', 'date_format:Y-m-d'],
             'time' => ['required', 'date_format:H:i'],
-            'name' => ['required', 'string', 'min:2', 'max:150'],
-            'email' => ['required', 'email', 'max:190'],
-            'phone' => ['required', 'string', 'min:8', 'max:30'],
+            ...$identity,
             'notes' => ['nullable', 'string', 'max:1000'],
+            'use_credit' => ['nullable', 'boolean'],
         ], [], [
             'name' => 'nome',
             'phone' => 'telefone',
@@ -107,17 +122,20 @@ final class PublicBookingController extends Controller
         $startsAt = CarbonImmutable::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['time'], $tz)
             ?: throw new SchedulingException('Data ou horário inválido.');
 
-        $email = mb_strtolower(trim($data['email']));
-        $customer = Customer::query()->firstOrCreate(
-            ['email' => $email],
+        $customer = $logged ?? Customer::query()->firstOrCreate(
+            ['email' => mb_strtolower(trim($data['email']))],
             ['name' => $data['name'], 'phone' => $data['phone']],
         );
+
+        // Crédito só com login: quem usa o saldo precisa ser o dono dele.
+        $useCredit = $logged !== null && $request->boolean('use_credit');
 
         $booking = $this->bookings->create(
             customer: $customer,
             service: $service,
             startsAt: $startsAt,
             source: BookingSource::Site,
+            useCredit: $useCredit,
             notes: $data['notes'] ?? null,
         );
 
