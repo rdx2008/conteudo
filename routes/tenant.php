@@ -11,15 +11,18 @@ use App\Http\Controllers\Painel\PaymentSettingsController;
 use App\Http\Controllers\Painel\ServiceController;
 use App\Http\Controllers\Painel\SubscriptionController;
 use App\Http\Controllers\Painel\VaultController as PainelVaultController;
+use App\Http\Controllers\Painel\VideoController;
 use App\Http\Controllers\Painel\VipController;
 use App\Http\Controllers\Painel\WhatsAppController;
 use App\Http\Controllers\Tenant\AccountController;
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\CheckoutController;
 use App\Http\Controllers\Tenant\PublicBookingController;
+use App\Http\Controllers\Tenant\RoomController;
 use App\Http\Controllers\Tenant\ShopController;
 use App\Http\Controllers\Tenant\SiteController;
 use App\Http\Controllers\Tenant\VaultController;
+use App\Http\Controllers\Tenant\VideoShopController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -84,6 +87,17 @@ Route::middleware('tenant.available')->group(function (): void {
     Route::middleware('module:'.Module::Vip->value)->group(function (): void {
         Route::get('/vip', [ShopController::class, 'vip'])->name('shop.vip');
         Route::post('/vip/{plan}/assinar', [ShopController::class, 'buyVip'])->middleware('throttle:checkout')->name('shop.vip.buy');
+    });
+
+    // Vídeo chamada (escopo T12): minutos e sala Jitsi.
+    Route::middleware('module:'.Module::Streaming->value)->group(function (): void {
+        Route::get('/video', [VideoShopController::class, 'index'])->name('video.index');
+        Route::post('/video/pacotes/{pack}/comprar', [VideoShopController::class, 'buy'])->middleware('throttle:checkout')->name('video.packs.buy');
+
+        Route::get('/sala/{session}', [RoomController::class, 'show'])->name('room.show');
+        Route::post('/sala/{session}/entrar', [RoomController::class, 'join'])->name('room.join');
+        Route::post('/sala/{session}/pulso', [RoomController::class, 'heartbeat'])->name('room.heartbeat');
+        Route::post('/sala/{session}/encerrar', [RoomController::class, 'end'])->name('room.end');
     });
 
     // Packs +18 (escopo T11): nada aparece antes da confirmação de idade.
@@ -202,9 +216,17 @@ Route::prefix('painel')
             Route::delete('/packs/{item}/acessos/{customer}', [PainelVaultController::class, 'revoke'])->name('vault.revoke');
         });
 
+        // Vídeo chamada (escopo T12).
+        Route::middleware('module:'.Module::Streaming->value)->group(function (): void {
+            Route::get('/video', [VideoController::class, 'index'])->name('module.streaming');
+            Route::post('/video/pacotes', [VideoController::class, 'store'])->name('video.store');
+            Route::put('/video/pacotes/{pack}', [VideoController::class, 'update'])->name('video.update');
+            Route::delete('/video/pacotes/{pack}', [VideoController::class, 'destroy'])->name('video.destroy');
+            Route::post('/video/conceder', [VideoController::class, 'grant'])->name('video.grant');
+        });
+
         // Demais módulos: página provisória até a fase de cada um.
         $modulePaths = [
-            Module::Streaming->value => 'video',
             Module::Bio->value => 'links',
             Module::Directory->value => 'anuncio',
         ];

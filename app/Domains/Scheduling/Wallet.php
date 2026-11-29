@@ -28,6 +28,9 @@ final class Wallet
 {
     public const KIND_HOURS = 'hours';
 
+    /** Minutos de vídeo chamada (escopo T12): carteira separada das horas. */
+    public const KIND_VIDEO = 'video';
+
     /**
      * Saldo em minutos. Com $serviceId, só os lotes que valem para o
      * serviço (crédito de pacote ou VIP pode ser restrito a alguns).
@@ -62,15 +65,16 @@ final class Wallet
         ?int $sourceId = null,
         ?int $bookingId = null,
         ?array $serviceIds = null,
+        string $kind = self::KIND_HOURS,
     ): WalletLot {
         if ($minutes <= 0) {
             throw new SchedulingException('A quantidade de minutos precisa ser positiva.');
         }
 
-        return DB::transaction(function () use ($customer, $minutes, $expiresAt, $sourceType, $type, $note, $actorId, $sourceId, $bookingId, $serviceIds): WalletLot {
+        return DB::transaction(function () use ($customer, $minutes, $expiresAt, $sourceType, $type, $note, $actorId, $sourceId, $bookingId, $serviceIds, $kind): WalletLot {
             $lot = WalletLot::query()->create([
                 'customer_id' => $customer->id,
-                'kind' => self::KIND_HOURS,
+                'kind' => $kind,
                 'minutes' => $minutes,
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
@@ -97,22 +101,25 @@ final class Wallet
         ?string $note = null,
         ?int $actorId = null,
         ?int $serviceId = null,
+        string $kind = self::KIND_HOURS,
     ): void {
         if ($minutes <= 0) {
             throw new SchedulingException('A quantidade de minutos precisa ser positiva.');
         }
 
-        DB::transaction(function () use ($customer, $minutes, $type, $bookingId, $note, $actorId, $serviceId): void {
+        DB::transaction(function () use ($customer, $minutes, $type, $bookingId, $note, $actorId, $serviceId, $kind): void {
             // Serializa débitos do mesmo cliente.
             Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
 
-            if ($this->balance($customer, self::KIND_HOURS, $serviceId) < $minutes) {
-                throw new SchedulingException('Saldo de créditos insuficiente.');
+            if ($this->balance($customer, $kind, $serviceId) < $minutes) {
+                throw new SchedulingException($kind === self::KIND_VIDEO
+                    ? 'Saldo de minutos de vídeo insuficiente.'
+                    : 'Saldo de créditos insuficiente.');
             }
 
             $left = $minutes;
 
-            foreach ($this->availableLots($customer, $serviceId) as $lot) {
+            foreach ($this->availableLots($customer, $serviceId, $kind) as $lot) {
                 $take = min($left, (int) $lot->remaining_minutes);
 
                 if ($take <= 0) {
@@ -129,10 +136,12 @@ final class Wallet
         });
     }
 
-    /** Separa minutos para um agendamento. */
+    /** Separa minutos para um agendamento (de vídeo, na carteira de minutos). */
     public function reserve(Booking $booking, int $minutes, ?int $actorId = null): void
     {
-        $this->debit($booking->customer, $minutes, WalletEntryType::Reserve, $booking->id, 'Reserva do agendamento #'.$booking->id, $actorId, $booking->service_id);
+        $kind = $booking->service->is_video ? self::KIND_VIDEO : self::KIND_HOURS;
+
+        $this->debit($booking->customer, $minutes, WalletEntryType::Reserve, $booking->id, 'Reserva do agendamento #'.$booking->id, $actorId, $booking->service_id, $kind);
     }
 
     /**
@@ -204,11 +213,11 @@ final class Wallet
     }
 
     /** @return Collection<int, WalletLot> */
-    private function availableLots(Customer $customer, ?int $serviceId = null): Collection
+    private function availableLots(Customer $customer, ?int $serviceId = null, string $kind = self::KIND_HOURS): Collection
     {
         return WalletLot::query()
             ->where('customer_id', $customer->id)
-            ->where('kind', self::KIND_HOURS)
+            ->where('kind', $kind)
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', CarbonImmutable::now()->utc()))
             ->where(fn ($q) => $this->forService($q, $serviceId))
             ->withSum('entries as remaining_minutes', 'minutes')

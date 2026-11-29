@@ -30,6 +30,7 @@
         @php($shop = array_filter([
             $tenant->hasModule(\App\Enums\Module::Packages) ? ['shop.packages', 'Pacotes de horas'] : null,
             $tenant->hasModule(\App\Enums\Module::Vip) ? ['shop.vip', 'Planos VIP'] : null,
+            $tenant->hasModule(\App\Enums\Module::Streaming) ? ['video.index', 'Vídeo chamada'] : null,
             $tenant->hasModule(\App\Enums\Module::Vault) ? ['vault.index', 'Packs +18'] : null,
         ]))
         @if ($shop)

@@ -13,6 +13,7 @@ use App\Models\Customer;
 use App\Models\CustomerPackage;
 use App\Models\VaultFavorite;
 use App\Models\VaultGrant;
+use App\Models\VideoSession;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -105,6 +106,13 @@ final class AccountController extends Controller
             'customer' => $customer,
             'tz' => $tz,
             'balanceMinutes' => $wallet->balance($customer),
+            'videoMinutes' => $wallet->balance($customer, Wallet::KIND_VIDEO),
+            'videoSessions' => VideoSession::query()
+                ->with('booking.service')
+                ->where('customer_id', $customer->id)
+                ->whereIn('status', ['scheduled', 'started'])
+                ->orderBy('scheduled_start')
+                ->get(),
             'upcoming' => $upcoming,
             'packages' => $packages,
             'vip' => $vip->current($customer),

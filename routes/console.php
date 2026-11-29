@@ -42,3 +42,9 @@ Schedule::command('monetization:daily')
     ->timezone('America/Sao_Paulo')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Vídeo chamada (escopo T12): lobby, duração e abandono.
+Schedule::command('video:tick')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();

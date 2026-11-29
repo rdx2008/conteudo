@@ -12,7 +12,7 @@ defineProps({
 
 const editingId = ref(null);
 const open = ref(false);
-const form = useForm({ name: '', description: '', price: '', duration_minutes: 60, is_active: true });
+const form = useForm({ name: '', description: '', price: '', duration_minutes: 60, is_video: false, is_active: true });
 
 function openForm(service = null) {
     form.clearErrors();
@@ -22,6 +22,7 @@ function openForm(service = null) {
         description: service?.description ?? '',
         price: service ? (service.priceCents / 100).toFixed(2) : '',
         duration_minutes: service?.durationMinutes ?? 60,
+        is_video: service?.isVideo ?? false,
         is_active: service?.isActive ?? true,
     });
     form.reset();
@@ -41,6 +42,7 @@ function toggle(service) {
             description: service.description,
             price: (service.priceCents / 100).toFixed(2),
             duration_minutes: service.durationMinutes,
+            is_video: service.isVideo,
             is_active: !service.isActive,
         },
         { preserveScroll: true },
@@ -67,7 +69,7 @@ function destroy(service) {
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <p class="font-medium">{{ s.name }}</p>
-                        <p class="text-sm text-ink-muted">{{ duration(s.durationMinutes) }} · {{ money(s.priceCents) }}</p>
+                        <p class="text-sm text-ink-muted">{{ s.isVideo ? '📹 Vídeo · ' : '' }}{{ duration(s.durationMinutes) }} · {{ money(s.priceCents) }}</p>
                     </div>
                     <span v-if="!s.isActive" class="rounded-full bg-line px-2 py-0.5 text-xs font-semibold text-ink-muted">Inativo</span>
                 </div>
@@ -97,6 +99,10 @@ function destroy(service) {
                 <Field id="s-desc" label="Descrição" :error="form.errors.description" v-slot="{ describedby }">
                     <textarea id="s-desc" v-model="form.description" rows="3" class="input" :aria-describedby="describedby" />
                 </Field>
+                <label class="flex items-start gap-2 text-sm">
+                    <input v-model="form.is_video" type="checkbox" class="mt-0.5 accent-[var(--mbp-accent)]" @change="form.is_video && ![15, 30].includes(Number(form.duration_minutes)) && (form.duration_minutes = 30)" />
+                    <span>Vídeo chamada <span class="block text-xs text-ink-muted">15 ou 30 min, pago com os minutos de vídeo do cliente (módulo Vídeo Chamada).</span></span>
+                </label>
                 <label class="flex items-center gap-2 text-sm">
                     <input v-model="form.is_active" type="checkbox" class="accent-[var(--mbp-accent)]" />
                     Disponível para agendamento

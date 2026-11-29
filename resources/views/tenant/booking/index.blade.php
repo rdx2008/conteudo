@@ -98,7 +98,18 @@
         @endif
 
         {{-- 3. Dados --}}
-        @if ($time !== null)
+        @if ($time !== null && $service->is_video && (! $customer || $creditMinutes < $service->duration_minutes))
+            <section class="mt-10 rounded-2xl border border-accent bg-accent/10 p-5" aria-labelledby="passo-dados">
+                <h2 id="passo-dados" class="font-display text-2xl font-semibold">Vídeo chamada usa minutos</h2>
+                @if (! $customer)
+                    <p class="mt-2 text-sm">Entre na sua conta para agendar com os seus minutos.</p>
+                    <a href="{{ route('account.login') }}" class="mt-4 inline-block rounded-lg bg-accent px-5 py-3 font-semibold text-accent-ink">Entrar</a>
+                @else
+                    <p class="mt-2 text-sm">Você tem {{ $creditMinutes }} min e esta sessão usa {{ $service->duration_minutes }} min.</p>
+                    <a href="{{ route('video.index') }}" class="mt-4 inline-block rounded-lg bg-accent px-5 py-3 font-semibold text-accent-ink">Comprar minutos</a>
+                @endif
+            </section>
+        @elseif ($time !== null)
             <section class="mt-10" aria-labelledby="passo-dados">
                 <h2 id="passo-dados" class="mb-3 scroll-mt-4 text-sm font-semibold uppercase tracking-widest text-accent">Seus dados</h2>
 
@@ -119,7 +130,10 @@
 
                     @if ($customer)
                         <p class="text-sm text-ink-muted">Agendando como <strong class="text-ink">{{ $customer->name }}</strong> ({{ $customer->email }}).</p>
-                        @if ($creditMinutes >= $service->duration_minutes)
+                        @if ($service->is_video)
+                            <input type="hidden" name="use_credit" value="1">
+                            <p class="rounded-lg border border-accent bg-accent/10 px-3 py-2.5 text-sm">Vídeo chamada: usa {{ $service->duration_minutes }} dos seus {{ $creditMinutes }} min. O que não for usado volta para a carteira.</p>
+                        @elseif ($creditMinutes >= $service->duration_minutes)
                             <label class="flex items-start gap-2 rounded-lg border border-accent bg-accent/10 px-3 py-2.5 text-sm">
                                 <input type="checkbox" name="use_credit" value="1" class="mt-0.5" @checked(old('use_credit', true))>
                                 <span>Usar meus créditos ({{ rtrim(rtrim(number_format($creditMinutes / 60, 1, ',', ''), '0'), ',') }} h disponíveis). Não precisa pagar.</span>

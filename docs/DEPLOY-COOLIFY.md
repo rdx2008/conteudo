@@ -149,6 +149,14 @@ Não há variável nova. Pontos de atenção:
 - **Rotina diária** às 08:00 (`monetization:daily`): vence VIPs e avisa 7 dias antes. Créditos de pacote vencem pela rotina da carteira.
 - **Cliente final** entra em `/conta` por link mágico (WhatsApp da profissional ou e-mail), sem senha.
 
+## 6.4 Vídeo chamada (Fase 6)
+
+Usa o Jitsi que já existe, com as variáveis `JITSI_URL`, `JITSI_APP_ID` e `JITSI_APP_SECRET` (Secret). O Jitsi precisa estar com autenticação por JWT ligada e com o mesmo app_id e segredo; é a mesma configuração do plugin antigo.
+
+- A sala fica em `https://{profissional}.conteudo.mastervps.online/sala/{sessão}` e abre 5 minutos antes do horário.
+- Rotina `video:tick` a cada minuto no `scheduler`: cancela por ausência depois de 5 min, encerra no fim do horário e quando os dois somem por mais de 2 min.
+- A tela atualiza o tempo e os minutos cobrados a cada 20 s (sem Reverb por enquanto).
+
 ## 7. Problemas comuns
 
 | Sintoma no log | Causa | Solução |

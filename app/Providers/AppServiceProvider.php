@@ -4,12 +4,14 @@ namespace App\Providers;
 
 use App\Domains\Messaging\Evolution\EvolutionClient;
 use App\Domains\Monetization\CustomerAuth;
+use App\Domains\Video\Jitsi;
 use App\Jobs\SendWhatsAppMessage;
 use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Package;
 use App\Models\PlatformInvoice;
 use App\Models\VaultItem;
+use App\Models\VideoPack;
 use App\Models\VipPlan;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CustomerAuth::class);
 
         $this->app->singleton(EvolutionClient::class, fn (): EvolutionClient => EvolutionClient::fromConfig());
+        $this->app->singleton(Jitsi::class, fn (): Jitsi => Jitsi::fromConfig());
     }
 
     public function boot(): void
@@ -85,6 +88,7 @@ class AppServiceProvider extends ServiceProvider
             'package' => Package::class,
             'vip_plan' => VipPlan::class,
             'vault_item' => VaultItem::class,
+            'video_pack' => VideoPack::class,
         ]);
 
         // Datas como "qua, 02/12" no painel e nos sites.

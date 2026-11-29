@@ -36,6 +36,19 @@
                 </div>
             </section>
 
+            @if ($tenant->hasModule(Module::Streaming))
+                <section class="rounded-2xl border border-line bg-surface-raised p-6" aria-labelledby="video">
+                    <h2 id="video" class="text-sm font-semibold uppercase tracking-widest text-accent">Vídeo chamada</h2>
+                    <p class="mt-2 text-3xl font-semibold tabular-nums">{{ $videoMinutes }} min</p>
+                    <a href="{{ route('video.index') }}" class="mt-4 inline-block rounded-lg border border-line px-4 py-2 text-sm">Comprar minutos ou agendar</a>
+                    @foreach ($videoSessions as $vs)
+                        <a href="{{ route('room.show', $vs) }}" class="mt-3 block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink">
+                            Sala: {{ $vs->scheduled_start->copy()->setTimezone($tz)->translatedFormat('D, d/m') }} às {{ $vs->scheduled_start->copy()->setTimezone($tz)->format('H:i') }}
+                        </a>
+                    @endforeach
+                </section>
+            @endif
+
             @if ($tenant->hasModule(Module::Vip))
                 <section class="rounded-2xl border border-line bg-surface-raised p-6" aria-labelledby="vip">
                     <h2 id="vip" class="text-sm font-semibold uppercase tracking-widest text-accent">VIP</h2>

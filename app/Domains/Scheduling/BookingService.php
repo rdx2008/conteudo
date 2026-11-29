@@ -4,6 +4,7 @@ namespace App\Domains\Scheduling;
 
 use App\Domains\Messaging\BookingNotifier;
 use App\Domains\Payments\Checkout;
+use App\Domains\Video\VideoSessions;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
@@ -62,6 +63,11 @@ final class BookingService
             throw new SchedulingException('Este serviço não está disponível.');
         }
 
+        // Vídeo chamada é paga sempre com minutos da carteira de vídeo.
+        if ($service->is_video) {
+            $useCredit = true;
+        }
+
         return DB::transaction(function () use ($tenant, $settings, $customer, $service, $start, $end, $source, $useCredit, $allowOutsideHours, $actorId, $notes): Booking {
             $this->lockAgenda($tenant);
             $this->assertSlot($tenant, $service, $start, $end, $source === BookingSource::Panel && $allowOutsideHours);
@@ -78,10 +84,16 @@ final class BookingService
                 'notes' => $notes,
             ]);
             $booking->setRelation('customer', $customer);
+            $booking->setRelation('service', $service);
 
             if ($useCredit) {
                 $this->wallet->reserve($booking, $service->duration_minutes, $actorId);
                 $booking->credit_minutes_used = $service->duration_minutes;
+            }
+
+            if ($service->is_video) {
+                $booking->save();
+                app(VideoSessions::class)->createFor($booking);
             }
 
             $status = match (true) {
@@ -248,6 +260,21 @@ final class BookingService
     }
 
     /**
+     * Encerramento de vídeo chamada (VideoSessions): consome da reserva o
+     * que a sessão cobrou, devolve o resto e fecha o agendamento.
+     */
+    public function finishVideo(Booking $booking, BookingStatus $to, int $consumeMinutes, string $note): void
+    {
+        DB::transaction(function () use ($booking, $to, $consumeMinutes, $note): void {
+            $this->wallet->settleReservation($booking, $consumeMinutes, 'Vídeo chamada: '.$note);
+
+            if ($booking->status !== $to) {
+                $this->transition($booking, $to, null, sprintf('%s · %d min cobrados', $note, $consumeMinutes));
+            }
+        });
+    }
+
+    /**
      * O cliente confirma presença pelo link do lembrete. Idempotente.
      */
     public function confirmAttendance(Booking $booking): void
@@ -314,6 +341,7 @@ final class BookingService
             $booking->save();
 
             DB::afterCommit(fn () => app(BookingNotifier::class)->rescheduled($booking));
+            DB::afterCommit(fn () => app(VideoSessions::class)->syncWithBooking($booking));
 
             $tz = $this->tenant()->timezone;
             $this->log($booking, $booking->status, $booking->status, $actorId, sprintf(
@@ -455,6 +483,7 @@ final class BookingService
         }
 
         DB::afterCommit(fn () => app(BookingNotifier::class)->changed($booking, $current, $to, $byCustomer));
+        DB::afterCommit(fn () => app(VideoSessions::class)->syncWithBooking($booking));
     }
 
     private function log(Booking $booking, ?BookingStatus $from, BookingStatus $to, ?int $actorId, ?string $note): void

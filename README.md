@@ -6,7 +6,7 @@ Substitui os plugins WordPress `massage-booking-pro` e `mbp-platform`.
 
 - Escopo completo: [ESCOPO-PLATAFORMA-LARAVEL.md](ESCOPO-PLATAFORMA-LARAVEL.md)
 - Deploy: [docs/DEPLOY-COOLIFY.md](docs/DEPLOY-COOLIFY.md)
-- Status: **Fase 5 (monetização: pacotes, VIP e packs +18)** concluída. Próxima: Fase 6 (vídeo chamada).
+- Status: **Fase 6 (vídeo chamada)** concluída. Próxima: Fase 7 (presença online: site, link na bio, domínios e diretório).
 
 ## Stack
 
@@ -68,6 +68,7 @@ A CI do GitHub varre todo push com o gitleaks de qualquer forma.
 | `app/Domains/Scheduling` | Agenda: horários livres, agendamentos e política, carteira de créditos |
 | `app/Domains/Payments` | Asaas da profissional, pedidos, checkout e webhook |
 | `app/Domains/Monetization` | Pacotes de crédito, VIP, packs +18 (acesso, envio com autorização, marca d'água), área do cliente e verificação de idade |
+| `app/Domains/Video` | Vídeo chamada: minutos, sessões, cobrança em blocos de 15 min e JWT do Jitsi |
 | `app/Domains/Messaging` | WhatsApp (Evolution), e-mail, textos das mensagens, lembretes e resumo mensal |
 | `app/Filament` | Painel da agência |
 | `resources/js/pages` | Painel da profissional (Vue) |

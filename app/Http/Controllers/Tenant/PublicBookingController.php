@@ -78,7 +78,9 @@ final class PublicBookingController extends Controller
         return view('tenant.booking.index', [
             'customer' => $customer,
             // Saldo que vale para este serviço (crédito pode ser restrito).
-            'creditMinutes' => $customer !== null && $service !== null ? $this->wallet->balance($customer, Wallet::KIND_HOURS, $service->id) : 0,
+            'creditMinutes' => $customer !== null && $service !== null
+                ? $this->wallet->balance($customer, $service->is_video ? Wallet::KIND_VIDEO : Wallet::KIND_HOURS, $service->id)
+                : 0,
             'tenant' => $tenant,
             'services' => $services,
             'service' => $service,
@@ -121,6 +123,11 @@ final class PublicBookingController extends Controller
         $service = Service::query()->where('is_active', true)->findOrFail($request->integer('service_id'));
         $startsAt = CarbonImmutable::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['time'], $tz)
             ?: throw new SchedulingException('Data ou horário inválido.');
+
+        // Vídeo chamada usa os minutos da conta: precisa estar logado.
+        if ($service->is_video && $logged === null) {
+            throw new SchedulingException('Para agendar vídeo chamada, entre na sua conta: ela usa os seus minutos.');
+        }
 
         $customer = $logged ?? Customer::query()->firstOrCreate(
             ['email' => mb_strtolower(trim($data['email']))],
