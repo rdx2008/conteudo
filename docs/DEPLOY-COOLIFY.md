@@ -73,3 +73,10 @@ Duas opções:
 ## 6. Backup
 
 Em **postgres > Backups**, agende backup diário com destino S3 e retenção de 30 dias. O legado não tinha rotina de backup.
+
+## 7. Problemas comuns
+
+| Sintoma no log | Causa | Solução |
+|---|---|---|
+| `The "DB_PASSWORD" variable is not set` e `container postgres ... is unhealthy` | `APP_KEY`, `DB_PASSWORD` ou `REDIS_PASSWORD` vazias no Coolify | Preencha as três e faça deploy de novo. Desde esta versão o deploy para logo com `required variable ... is missing` |
+| `password authentication failed` depois de trocar `DB_PASSWORD` | O Postgres guarda a senha do primeiro start no volume `pgdata` | Volte a senha antiga, ou apague o volume `pgdata` se o banco ainda estiver vazio |
