@@ -82,7 +82,7 @@ Esse mecanismo precisa ser **validado na Fase 0** no Coolify de vocês. Se o vol
 
 | Camada | Escolha | Motivo |
 |---|---|---|
-| Linguagem/framework | PHP 8.4 + Laravel 12 | Pedido do projeto |
+| Linguagem/framework | PHP 8.4 + Laravel 13 | Versão estável atual, com suporte mais longo que a 12 |
 | Banco | PostgreSQL 16 | JSONB, constraints fortes, row-level security opcional |
 | Cache/filas/locks | Redis + Laravel Horizon | Filas visíveis, retry, rate limit |
 | Painel super admin | Filament 4 | CRUD rápido para tenants, planos, cupons, logs |
@@ -415,7 +415,7 @@ tenant_domains       id, tenant_id, host, is_primary, status, verification_token
                      verified_at, registered_at, expires_at, reminder_sent_at
 plans                id, name, description, monthly_price_cents, default_billing_day,
                      site_template_key, sort_order, is_active
-plan_modules         plan_id, module
+                     module_list (json, slugs do enum Module; base sempre incluídos)
 module_prices        module, price_cents
 tenant_addons        id, tenant_id, module, price_cents, started_at, ended_at
 tenant_modules       tenant_id, module             (cache materializado dos módulos efetivos)

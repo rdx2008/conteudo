@@ -1,0 +1,32 @@
+# Regras padrão do gitleaks + as chaves conhecidas desta plataforma.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "mbp-evolution-api-key"
+description = "Chave da Evolution API (WhatsApp)"
+regex = '''(?i)evolution[_-]?api[_-]?key\s*[:=]\s*['"]?([A-Za-z0-9]{24,})'''
+secretGroup = 1
+keywords = ["evolution"]
+
+[[rules]]
+id = "mbp-jitsi-app-secret"
+description = "Segredo HMAC do Jitsi"
+regex = '''(?i)jitsi[_-]?app[_-]?secret\s*[:=]\s*['"]?([a-f0-9]{32,})'''
+secretGroup = 1
+keywords = ["jitsi"]
+
+[[rules]]
+id = "mbp-asaas-api-key"
+description = "Chave de API do Asaas"
+regex = '''\$aact_[A-Za-z0-9_\-]{20,}'''
+keywords = ["$aact_"]
+
+[allowlist]
+description = "Arquivos de exemplo sem valores reais"
+paths = [
+  '''\.env\.example$''',
+  '''composer\.lock$''',
+  '''package-lock\.json$''',
+]

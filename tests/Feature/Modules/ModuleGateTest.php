@@ -1,0 +1,80 @@
+<?php
+
+use App\Enums\Module;
+use App\Enums\TenantStatus;
+use App\Models\Plan;
+use Database\Factories\TenantFactory;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->essencial = Plan::factory()->withModules([Module::Scheduling, Module::Bio])->create();
+});
+
+it('libera o módulo contratado', function () {
+    $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana');
+
+    $this->actingAs($tenant->owner)
+        ->get(tenantUrl($tenant, 'painel/agenda'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Painel/ModulePlaceholder')
+            ->where('module.slug', 'scheduling'));
+});
+
+it('bloqueia o módulo não contratado com a tela de contratação', function () {
+    $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana');
+
+    $this->actingAs($tenant->owner)
+        ->get(tenantUrl($tenant, 'painel/packs'))
+        ->assertForbidden()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Painel/ModuleLocked')
+            ->where('module.slug', 'vault')
+            ->where('reason', 'not_contracted'));
+});
+
+it('responde 200 na navegação Inertia para renderizar a tela de bloqueio', function () {
+    $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana');
+
+    $this->actingAs($tenant->owner)
+        ->get(tenantUrl($tenant, 'painel/packs'), ['X-Inertia' => 'true'])
+        ->assertOk()
+        ->assertJsonPath('component', 'Painel/ModuleLocked');
+});
+
+it('devolve module_inactive para chamadas de API', function () {
+    $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana');
+
+    $this->actingAs($tenant->owner)
+        ->getJson(tenantUrl($tenant, 'painel/video'))
+        ->assertForbidden()
+        ->assertJson(['code' => 'module_inactive']);
+});
+
+it('mantém os módulos durante a carência e tira na suspensão', function () {
+    $complete = Plan::factory()->complete()->create();
+    $tenant = TenantFactory::provisioned(plan: $complete, slug: 'ana', status: TenantStatus::Overdue);
+
+    expect($tenant->hasModule(Module::Vault))->toBeTrue();
+
+    $tenant->update(['status' => TenantStatus::Suspended]);
+
+    expect($tenant->fresh()->activeModules())->toBe([])
+        ->and($tenant->fresh()->contractedModules())->toHaveCount(7);
+});
+
+it('propaga para os tenants a mudança de módulos do plano', function () {
+    $tenant = TenantFactory::provisioned(plan: $this->essencial, slug: 'ana');
+
+    expect($tenant->hasModule(Module::Vip))->toBeFalse();
+
+    $this->essencial->update(['module_list' => ['scheduling', 'bio', 'vip']]);
+
+    expect($tenant->fresh()->hasModule(Module::Vip))->toBeTrue();
+});
+
+it('grava os módulos base mesmo se o plano não listar', function () {
+    $plan = Plan::factory()->withModules([Module::Vault])->create();
+
+    expect($plan->fresh()->module_list)->toBe(['scheduling', 'bio', 'vault']);
+});

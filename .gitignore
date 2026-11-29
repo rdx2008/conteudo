@@ -23,3 +23,21 @@ auth.json
 /.fleet
 .DS_Store
 Thumbs.db
+
+# Do esqueleto Laravel
+*.log
+.env.backup
+.env.production
+.phpactor.json
+/.nova
+/.zed
+Homestead.json
+Homestead.yaml
+
+# Assets publicados pelo Filament (gerados no build do Docker)
+/public/css/filament
+/public/js/filament
+/public/fonts/filament
+
+# Configuração local do preview do Claude Code
+/.claude/

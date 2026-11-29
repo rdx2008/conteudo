@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Varredura de segredos (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Instalar gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz \
+            | tar -xz -C /usr/local/bin gitleaks
+      - name: Varrer histórico
+        run: gitleaks git --config .gitleaks.toml --redact --verbose .
+
+  tests:
+    name: Testes, estilo e análise estática
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_sqlite, pdo_pgsql, bcmath, gd, exif, zip
+          coverage: none
+
+      - name: Cache do Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - run: composer install --prefer-dist --no-interaction --no-progress
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
+      - name: Preparar ambiente
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Estilo (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Análise estática (Larastan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Testes (Pest)
+        run: vendor/bin/pest
+
+  deploy:
+    name: Deploy no Coolify
+    needs: [secrets, tests]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      # Configure em Settings > Secrets and variables > Actions:
+      #   COOLIFY_TOKEN, COOLIFY_WEBHOOK_MAIN (produção), COOLIFY_WEBHOOK_DEVELOP (staging).
+      # Sem esses segredos o passo é pulado e o deploy fica a cargo do Coolify.
+      - name: Disparar deploy
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          WEBHOOK: ${{ github.ref_name == 'main' && secrets.COOLIFY_WEBHOOK_MAIN || secrets.COOLIFY_WEBHOOK_DEVELOP }}
+        run: |
+          if [ -z "$COOLIFY_TOKEN" ] || [ -z "$WEBHOOK" ]; then
+            echo "Segredos do Coolify não configurados. Deploy pulado."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X GET "$WEBHOOK" -H "Authorization: Bearer $COOLIFY_TOKEN"

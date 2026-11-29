@@ -1,0 +1,20 @@
+#!/bin/sh
+# Bloqueia commit com chave, token ou segredo.
+# Ativar uma vez por máquina:  git config core.hooksPath .githooks
+# Requer o gitleaks instalado: https://github.com/gitleaks/gitleaks
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks não instalado, varredura local pulada (a CI ainda varre)."
+  exit 0
+fi
+
+gitleaks git --staged --config .gitleaks.toml --redact --no-banner
+status=$?
+
+if [ $status -ne 0 ]; then
+  echo ""
+  echo "Commit bloqueado: o gitleaks encontrou um possível segredo."
+  echo "Mova o valor para o .env local ou para as variáveis do Coolify."
+fi
+
+exit $status

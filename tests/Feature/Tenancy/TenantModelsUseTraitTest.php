@@ -1,0 +1,46 @@
+<?php
+
+use App\Models\TenantDomain;
+use App\Models\TenantModule;
+use App\Support\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
+
+/*
+| Rede de segurança do isolamento: todo model com coluna tenant_id precisa
+| usar BelongsToTenant. As exceções são tabelas escritas só pela camada de
+| plataforma e precisam estar listadas aqui, com o motivo.
+*/
+const PLATFORM_MANAGED_MODELS = [
+    TenantDomain::class, // resolvido antes de existir tenant no contexto
+    TenantModule::class, // escrito só por Tenant::syncModules()
+];
+
+it('exige BelongsToTenant em todo model com tenant_id', function () {
+    $offenders = [];
+    $checked = 0;
+
+    foreach (glob(app_path('Models/*.php')) as $file) {
+        $class = 'App\\Models\\'.basename($file, '.php');
+
+        if (! is_subclass_of($class, Model::class) || in_array($class, PLATFORM_MANAGED_MODELS, true)) {
+            continue;
+        }
+
+        /** @var Model $model */
+        $model = new $class;
+
+        if (! Schema::hasColumn($model->getTable(), 'tenant_id')) {
+            continue;
+        }
+
+        $checked++;
+
+        if (! in_array(BelongsToTenant::class, class_uses_recursive($class), true)) {
+            $offenders[] = $class;
+        }
+    }
+
+    expect($checked)->toBeGreaterThan(0)
+        ->and($offenders)->toBe([], 'Models com tenant_id sem BelongsToTenant: '.implode(', ', $offenders));
+});
