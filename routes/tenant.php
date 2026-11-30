@@ -8,9 +8,11 @@ use App\Http\Controllers\Painel\CustomerController;
 use App\Http\Controllers\Painel\DashboardController;
 use App\Http\Controllers\Painel\DirectoryController as PainelDirectoryController;
 use App\Http\Controllers\Painel\DomainController;
+use App\Http\Controllers\Painel\ImpersonationController;
 use App\Http\Controllers\Painel\LinksController;
 use App\Http\Controllers\Painel\PackageController;
 use App\Http\Controllers\Painel\PaymentSettingsController;
+use App\Http\Controllers\Painel\ReportController;
 use App\Http\Controllers\Painel\ServiceController;
 use App\Http\Controllers\Painel\SiteController as PainelSiteController;
 use App\Http\Controllers\Painel\SubscriptionController;
@@ -87,6 +89,9 @@ Route::middleware('tenant.available')->group(function (): void {
     Route::middleware('customer')->group(function (): void {
         Route::get('/conta', [AccountController::class, 'index'])->name('account.index');
         Route::post('/conta/sair', [AccountController::class, 'logout'])->name('account.logout');
+        Route::get('/conta/meus-dados', [AccountController::class, 'exportData'])->name('account.export');
+        Route::post('/conta/whatsapp', [AccountController::class, 'whatsapp'])->name('account.whatsapp');
+        Route::delete('/conta', [AccountController::class, 'destroy'])->name('account.destroy');
     });
 
     // Pacotes de crédito (escopo T8).
@@ -131,6 +136,10 @@ Route::middleware('guest')->group(function (): void {
 
 Route::post('/sair', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');
 
+// "Entrar como" do super admin: link de uso único vindo do admin.
+Route::get('/painel/acesso-admin/{nonce}', [ImpersonationController::class, 'enter'])->middleware('signed:relative')->name('impersonate.enter');
+Route::post('/painel/sair-do-modo-admin', [ImpersonationController::class, 'leave'])->middleware('auth')->name('impersonate.leave');
+
 /*
 | Painel da profissional. Continua acessível com a assinatura suspensa:
 | ela precisa entrar para ver o aviso e regularizar. Os módulos é que
@@ -163,6 +172,13 @@ Route::prefix('painel')
             Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
             Route::post('/clientes/{customer}/creditos', [CustomerController::class, 'adjustCredit'])->name('customers.credit');
             Route::post('/clientes/{customer}/bloqueio', [CustomerController::class, 'block'])->name('customers.block');
+            Route::get('/clientes/{customer}/dados', [CustomerController::class, 'exportData'])->name('customers.export');
+            Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+
+            // Relatórios (escopo T16).
+            Route::get('/relatorios', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/relatorios/clientes.csv', [ReportController::class, 'customersCsv'])->name('reports.customers');
+            Route::get('/relatorios/faturamento.csv', [ReportController::class, 'revenueCsv'])->name('reports.revenue');
 
             Route::get('/servicos', [ServiceController::class, 'index'])->name('services.index');
             Route::post('/servicos', [ServiceController::class, 'store'])->name('services.store');

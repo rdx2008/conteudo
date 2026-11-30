@@ -2,6 +2,7 @@
 
 namespace App\Domains\Directory;
 
+use App\Domains\Platform\Audit;
 use App\Domains\Site\PublicMedia;
 use App\Enums\ListingStatus;
 use App\Models\City;
@@ -86,11 +87,15 @@ final class DirectoryListings
             'published_at' => CarbonImmutable::now(),
             'rejection_reason' => null,
         ])->save();
+
+        app(Audit::class)->record('listing.approved', $listing);
     }
 
     public function reject(DirectoryListing $listing, string $reason): void
     {
         $listing->forceFill(['status' => ListingStatus::Rejected, 'rejection_reason' => $reason])->save();
+
+        app(Audit::class)->record('listing.rejected', $listing, after: ['motivo' => $reason]);
     }
 
     public function setCover(DirectoryListing $listing, UploadedFile $file): void

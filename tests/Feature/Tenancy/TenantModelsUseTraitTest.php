@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AuditLog;
 use App\Models\CouponRedemption;
 use App\Models\MessageLog;
 use App\Models\PlatformInvoice;
@@ -21,6 +22,7 @@ const PLATFORM_MANAGED_MODELS = [
     PlatformInvoice::class, // fatura da agência; o painel filtra pelo tenant atual
     CouponRedemption::class, // uso de cupom, escrito no cadastro
     MessageLog::class, // também guarda mensagens da agência (tenant nulo); o painel filtra pelo tenant atual
+    AuditLog::class, // trilha da plataforma: só o super admin lê
     ShortLink::class, // resolvido pelo encurtador sem tenant; links da agência têm tenant nulo
 ];
 

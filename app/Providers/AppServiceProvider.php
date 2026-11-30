@@ -7,9 +7,14 @@ use App\Domains\Monetization\CustomerAuth;
 use App\Domains\Video\Jitsi;
 use App\Jobs\SendWhatsAppMessage;
 use App\Models\Booking;
+use App\Models\Customer;
+use App\Models\DirectoryListing;
 use App\Models\Order;
 use App\Models\Package;
 use App\Models\PlatformInvoice;
+use App\Models\Tenant;
+use App\Models\TenantDomain;
+use App\Models\User;
 use App\Models\VaultItem;
 use App\Models\VideoPack;
 use App\Models\VipPlan;
@@ -95,6 +100,12 @@ class AppServiceProvider extends ServiceProvider
             'vip_plan' => VipPlan::class,
             'vault_item' => VaultItem::class,
             'video_pack' => VideoPack::class,
+            // Entidades citadas na auditoria.
+            'tenant' => Tenant::class,
+            'customer' => Customer::class,
+            'user' => User::class,
+            'directory_listing' => DirectoryListing::class,
+            'tenant_domain' => TenantDomain::class,
         ]);
 
         // Datas como "qua, 02/12" no painel e nos sites.

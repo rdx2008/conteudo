@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Domains\Platform\Audit;
+use App\Domains\Privacy\CustomerPrivacy;
 use App\Domains\Scheduling\Wallet;
 use App\Enums\WalletEntryType;
 use App\Http\Controllers\Controller;
@@ -11,6 +13,7 @@ use App\Models\Customer;
 use App\Models\WalletEntry;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -109,6 +112,10 @@ final class CustomerController extends Controller
                 'notes' => $customer->notes,
                 'isBlocked' => $customer->is_blocked,
                 'blockReason' => $customer->block_reason,
+                'isAnonymized' => $customer->isAnonymized(),
+                'whatsappConsentAt' => $customer->whatsapp_consent_at?->copy()->setTimezone($tz)->format('d/m/Y H:i'),
+                'whatsappConsentSource' => $customer->whatsapp_consent_source,
+                'whatsappOptOutAt' => $customer->whatsapp_opt_out_at?->copy()->setTimezone($tz)->format('d/m/Y H:i'),
             ],
             'balanceMinutes' => $this->wallet->balance($customer),
             'bookings' => $bookings,
@@ -159,14 +166,38 @@ final class CustomerController extends Controller
     {
         if ($customer->is_blocked) {
             $customer->update(['is_blocked' => false, 'block_reason' => null]);
+            app(Audit::class)->record('customer.unblocked', $customer);
 
             return back()->with('success', 'Cliente desbloqueado.');
         }
 
         $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:255']]);
         $customer->update(['is_blocked' => true, 'block_reason' => $data['reason']]);
+        app(Audit::class)->record('customer.blocked', $customer, after: ['motivo' => $data['reason']]);
 
         return back()->with('success', 'Cliente bloqueado para novos agendamentos.');
+    }
+
+    /** LGPD: tudo o que existe sobre a cliente, em JSON. */
+    public function exportData(Customer $customer, CustomerPrivacy $privacy): JsonResponse
+    {
+        $data = $privacy->export($customer, 'profissional');
+
+        return response()->json($data, 200, [
+            'Content-Disposition' => 'attachment; filename="dados-cliente-'.$customer->id.'.json"',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** LGPD: exclui, ou anonimiza quando há histórico financeiro. */
+    public function destroy(Request $request, Customer $customer, CustomerPrivacy $privacy): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'accepted']]);
+
+        $result = $privacy->erase($customer, 'profissional');
+
+        return to_route('painel.customers.index')->with('success', $result === 'deleted'
+            ? 'Cliente excluída.'
+            : 'Dados pessoais removidos. Agendamentos e pagamentos ficam no histórico, sem nome nem contato.');
     }
 
     /** @return array<string, mixed> */

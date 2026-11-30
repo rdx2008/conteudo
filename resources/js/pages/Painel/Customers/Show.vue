@@ -44,6 +44,15 @@ const block = useForm({ reason: '' });
 function toggleBlock() {
     block.post(`${base}/bloqueio`, { preserveScroll: true, onSuccess: () => (blocking.value = false) });
 }
+
+// LGPD: excluir ou anonimizar
+const erasing = ref(false);
+const erase = useForm({ confirm: false });
+function doErase() {
+    erase.delete(base);
+}
+
+const consentSources = { agendamento: 'no agendamento pelo site', compra: 'numa compra pelo site', area_do_cliente: 'na área do cliente' };
 </script>
 
 <template>
@@ -131,6 +140,17 @@ function toggleBlock() {
                         {{ customer.isBlocked ? 'Desbloquear' : 'Bloquear' }}
                     </button>
                 </div>
+
+                <div v-if="!customer.isAnonymized" class="card space-y-2 text-sm">
+                    <p class="card-title">Privacidade (LGPD)</p>
+                    <p v-if="customer.whatsappOptOutAt" class="text-ink-muted">Recusou avisos por WhatsApp em {{ customer.whatsappOptOutAt }}.</p>
+                    <p v-else-if="customer.whatsappConsentAt" class="text-ink-muted">
+                        Aceitou avisos por WhatsApp em {{ customer.whatsappConsentAt }}{{ consentSources[customer.whatsappConsentSource] ? ', ' + consentSources[customer.whatsappConsentSource] : '' }}.
+                    </p>
+                    <p v-else class="text-ink-muted">Sem aceite registrado para avisos por WhatsApp.</p>
+                    <a :href="`${base}/dados`" class="btn-ghost mt-2 w-full">Exportar dados (JSON)</a>
+                    <button type="button" class="btn-danger w-full" @click="(erase.reset(), (erasing = true))">Excluir dados da cliente</button>
+                </div>
             </aside>
         </div>
 
@@ -192,6 +212,24 @@ function toggleBlock() {
                 <div class="flex justify-end gap-2">
                     <button type="button" class="btn-ghost" @click="adjusting = false">Cancelar</button>
                     <button type="submit" class="btn-primary" :disabled="adjust.processing || adjustMinutes === 0">Salvar ajuste</button>
+                </div>
+            </form>
+        </Modal>
+
+        <Modal :open="erasing" title="Excluir dados da cliente" @close="erasing = false">
+            <form class="space-y-4" @submit.prevent="doErase">
+                <p class="text-sm">
+                    Sem agendamentos nem pedidos, a ficha é apagada de vez. Com histórico, o nome, o contato e as observações são removidos e os
+                    agendamentos e pagamentos ficam guardados sem dados pessoais, pelo prazo legal. Não dá para desfazer.
+                </p>
+                <label class="flex items-start gap-2 text-sm">
+                    <input v-model="erase.confirm" type="checkbox" class="mt-1 accent-[var(--mbp-accent)]" />
+                    Entendo que os dados de {{ customer.name }} não poderão ser recuperados.
+                </label>
+                <p v-if="erase.errors.confirm" class="text-sm text-danger">Marque a confirmação para continuar.</p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn-ghost" @click="erasing = false">Cancelar</button>
+                    <button type="submit" class="btn-danger" :disabled="erase.processing || !erase.confirm">Excluir dados</button>
                 </div>
             </form>
         </Modal>

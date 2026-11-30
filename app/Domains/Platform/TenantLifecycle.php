@@ -116,6 +116,8 @@ final class TenantLifecycle
             $listings->restore($tenant);
         }
 
+        app(Audit::class)->record('tenant.status', $tenant, ['status' => $from->value], ['status' => $to->value, 'motivo' => $reason], $tenant);
+
         Log::info('tenant.status', [
             'tenant_id' => $tenant->id,
             'from' => $from->value,

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TenantDomains;
 
 use App\Domains\Domains\CustomDomains;
+use App\Domains\Platform\Audit;
 use App\Enums\DomainStatus;
 use App\Enums\DomainType;
 use App\Filament\Resources\TenantDomains\Pages\ListTenantDomains;
@@ -93,10 +94,12 @@ class TenantDomainResource extends Resource
                     ])
                     ->fillForm(fn (TenantDomain $r): array => ['status' => $r->status, 'registered_at' => $r->registered_at])
                     ->action(function (TenantDomain $r, array $data): void {
+                        $before = ['status' => $r->status->value];
                         $r->forceFill([
                             'status' => $data['status'],
                             'registered_at' => isset($data['registered_at']) ? CarbonImmutable::parse((string) $data['registered_at']) : $r->registered_at,
                         ])->save();
+                        app(Audit::class)->record('domain.status', $r, $before, ['status' => $r->status->value, 'host' => $r->host]);
                     }),
                 Action::make('verify')
                     ->label('Verificar DNS')

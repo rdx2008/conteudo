@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Domains\Messaging\CustomerNotifier;
 use App\Domains\Monetization\CustomerAuth;
 use App\Domains\Monetization\VipMemberships;
+use App\Domains\Privacy\CustomerPrivacy;
 use App\Domains\Scheduling\Wallet;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
@@ -16,6 +17,7 @@ use App\Models\VaultGrant;
 use App\Models\VideoSession;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -119,6 +121,38 @@ final class AccountController extends Controller
             'grants' => $grants,
             'favoriteIds' => $favorites->all(),
         ]);
+    }
+
+    /** LGPD: a cliente baixa tudo o que a profissional guarda sobre ela. */
+    public function exportData(CustomerPrivacy $privacy): JsonResponse
+    {
+        $customer = $this->customer();
+
+        return response()->json($privacy->export($customer, 'cliente'), 200, [
+            'Content-Disposition' => 'attachment; filename="meus-dados.json"',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** Aceitar ou recusar os avisos por WhatsApp. */
+    public function whatsapp(Request $request, CustomerPrivacy $privacy): RedirectResponse
+    {
+        $accept = $request->boolean('aceitar');
+        $privacy->setWhatsApp($this->customer(), $accept);
+
+        return back()->with('success', $accept
+            ? 'Pronto: você volta a receber os avisos pelo WhatsApp.'
+            : 'Pronto: não vamos mais mandar avisos pelo WhatsApp. Os avisos importantes seguem por e-mail.');
+    }
+
+    /** LGPD: a cliente apaga a própria conta nesta profissional. */
+    public function destroy(Request $request, CustomerPrivacy $privacy): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'accepted']]);
+
+        $privacy->erase($this->customer(), 'cliente');
+        $this->auth->logout();
+
+        return to_route('tenant.site')->with('success', 'Seus dados foram removidos.');
     }
 
     public function logout(): RedirectResponse

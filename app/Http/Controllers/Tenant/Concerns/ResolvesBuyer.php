@@ -33,10 +33,7 @@ trait ResolvesBuyer
             'phone' => ['required', 'string', 'min:8', 'max:30'],
         ], [], ['name' => 'nome', 'phone' => 'WhatsApp']);
 
-        $customer = Customer::query()->firstOrCreate(
-            ['email' => mb_strtolower(trim($data['email']))],
-            ['name' => $data['name'], 'phone' => $data['phone']],
-        );
+        $customer = Customer::fromPublicForm($data['email'], $data['name'], $data['phone'], 'compra');
 
         if ($customer->is_blocked) {
             throw new CheckoutException('Não foi possível concluir a compra. Fale com a profissional.');

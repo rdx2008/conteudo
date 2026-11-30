@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Tenants\Tables;
 
 use App\Domains\Platform\Billing\PlatformBilling;
+use App\Domains\Platform\Impersonation;
 use App\Domains\Platform\TenantLifecycle;
 use App\Enums\TenantStatus;
 use App\Models\Tenant;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -16,6 +18,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Livewire\Component;
 
 class TenantsTable
 {
@@ -71,6 +74,18 @@ class TenantsTable
                 ViewAction::make(),
                 EditAction::make(),
                 ActionGroup::make([
+                    // Entrar como: link de uso único, gravado na auditoria.
+                    Action::make('impersonate')
+                        ->label('Entrar como')
+                        ->icon(Heroicon::OutlinedArrowRightEndOnRectangle)
+                        ->visible(fn (Tenant $record): bool => $record->owner_user_id !== null && $record->anonymized_at === null)
+                        ->requiresConfirmation()
+                        ->modalDescription('Abre o painel da profissional como se fosse ela. A entrada fica registrada na auditoria e o painel mostra um aviso.')
+                        ->action(function (Tenant $record, Component $livewire): void {
+                            $admin = auth()->user();
+                            abort_unless($admin instanceof User, 403);
+                            $livewire->redirect(app(Impersonation::class)->link($admin, $record));
+                        }),
                     // Fatura do ciclo atual (vence no próximo vencimento, ou hoje).
                     Action::make('invoice')
                         ->label('Gerar cobrança agora')
@@ -105,6 +120,6 @@ class TenantsTable
                         ->action(fn (Tenant $record) => app(TenantLifecycle::class)->activate($record, 'Reativação manual pelo admin')),
                 ]),
             ]);
-        // Sem exclusão: cancelamento e anonimização entram na Fase 3, com auditoria.
+        // Sem exclusão: o cancelamento anonimiza após 90 dias (privacy:retention), com auditoria.
     }
 }

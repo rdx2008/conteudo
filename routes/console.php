@@ -55,3 +55,10 @@ Schedule::command('domains:daily')
     ->timezone('America/Sao_Paulo')
     ->withoutOverlapping()
     ->onOneServer();
+
+// LGPD: anonimiza profissionais canceladas há mais de 90 dias.
+Schedule::command('privacy:retention')
+    ->dailyAt('05:00')
+    ->timezone('America/Sao_Paulo')
+    ->withoutOverlapping()
+    ->onOneServer();

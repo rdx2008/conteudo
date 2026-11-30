@@ -22,6 +22,7 @@ const tenant = computed(() => page.props.tenant);
 const user = computed(() => page.props.auth?.user);
 const modules = computed(() => page.props.modules ?? []);
 const awaiting = computed(() => page.props.painelAlerts?.awaiting ?? 0);
+const impersonatedBy = computed(() => page.props.impersonatedBy);
 const currentPath = computed(() => page.url.split('?')[0]);
 
 const initials = computed(() =>
@@ -51,6 +52,7 @@ const groups = computed(() => {
                 { key: 'servicos', label: 'Serviços', url: '/painel/servicos', active },
                 { key: 'horarios', label: 'Horários', url: '/painel/horarios', active },
                 { key: 'pagamentos', label: 'Pagamentos', url: '/painel/pagamentos', active },
+                { key: 'relatorios', label: 'Relatórios', url: '/painel/relatorios', active },
                 { key: 'whatsapp', label: 'WhatsApp', url: '/painel/whatsapp', active },
                 { key: 'site', label: 'Meu site', url: '/painel/site', active },
                 { key: 'dominio', label: 'Domínio', url: '/painel/dominio', active },
@@ -147,6 +149,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
 
 function logout() {
     router.post('/sair');
+}
+
+function leaveImpersonation() {
+    router.post('/painel/sair-do-modo-admin');
 }
 
 // Mensagens de retorno: sucesso, erro e regra de negócio violada.
@@ -372,6 +378,10 @@ const year = new Date().getFullYear();
 
         <!-- ── Conteúdo ─────────────────────────────────── -->
         <main class="px-4 pb-10 pt-6 transition-all duration-200 sm:px-6 lg:pt-8 xl:px-8" :class="mini ? 'lg:ml-[88px]' : 'lg:ml-[260px]'">
+            <div v-if="impersonatedBy" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ink px-5 py-3 text-sm text-surface" role="alert">
+                <span>Modo admin: <strong>{{ impersonatedBy }}</strong> está vendo o painel de {{ tenant?.name }}. Tudo fica registrado na auditoria.</span>
+                <button type="button" class="rounded-lg bg-surface/15 px-3 py-1.5 font-semibold hover:bg-surface/25" @click="leaveImpersonation">Sair do modo admin</button>
+            </div>
             <div
                 v-if="tenant && (!tenant.allowsModules || tenant.status === 'overdue')"
                 class="mb-6 rounded-xl bg-danger/10 px-5 py-4 text-sm text-ink ring-1 ring-danger/30"

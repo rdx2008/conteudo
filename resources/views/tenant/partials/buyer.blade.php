@@ -17,6 +17,7 @@
                    class="w-full rounded-lg border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent">
         </div>
     @endforeach
+    <p class="text-xs text-ink-muted">Ao informar o WhatsApp, você aceita receber por ele os avisos dos seus horários e compras. Dá para recusar a qualquer momento em Minha conta.</p>
     <p class="text-xs text-ink-muted">
         Já comprou antes? <a href="{{ route('account.login') }}" class="underline underline-offset-4">Entre na sua conta</a>.
     </p>

@@ -20,6 +20,8 @@ const plotW = W - pad.left - pad.right;
 const plotH = computed(() => props.height - pad.top - pad.bottom);
 const slot = computed(() => plotW / Math.max(1, props.values.length));
 const barW = computed(() => Math.min(18, slot.value * 0.45));
+// Rótulos do eixo X sem encavalar: no máximo ~12.
+const labelEvery = computed(() => Math.max(1, Math.ceil(props.labels.length / 12)));
 
 function y(v) {
     return pad.top + plotH.value - (v / max.value) * plotH.value;
@@ -43,7 +45,7 @@ function y(v) {
                 :fill="color"
                 :opacity="hover === null || hover === i ? 1 : 0.45"
             />
-            <text :x="pad.left + slot * i + slot / 2" :y="height - 8" text-anchor="middle" font-size="11" fill="var(--mbp-ink-muted)">{{ labels[i] }}</text>
+            <text v-if="i % labelEvery === 0" :x="pad.left + slot * i + slot / 2" :y="height - 8" text-anchor="middle" font-size="11" fill="var(--mbp-ink-muted)">{{ labels[i] }}</text>
             <text
                 v-if="hover === i"
                 :x="pad.left + slot * i + slot / 2"

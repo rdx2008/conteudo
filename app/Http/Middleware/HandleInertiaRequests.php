@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domains\Platform\Impersonation;
 use App\Enums\BookingStatus;
 use App\Enums\Module;
 use App\Models\Booking;
@@ -86,6 +87,8 @@ class HandleInertiaRequests extends Middleware
                         ->count(),
                 ];
             },
+            // Aviso fixo quando o super admin está no painel dela.
+            'impersonatedBy' => fn (): ?string => $request->hasSession() ? $request->session()->get(Impersonation::SESSION_KEY) : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

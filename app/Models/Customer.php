@@ -27,6 +27,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $birthdate
  * @property CarbonInterface|null $age_verified_at
  * @property string|null $age_terms_version
+ * @property string|null $document
+ * @property string|null $asaas_customer_id
+ * @property CarbonInterface|null $whatsapp_consent_at
+ * @property string|null $whatsapp_consent_source
+ * @property CarbonInterface|null $whatsapp_opt_out_at
+ * @property CarbonInterface|null $anonymized_at
+ * @property CarbonInterface|null $created_at
  */
 class Customer extends Model
 {
@@ -57,7 +64,40 @@ class Customer extends Model
             'is_blocked' => 'boolean',
             'birthdate' => 'date',
             'age_verified_at' => 'datetime',
+            'whatsapp_consent_at' => 'datetime',
+            'whatsapp_opt_out_at' => 'datetime',
+            'anonymized_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Cadastro vindo do site (agendamento ou compra). Quem informa o
+     * WhatsApp no formulário aceita os avisos (texto ao lado do campo);
+     * o aceite fica registrado com a origem e a data (LGPD).
+     */
+    public static function fromPublicForm(string $email, string $name, string $phone, string $source): self
+    {
+        $customer = self::query()->firstOrCreate(
+            ['email' => mb_strtolower(trim($email))],
+            ['name' => $name, 'phone' => $phone],
+        );
+
+        if ($customer->whatsapp_consent_at === null && $customer->whatsapp_opt_out_at === null) {
+            $customer->forceFill(['whatsapp_consent_at' => now(), 'whatsapp_consent_source' => $source])->save();
+        }
+
+        return $customer;
+    }
+
+    /** Telefone para WhatsApp, ou null se ela recusou as mensagens. */
+    public function whatsappPhone(): ?string
+    {
+        return $this->whatsapp_opt_out_at === null ? $this->phone : null;
+    }
+
+    public function isAnonymized(): bool
+    {
+        return $this->anonymized_at !== null;
     }
 
     /** E-mail sempre minúsculo e sem espaços: é a chave de identificação. */

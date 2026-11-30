@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $activated_at
  * @property Carbon|null $suspended_at
  * @property Carbon|null $canceled_at
+ * @property Carbon|null $anonymized_at
  * @property-read Plan|null $plan
  * @property-read User|null $owner
  */
@@ -73,6 +74,7 @@ class Tenant extends Model
             'settings' => 'array',
             'suspended_at' => 'datetime',
             'canceled_at' => 'datetime',
+            'anonymized_at' => 'datetime',
             'billing_day' => 'integer',
             'next_charge_date' => 'date',
             'cancel_at_period_end' => 'boolean',

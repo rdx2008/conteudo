@@ -110,5 +110,44 @@
                 </ul>
             </section>
         @endif
+
+        <section class="mt-10 rounded-2xl border border-line bg-surface-raised p-6" aria-labelledby="meus-dados">
+            <h2 id="meus-dados" class="text-sm font-semibold uppercase tracking-widest text-accent">Meus dados e privacidade</h2>
+            <p class="mt-2 text-sm text-ink-muted">{{ $customer->email }} · {{ $customer->phone }}</p>
+
+            <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                <form method="POST" action="{{ route('account.whatsapp') }}">
+                    @csrf
+                    @if ($customer->whatsapp_opt_out_at)
+                        <input type="hidden" name="aceitar" value="1">
+                        <button type="submit" class="rounded-lg border border-line px-4 py-2 hover:border-accent">Voltar a receber avisos pelo WhatsApp</button>
+                    @else
+                        <input type="hidden" name="aceitar" value="0">
+                        <button type="submit" class="rounded-lg border border-line px-4 py-2 hover:border-accent">Não quero avisos pelo WhatsApp</button>
+                    @endif
+                </form>
+                <a href="{{ route('account.export') }}" class="rounded-lg border border-line px-4 py-2 hover:border-accent">Baixar meus dados</a>
+            </div>
+
+            <details class="mt-6 text-sm">
+                <summary class="cursor-pointer text-danger">Excluir minha conta</summary>
+                <form method="POST" action="{{ route('account.destroy') }}" class="mt-3 space-y-3">
+                    @csrf
+                    @method('DELETE')
+                    <p class="text-ink-muted">
+                        Seus dados pessoais com {{ $tenant->name }} serão removidos. Agendamentos e pagamentos já feitos ficam guardados
+                        sem seu nome e contato, pelo prazo que a lei exige. Créditos e pacotes não usados são perdidos.
+                    </p>
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" name="confirm" value="1" required class="mt-1">
+                        Entendo que não dá para desfazer.
+                    </label>
+                    @error('confirm')
+                        <p class="text-danger">{{ $message }}</p>
+                    @enderror
+                    <button type="submit" class="rounded-lg border border-danger px-4 py-2 font-semibold text-danger">Excluir minha conta</button>
+                </form>
+            </details>
+        </section>
     </main>
 @endsection

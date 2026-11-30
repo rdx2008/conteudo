@@ -159,6 +159,9 @@
                             @enderror
                         </div>
                     @endforeach
+                    @unless ($customer)
+                        <p class="text-xs text-ink-muted">Ao informar o WhatsApp, você aceita receber por ele os avisos dos seus horários e compras. Dá para recusar a qualquer momento em Minha conta.</p>
+                    @endunless
 
                     <div class="space-y-1">
                         <label for="notes" class="text-sm font-medium">Observações <span class="text-ink-muted">(opcional)</span></label>

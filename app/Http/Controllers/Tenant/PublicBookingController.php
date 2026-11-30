@@ -129,10 +129,7 @@ final class PublicBookingController extends Controller
             throw new SchedulingException('Para agendar vídeo chamada, entre na sua conta: ela usa os seus minutos.');
         }
 
-        $customer = $logged ?? Customer::query()->firstOrCreate(
-            ['email' => mb_strtolower(trim($data['email']))],
-            ['name' => $data['name'], 'phone' => $data['phone']],
-        );
+        $customer = $logged ?? Customer::fromPublicForm($data['email'], $data['name'], $data['phone'], 'agendamento');
 
         // Crédito só com login: quem usa o saldo precisa ser o dono dele.
         $useCredit = $logged !== null && $request->boolean('use_credit');

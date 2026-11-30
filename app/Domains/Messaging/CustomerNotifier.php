@@ -94,7 +94,7 @@ final class CustomerNotifier
             body: Templates::render(Templates::body($event), $vars),
             subjectLine: Templates::render(Templates::subject($event), $vars).' · '.$tenant->name,
             tenantId: $tenant->id,
-            phone: $customer->phone,
+            phone: $customer->whatsappPhone(),
             email: $customer->email,
             instance: $this->instances->sendingInstance($tenant),
             actionUrl: $link,
