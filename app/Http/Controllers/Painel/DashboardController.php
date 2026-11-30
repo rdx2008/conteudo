@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Domains\Dashboard\DashboardMetrics;
 use App\Enums\BookingStatus;
 use App\Enums\Module;
 use App\Enums\PaymentStatus;
@@ -20,7 +21,7 @@ use Inertia\Response;
  */
 final class DashboardController extends Controller
 {
-    public function __invoke(CurrentTenant $current): Response
+    public function __invoke(CurrentTenant $current, DashboardMetrics $metrics): Response
     {
         $tenant = $current->getOrFail();
         $tz = $tenant->timezone;
@@ -67,6 +68,7 @@ final class DashboardController extends Controller
                     ->whereBetween('starts_at', [$monthStart, $monthEnd])
                     ->count() : 0,
             ],
+            'metrics' => $hasAgenda ? $metrics->build($tenant) : null,
             'today' => $today->map(fn (Booking $b): array => BookingPresenter::summary($b, $tz))->all(),
             'upcoming' => $upcoming->map(fn (Booking $b): array => BookingPresenter::summary($b, $tz))->all(),
         ]);

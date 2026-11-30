@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -86,3 +86,87 @@ body {
 @utility card {
     @apply rounded-2xl border border-line bg-surface-raised p-5;
 }
+
+/*
+| Painel da profissional no visual do template Jobick: Poppins, fundo
+| cinza-claro, cartões brancos sem borda com sombra leve e uma cor de
+| destaque que a profissional escolhe (data-accent no <html>).
+| Tudo fica dentro de .painel para não mudar a área do cliente.
+*/
+.painel {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --mbp-surface: #f5f5f5;
+    --mbp-surface-raised: #ffffff;
+    --mbp-ink: #312a2a;
+    --mbp-ink-muted: #737b8b;
+    --mbp-line: #e6e6e6;
+    --mbp-accent: #f93a0b;
+    --mbp-accent-ink: #ffffff;
+    --mbp-success: #2bc155;
+    --mbp-danger: #f72b50;
+    --pn-shadow: 0 0.3125rem 1.25rem 0 rgba(82, 63, 105, 0.06);
+    font-family: var(--font-sans);
+}
+
+/* As cores do Tailwind apontam para --mbp-*; redeclaradas aqui para valerem
+   os valores do painel (variável que usa variável resolve onde é declarada). */
+.painel {
+    --color-surface: var(--mbp-surface);
+    --color-surface-raised: var(--mbp-surface-raised);
+    --color-ink: var(--mbp-ink);
+    --color-ink-muted: var(--mbp-ink-muted);
+    --color-line: var(--mbp-line);
+    --color-accent: var(--mbp-accent);
+    --color-accent-ink: var(--mbp-accent-ink);
+    --color-danger: var(--mbp-danger);
+    --color-success: var(--mbp-success);
+}
+
+.painel {
+    font-size: 0.875rem;
+}
+
+[data-theme='dark'] .painel {
+    --mbp-surface: #17171e;
+    --mbp-surface-raised: #212130;
+    --mbp-ink: #ffffff;
+    --mbp-ink-muted: #8b8fa0;
+    --mbp-line: #2e2e42;
+    --pn-shadow: none;
+}
+
+[data-accent='dourado'] .painel { --mbp-accent: #b8862f; }
+[data-accent='vinho'] .painel { --mbp-accent: #9b2c4a; }
+[data-accent='roxo'] .painel { --mbp-accent: #6610f2; }
+[data-accent='azul'] .painel { --mbp-accent: #4885ed; }
+[data-accent='verde'] .painel { --mbp-accent: #1ea97c; }
+[data-theme='dark'][data-accent='dourado'] .painel { --mbp-accent: #d4a85a; --mbp-accent-ink: #1a1214; }
+[data-theme='dark'][data-accent='vinho'] .painel { --mbp-accent: #d0607e; }
+
+.painel .card {
+    border: 0;
+    border-radius: 0.875rem;
+    box-shadow: var(--pn-shadow);
+    padding: 1.5rem;
+}
+
+.painel .card-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--mbp-ink);
+}
+
+.painel .input {
+    border-radius: 0.625rem;
+    background: var(--mbp-surface-raised);
+    padding: 0.6rem 0.9rem;
+}
+
+.painel .btn {
+    border-radius: 0.625rem;
+    padding: 0.6rem 1.15rem;
+}
+
+.painel .pn-scroll::-webkit-scrollbar { width: 6px; }
+.painel .pn-scroll::-webkit-scrollbar-thumb { background: var(--mbp-line); border-radius: 6px; }

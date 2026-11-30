@@ -14,6 +14,9 @@
                 t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
             }
             document.documentElement.dataset.theme = t;
+            var a = null;
+            try { a = localStorage.getItem('mbp_accent'); } catch (e) {}
+            if (a) { document.documentElement.dataset.accent = a; }
         })();
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])

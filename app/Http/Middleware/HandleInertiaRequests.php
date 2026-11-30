@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\BookingStatus;
 use App\Enums\Module;
+use App\Models\Booking;
 use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\Request;
@@ -47,6 +49,7 @@ class HandleInertiaRequests extends Middleware
                     'statusLabel' => $tenant->status->label(),
                     'allowsModules' => $tenant->status->allowsModules(),
                     'siteUrl' => $tenant->url('/'),
+                    'plan' => $tenant->plan?->name,
                 ];
             },
             // Menu do painel: todos os módulos, com o estado de cada um.
@@ -67,6 +70,21 @@ class HandleInertiaRequests extends Middleware
                     ],
                     Module::cases(),
                 );
+            },
+            // Sino do cabeçalho do painel: pedidos esperando resposta.
+            'painelAlerts' => function () use ($request): ?array {
+                $tenant = app(CurrentTenant::class)->get();
+
+                if ($tenant === null || ! $request->routeIs('painel', 'painel.*') || ! $tenant->hasModule(Module::Scheduling)) {
+                    return null;
+                }
+
+                return [
+                    'awaiting' => Booking::query()
+                        ->whereIn('status', [BookingStatus::Pending, BookingStatus::PendingPayment, BookingStatus::ReschedulingPending])
+                        ->where('ends_at', '>', now())
+                        ->count(),
+                ];
             },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
