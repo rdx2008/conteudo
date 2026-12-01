@@ -233,20 +233,22 @@ it('só publica com capa e cidade, e com moderação o anúncio espera a agênci
     $this->get(hostUrl('directory'))->assertOk()->assertDontSee('Ana Massagens');
 
     app(DirectoryListings::class)->approve($listing);
-    $this->get(hostUrl('directory'))->assertSee('Ana Massagens')->assertSee('Moema · São Paulo / SP');
+    $this->get(hostUrl('directory'))->assertSee('Ana Massagens')->assertSee('Moema, São Paulo');
 });
 
-it('filtra por cidade e tipo e pagina de 12 em 12', function () {
+it('filtra por cidade e tipo e pagina de 24 em 24', function () {
     publishedListing($this->tenant, ['Tântrica']);
     $bia = TenantFactory::provisioned(plan: $this->plan, slug: 'bia');
     $listing = publishedListing($bia, ['Nuru']);
     $listing->city()->associate(City::findOrCreateByName('Curitiba', 'PR'))->save();
 
     $this->get(hostUrl('directory', '?tipo=nuru'))->assertSee('Bia Massagens')->assertDontSee('Ana Massagens');
-    $this->get(hostUrl('directory', '?cidade=sao-paulo-sp'))->assertSee('Ana Massagens')->assertDontSee('Bia Massagens');
-    $this->get(hostUrl('directory', '?cidade=sao-paulo-sp&bairro=moema'))->assertSee('Ana Massagens');
+    // Endereço antigo (?cidade=) vira a página da cidade.
+    $this->get(hostUrl('directory', '?cidade=sao-paulo-sp&bairro=moema'))->assertRedirect(hostUrl('directory', 'sao-paulo-sp?bairro=moema'));
+    $this->get(hostUrl('directory', 'sao-paulo-sp'))->assertSee('Ana Massagens')->assertDontSee('Bia Massagens');
+    $this->get(hostUrl('directory', 'sao-paulo-sp?bairro=moema'))->assertSee('Ana Massagens');
 
-    expect(DirectoryListing::PER_PAGE)->toBe(12);
+    expect(DirectoryListing::PER_PAGE)->toBe(24);
 });
 
 it('conta a visita e o clique em Agendar, que leva ao site com UTM', function () {

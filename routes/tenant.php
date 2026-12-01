@@ -292,6 +292,9 @@ Route::prefix('painel')
             Route::post('/anuncio/capa', [PainelDirectoryController::class, 'cover'])->middleware('throttle:uploads')->name('directory.cover');
             Route::post('/anuncio/fotos', [PainelDirectoryController::class, 'addPhoto'])->middleware('throttle:uploads')->name('directory.photos.store');
             Route::delete('/anuncio/fotos/{index}', [PainelDirectoryController::class, 'removePhoto'])->whereNumber('index')->name('directory.photos.destroy');
+            Route::post('/anuncio/videos', [PainelDirectoryController::class, 'addVideo'])->middleware('throttle:uploads')->name('directory.videos.store');
+            Route::delete('/anuncio/videos/{index}', [PainelDirectoryController::class, 'removeVideo'])->whereNumber('index')->name('directory.videos.destroy');
+            Route::post('/anuncio/disponivel', [PainelDirectoryController::class, 'available'])->name('directory.available');
             Route::post('/anuncio/publicar', [PainelDirectoryController::class, 'publish'])->name('directory.publish');
             Route::post('/anuncio/despublicar', [PainelDirectoryController::class, 'unpublish'])->name('directory.unpublish');
         });

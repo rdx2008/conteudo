@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Domains\Directory\DirectoryListings;
 use App\Domains\Monetization\CustomerAuth;
 use App\Domains\Payments\Checkout;
 use App\Domains\Scheduling\Availability;
@@ -169,6 +170,7 @@ final class PublicBookingController extends Controller
             'preview' => $booking->status->occupiesSlot() ? $this->bookings->cancellationPreview($booking, byCustomer: true) : null,
             'settings' => SchedulingSettings::for($this->current->getOrFail()),
             'canPay' => $this->checkout->canPayBooking($booking),
+            'reviewUrl' => app(DirectoryListings::class)->reviewUrl($booking),
         ]);
     }
 

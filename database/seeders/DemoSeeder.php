@@ -2,17 +2,22 @@
 
 namespace Database\Seeders;
 
+use App\Domains\Directory\DirectoryListings;
+use App\Domains\Directory\DirectoryReviews;
 use App\Domains\Platform\Actions\CreateTenant;
 use App\Domains\Scheduling\Availability;
 use App\Domains\Scheduling\BookingService;
 use App\Domains\Scheduling\Wallet;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Enums\ListingStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\TenantStatus;
 use App\Enums\WalletEntryType;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\DirectoryReview;
+use App\Models\MassageType;
 use App\Models\Plan;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -44,6 +49,73 @@ class DemoSeeder extends Seeder
             ['Shiatsu', 16000, 60],
             ['Modeladora', 20000, 60],
         ]);
+
+        // Só o plano Completo tem o diretório.
+        $this->demoListing('ana');
+    }
+
+    /**
+     * Anúncio publicado no diretório, com valores, características,
+     * verificação e avaliações aprovadas de atendimentos concluídos.
+     * Idempotente: não mexe num anúncio que já tenha cidade.
+     */
+    private function demoListing(string $slug): void
+    {
+        $tenant = Tenant::query()->where('slug', $slug)->first();
+
+        if ($tenant === null) {
+            return;
+        }
+
+        app(CurrentTenant::class)->run($tenant, function (Tenant $tenant): void {
+            $listings = app(DirectoryListings::class);
+            $listing = $listings->forTenant($tenant);
+
+            if ($listing->city_id !== null) {
+                return;
+            }
+
+            $listings->save($listing, [
+                'title' => $tenant->name,
+                'tagline' => 'Massagem relaxante e terapêutica em ambiente climatizado, com hora marcada.',
+                'description' => "Atendo com calma e pontualidade, em espaço próprio no Centro, com estacionamento ao lado.\n\nTrabalho com óleos neutros e música ambiente. Me conte no agendamento se tem alguma região de dor ou preferência de pressão.",
+                'city' => 'Sorocaba',
+                'state' => 'SP',
+                'neighborhood' => 'Centro',
+                'types' => array_values(array_map(fn ($id): int => (int) $id, MassageType::query()->orderBy('sort_order')->limit(3)->pluck('id')->all())),
+                'prices' => [],
+                'specs' => [
+                    ['label' => 'Formação', 'value' => 'Massoterapia (técnico)'],
+                    ['label' => 'Experiência', 'value' => '8 anos'],
+                    ['label' => 'Idiomas', 'value' => 'Português e espanhol'],
+                    ['label' => 'Ambiente', 'value' => 'Climatizado'],
+                    ['label' => 'Estacionamento', 'value' => 'Conveniado'],
+                    ['label' => 'Atendimento', 'value' => 'Só com hora marcada'],
+                ],
+                'service_locations' => ['espaco', 'hotel', 'empresa'],
+                'payment_methods' => ['pix', 'cartao', 'dinheiro'],
+            ]);
+
+            $listing->forceFill([
+                'status' => ListingStatus::Published,
+                'published_at' => now(),
+                'verified_at' => now(),
+            ])->save();
+
+            $reviews = app(DirectoryReviews::class);
+            $comments = [
+                [5, 'Pontual e muito atenciosa. Saí outra pessoa.'],
+                [5, 'Ambiente limpo e tranquilo. Já marquei a próxima.'],
+                [4, 'Ótima massagem, só achei a vaga de estacionamento difícil.'],
+            ];
+
+            $completed = Booking::query()->where('status', BookingStatus::Completed)->where('starts_at', '>', now()->subDays(DirectoryReview::WINDOW_DAYS - 1))->latest('starts_at')->get()->unique('customer_id')->take(count($comments))->values();
+
+            foreach ($completed as $i => $booking) {
+                $review = $reviews->submit($listing, $booking, $comments[$i][0], $comments[$i][1]);
+                $reviews->approve($review);
+            }
+        });
     }
 
     /**

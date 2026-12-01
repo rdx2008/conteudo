@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\Directory\DirectoryListings;
 use App\Support\Tenancy\BelongsToTenant;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,6 +40,15 @@ class Service extends Model
         'video_duration',
         'is_active',
     ];
+
+    protected static function booted(): void
+    {
+        // O "a partir de" do diretório usa os serviços quando o anúncio não
+        // tem tabela própria de valores.
+        $refresh = fn (Service $service) => app(DirectoryListings::class)->refreshPrice($service->tenant_id);
+        static::saved($refresh);
+        static::deleted($refresh);
+    }
 
     protected function casts(): array
     {

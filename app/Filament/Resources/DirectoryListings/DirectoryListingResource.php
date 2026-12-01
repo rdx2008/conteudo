@@ -66,6 +66,7 @@ class DirectoryListingResource extends Resource
                 TextColumn::make('title')->label('Título')->searchable()->description(fn (DirectoryListing $r): string => $r->tenant->name),
                 TextColumn::make('location')->label('Local')->state(fn (DirectoryListing $r): string => $r->location()),
                 TextColumn::make('status')->label('Situação')->badge(),
+                IconColumn::make('verified_at')->label('Verificada')->boolean()->state(fn (DirectoryListing $r): bool => $r->isVerified()),
                 IconColumn::make('auto_hidden')->label('Oculto (suspensão)')->boolean(),
                 TextColumn::make('views')->label('Visitas')->numeric()->sortable(),
                 TextColumn::make('booking_clicks')->label('Agendar')->numeric()->sortable(),
@@ -88,6 +89,16 @@ class DirectoryListingResource extends Resource
                     ->visible(fn (DirectoryListing $r): bool => in_array($r->status, [ListingStatus::Pending, ListingStatus::Published], true))
                     ->schema([Textarea::make('reason')->label('Motivo (a profissional vê)')->required()->maxLength(255)])
                     ->action(fn (DirectoryListing $r, array $data) => app(DirectoryListings::class)->reject($r, (string) $data['reason'])),
+                // Selo "verificada": a agência confere documento e fotos fora do sistema.
+                Action::make('verify')
+                    ->label(fn (DirectoryListing $r): string => $r->isVerified() ? 'Tirar selo' : 'Verificar')
+                    ->icon(Heroicon::OutlinedCheckBadge)
+                    ->color(fn (DirectoryListing $r): string => $r->isVerified() ? 'gray' : 'info')
+                    ->requiresConfirmation()
+                    ->modalDescription(fn (DirectoryListing $r): string => $r->isVerified()
+                        ? 'O selo de verificada sai do anúncio.'
+                        : 'Confirme que a identidade e as fotos foram conferidas. O anúncio ganha o selo de verificada.')
+                    ->action(fn (DirectoryListing $r) => app(DirectoryListings::class)->setVerified($r, ! $r->isVerified())),
                 Action::make('open')
                     ->label('Ver')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)

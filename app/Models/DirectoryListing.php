@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -34,6 +35,18 @@ use Illuminate\Support\Facades\Storage;
  * @property int $views
  * @property int $booking_clicks
  * @property Carbon|null $published_at
+ * @property string|null $tagline
+ * @property list<array{label: string, cents: int}>|null $prices
+ * @property int|null $price_from_cents
+ * @property list<array{label: string, value: string}>|null $specs
+ * @property list<string>|null $service_locations
+ * @property list<string>|null $payment_methods
+ * @property list<string>|null $videos
+ * @property Carbon|null $verified_at
+ * @property Carbon|null $available_until
+ * @property string $rating_avg
+ * @property int $rating_count
+ * @property int $whatsapp_clicks
  * @property-read City|null $city
  * @property-read Neighborhood|null $neighborhood
  * @property-read Tenant $tenant
@@ -42,13 +55,44 @@ class DirectoryListing extends Model
 {
     use BelongsToTenant;
 
-    public const MAX_PHOTOS = 6;
+    public const MAX_PHOTOS = 12;
 
-    public const PER_PAGE = 12;
+    public const PER_PAGE = 24;
+
+    public const MAX_VIDEOS = 2;
+
+    public const MAX_PRICES = 6;
+
+    public const MAX_SPECS = 9;
+
+    /** Onde atende (filtro e perfil). */
+    public const LOCATIONS = [
+        'espaco' => 'Espaço próprio',
+        'hotel' => 'Hotel',
+        'domicilio' => 'Domicílio',
+        'empresa' => 'Empresas e eventos',
+    ];
+
+    public const PAYMENTS = [
+        'pix' => 'Pix',
+        'dinheiro' => 'Dinheiro',
+        'cartao' => 'Cartão',
+    ];
+
+    /** Faixas do filtro de valor, em centavos: [mínimo, máximo]. */
+    public const PRICE_RANGES = [
+        'ate-150' => ['Até R$ 150', 0, 15000],
+        '150-250' => ['R$ 150 a R$ 250', 15001, 25000],
+        'acima-250' => ['Acima de R$ 250', 25001, null],
+    ];
+
+    /** "Disponível agora" vale por estas horas, ou até ela encerrar. */
+    public const AVAILABLE_HOURS = 4;
 
     protected $fillable = [
         'title', 'slug', 'city_id', 'neighborhood_id', 'description', 'cover_path', 'photos',
         'status', 'auto_hidden', 'rejection_reason', 'published_at',
+        'tagline', 'prices', 'price_from_cents', 'specs', 'service_locations', 'payment_methods', 'videos',
     ];
 
     /** @var array<string, mixed> */
@@ -57,6 +101,9 @@ class DirectoryListing extends Model
         'auto_hidden' => false,
         'views' => 0,
         'booking_clicks' => 0,
+        'whatsapp_clicks' => 0,
+        'rating_avg' => 0,
+        'rating_count' => 0,
     ];
 
     protected function casts(): array
@@ -68,6 +115,16 @@ class DirectoryListing extends Model
             'views' => 'integer',
             'booking_clicks' => 'integer',
             'published_at' => 'datetime',
+            'prices' => 'array',
+            'price_from_cents' => 'integer',
+            'specs' => 'array',
+            'service_locations' => 'array',
+            'payment_methods' => 'array',
+            'videos' => 'array',
+            'verified_at' => 'datetime',
+            'available_until' => 'datetime',
+            'rating_count' => 'integer',
+            'whatsapp_clicks' => 'integer',
         ];
     }
 
@@ -112,6 +169,48 @@ class DirectoryListing extends Model
     public function photoUrls(): array
     {
         return array_map(fn (string $path): string => Storage::disk('public')->url($path), $this->photos ?? []);
+    }
+
+    /** @return HasMany<DirectoryReview, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(DirectoryReview::class)->withoutGlobalScope(TenantScope::class);
+    }
+
+    /** @return list<string> */
+    public function videoUrls(): array
+    {
+        return array_map(fn (string $path): string => Storage::disk('public')->url($path), $this->videos ?? []);
+    }
+
+    /**
+     * Capa e galeria juntas, na ordem do mosaico do perfil.
+     *
+     * @return list<string>
+     */
+    public function allPhotoUrls(): array
+    {
+        return array_values(array_filter([$this->coverUrl(), ...$this->photoUrls()]));
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->verified_at !== null;
+    }
+
+    public function isAvailableNow(): bool
+    {
+        return $this->available_until !== null && $this->available_until->isFuture();
+    }
+
+    public function rating(): float
+    {
+        return round((float) $this->rating_avg, 1);
+    }
+
+    public static function money(int $cents): string
+    {
+        return 'R$ '.number_format($cents / 100, $cents % 100 === 0 ? 0 : 2, ',', '.');
     }
 
     public function location(): string
