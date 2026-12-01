@@ -17,15 +17,21 @@ use Illuminate\Support\Carbon;
  * @property int $used_count
  * @property Carbon|null $valid_until
  * @property bool $is_active
+ * @property string|null $restricted_email cupom de transição: só este e-mail usa
+ * @property string|null $note
  */
 class Coupon extends Model
 {
-    protected $fillable = ['code', 'type', 'value', 'max_uses', 'used_count', 'valid_until', 'is_active'];
+    protected $fillable = ['code', 'type', 'value', 'max_uses', 'used_count', 'valid_until', 'is_active', 'restricted_email', 'note'];
 
     protected static function booted(): void
     {
         static::saving(function (Coupon $coupon): void {
             $coupon->code = mb_strtoupper(trim($coupon->code));
+
+            if ($coupon->restricted_email !== null) {
+                $coupon->restricted_email = mb_strtolower(trim($coupon->restricted_email)) ?: null;
+            }
         });
     }
 

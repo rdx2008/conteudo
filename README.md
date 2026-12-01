@@ -6,7 +6,7 @@ Substitui os plugins WordPress `massage-booking-pro` e `mbp-platform`.
 
 - Escopo completo: [ESCOPO-PLATAFORMA-LARAVEL.md](ESCOPO-PLATAFORMA-LARAVEL.md)
 - Deploy: [docs/DEPLOY-COOLIFY.md](docs/DEPLOY-COOLIFY.md)
-- Status: **Fase 8 (relatórios, LGPD e auditoria)** concluída. Painel da profissional no layout Jobick. Próxima: Fase 9 (lançamento).
+- Status: **Fase 9 (lançamento)** concluída no código: cupom de transição, 2FA do admin, cabeçalhos de segurança, monitor `/ops/saude`, backup com verificação, teste de carga (k6) e `platform:launch-check`. Falta executar o checklist em produção (docs/DEPLOY-COOLIFY.md, seção 6.6).
 
 ## Stack
 

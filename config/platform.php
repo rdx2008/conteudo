@@ -50,6 +50,30 @@ return [
     // Diretório: anúncio novo passa pela agência antes de aparecer.
     'directory_moderation' => (bool) env('DIRECTORY_MODERATION', true),
 
+    // 2FA do painel da agência. Desligar só em testes automatizados.
+    'admin_mfa_required' => (bool) env('ADMIN_MFA_REQUIRED', true),
+
+    // Monitoramento (escopo, seção 16): /ops/saude no host da plataforma,
+    // protegido por token. Vazio: a rota responde 404.
+    'ops' => [
+        'health_token' => env('OPS_HEALTH_TOKEN'),
+        'scheduler_max_lag_minutes' => (int) env('OPS_SCHEDULER_MAX_LAG', 5),
+        'queue_max' => (int) env('OPS_QUEUE_MAX', 200),
+        'queues' => ['default', 'messages'],
+    ],
+
+    // Backup do banco (escopo, seção 16): dump diário fora da VPS.
+    'backup' => [
+        'enabled' => (bool) env('BACKUP_ENABLED', false),
+        // Conexão do banco a copiar. Vazio: a conexão padrão.
+        'connection' => env('BACKUP_DB_CONNECTION'),
+        'disk' => env('BACKUP_DISK', 's3'),
+        'path' => env('BACKUP_PATH', 'backups/db'),
+        'retention_days' => (int) env('BACKUP_RETENTION_DAYS', 30),
+        // Banco descartável para o teste de restauração (backup:verify --restore).
+        'verify_database' => env('BACKUP_VERIFY_DATABASE'),
+    ],
+
     'default_timezone' => env('TENANT_DEFAULT_TIMEZONE', 'America/Sao_Paulo'),
 
     // Usado só pelo PlatformSeeder para criar o primeiro super admin.

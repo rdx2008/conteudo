@@ -18,6 +18,8 @@ FROM serversideup/php:8.4-fpm-nginx-alpine AS app
 
 USER root
 RUN install-php-extensions intl pcntl bcmath gd exif redis pdo_pgsql
+# pg_dump/pg_restore/psql para o backup (backup:database, backup:verify).
+RUN apk add --no-cache postgresql16-client
 
 COPY --chmod=755 docker/entrypoint.d/ /etc/entrypoint.d/
 

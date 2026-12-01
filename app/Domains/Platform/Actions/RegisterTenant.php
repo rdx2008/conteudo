@@ -41,7 +41,7 @@ final class RegisterTenant
         $today = CarbonImmutable::today((string) config('platform.default_timezone'));
 
         return DB::transaction(function () use ($data, $plan, $today): array {
-            $coupon = $this->reserveCoupon($data['coupon'] ?? null, $today);
+            $coupon = $this->reserveCoupon($data['coupon'] ?? null, $today, $data['email']);
 
             $owner = User::query()->create([
                 'name' => $data['owner_name'],
@@ -93,7 +93,7 @@ final class RegisterTenant
      * Valida o cupom e reserva um uso com UPDATE condicional: dois
      * cadastros simultâneos não passam do limite.
      */
-    private function reserveCoupon(?string $code, CarbonImmutable $today): ?Coupon
+    private function reserveCoupon(?string $code, CarbonImmutable $today, string $email): ?Coupon
     {
         $code = $code !== null ? mb_strtoupper(trim($code)) : '';
 
@@ -101,7 +101,7 @@ final class RegisterTenant
             return null;
         }
 
-        $coupon = self::findUsable($code, $today);
+        $coupon = self::findUsable($code, $today, $email);
 
         $reserved = Coupon::query()
             ->whereKey($coupon->id)
@@ -115,8 +115,11 @@ final class RegisterTenant
         return $coupon;
     }
 
-    /** Cupom válido hoje, ou erro de validação com o motivo. */
-    public static function findUsable(string $code, CarbonImmutable $today): Coupon
+    /**
+     * Cupom válido hoje, ou erro de validação com o motivo. Sem e-mail
+     * (prévia na tela de cadastro), a restrição por e-mail não é conferida.
+     */
+    public static function findUsable(string $code, CarbonImmutable $today, ?string $email = null): Coupon
     {
         $coupon = Coupon::query()->where('code', mb_strtoupper(trim($code)))->first();
 
@@ -126,6 +129,10 @@ final class RegisterTenant
 
         if ($coupon->valid_until !== null && $coupon->valid_until->lt($today)) {
             throw ValidationException::withMessages(['coupon' => 'Este cupom expirou.']);
+        }
+
+        if ($email !== null && $coupon->restricted_email !== null && $coupon->restricted_email !== mb_strtolower(trim($email))) {
+            throw ValidationException::withMessages(['coupon' => 'Este cupom é exclusivo de outro cadastro. Use o e-mail para o qual ele foi enviado.']);
         }
 
         if ($coupon->max_uses !== null && $coupon->used_count >= $coupon->max_uses) {

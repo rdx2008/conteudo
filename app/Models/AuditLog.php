@@ -66,6 +66,7 @@ class AuditLog extends Model
             'listing.approved' => 'Anúncio aprovado',
             'listing.rejected' => 'Anúncio recusado',
             'domain.status' => 'Status do domínio',
+            'coupon.transition' => 'Cupom de transição gerado',
             default => $this->action,
         };
     }

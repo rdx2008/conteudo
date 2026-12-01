@@ -62,3 +62,29 @@ Schedule::command('privacy:retention')
     ->timezone('America/Sao_Paulo')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Monitoramento (Fase 9): sinal de vida conferido por /ops/saude.
+Schedule::command('ops:heartbeat')->everyMinute();
+
+// Backup do banco fora da VPS (escopo, seção 16) e conferência diária
+// de que o último dump é legível. Restauração completa: semanal.
+Schedule::command('backup:database')
+    ->dailyAt('02:30')
+    ->timezone('America/Sao_Paulo')
+    ->when(fn (): bool => (bool) config('platform.backup.enabled'))
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('backup:verify')
+    ->dailyAt('06:30')
+    ->timezone('America/Sao_Paulo')
+    ->when(fn (): bool => (bool) config('platform.backup.enabled'))
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('backup:verify --restore')
+    ->weeklyOn(0, '07:00')
+    ->timezone('America/Sao_Paulo')
+    ->when(fn (): bool => (bool) config('platform.backup.enabled') && filled(config('platform.backup.verify_database')))
+    ->withoutOverlapping()
+    ->onOneServer();

@@ -99,7 +99,15 @@ Duas opções:
 
 ## 6. Backup
 
-Em **postgres > Backups**, agende backup diário com destino S3 e retenção de 30 dias. O legado não tinha rotina de backup.
+Há duas camadas, e as duas ficam fora da VPS:
+
+1. **Backup do Coolify.** Em **postgres > Backups**, agende backup diário com destino S3 e retenção de 30 dias.
+2. **Backup da aplicação (Fase 9).** Ligue `BACKUP_ENABLED=true`, com `BACKUP_DISK=s3` (o mesmo bucket das variáveis `AWS_*`, ou outro disco). O scheduler faz o seguinte:
+   - Às 02:30, roda `backup:database`, que faz o `pg_dump` em formato custom, envia para `backups/db/` e apaga os dumps com mais de `BACKUP_RETENTION_DAYS` dias.
+   - Às 06:30, roda `backup:verify`, que baixa o último dump e confere com `pg_restore --list` se ele é legível e traz as tabelas principais.
+   - Aos domingos, se `BACKUP_VERIFY_DATABASE` estiver preenchida, roda `backup:verify --restore`. Esse comando restaura o dump num banco descartável e conta as profissionais. Antes, crie esse banco vazio no mesmo Postgres: `createdb mbp_restore_test`. Nunca use o nome do banco de produção.
+
+Ligue o **versionamento** no bucket. Guarde a `APP_KEY` num cofre de senhas fora do servidor, porque sem ela as chaves Asaas e WhatsApp das profissionais ficam ilegíveis mesmo com o backup em mãos.
 
 ## 6.1 Mensalidade das profissionais (conta Asaas da agência)
 
@@ -190,6 +198,54 @@ sudo chgrp 33 /data/coolify/proxy/dynamic && sudo chmod g+w /data/coolify/proxy/
 Se o seu Coolify usar outro caminho para a configuração dinâmica (*Servers › Proxy › Dynamic Configurations* mostra a pasta), troque o caminho no compose.
 
 **Rotina diária** às 04:30 (`domains:daily`): tenta verificar quem ainda aguarda DNS, consulta o vencimento pelo RDAP (Registro.br para `.br`) dos domínios com mais de 11 meses e regrava o arquivo do Traefik. Em Admin › Domínios a agência vê pedidos de registro, vencimentos com cor por proximidade e pode mudar a situação manualmente. O registro no Registro.br continua manual.
+
+## 6.6 Lançamento (Fase 9)
+
+**Variáveis novas:**
+
+| Variável | Valor |
+|---|---|
+| `SESSION_SECURE_COOKIE` | `true` |
+| `ADMIN_MFA_REQUIRED` | `true` |
+| `OPS_HEALTH_TOKEN` | Marcar como *Secret*. Gerar com `openssl rand -hex 32`. |
+| `BACKUP_ENABLED`, `BACKUP_DISK`, `BACKUP_PATH`, `BACKUP_RETENTION_DAYS`, `BACKUP_VERIFY_DATABASE` | Ver a seção 6. |
+
+O redeploy instala o `postgresql16-client` na imagem, que traz o `pg_dump`.
+
+**2FA do admin.** No primeiro login depois do deploy, o painel da agência pede para configurar um app autenticador (Google Authenticator, 1Password, Authy). Faça isso e guarde os códigos de recuperação. Depois apague `SEED_ADMIN_PASSWORD` do Coolify.
+
+**Monitoramento.** No Uptime Kuma, ou em outro monitor HTTP, crie um monitor `GET https://PLATFORM_DOMAIN/ops/saude` com o cabeçalho `Authorization: Bearer <OPS_HEALTH_TOKEN>`.
+- Ele responde 503 quando o banco ou o Redis caem, quando o scheduler para de dar sinal por mais de `OPS_SCHEDULER_MAX_LAG` minutos, quando as filas `default` ou `messages` passam de `OPS_QUEUE_MAX` jobs, ou quando o backup tem mais de 30 horas.
+- Sem o token, a rota responde 404.
+
+**Cupom de transição.** Em *Admin › Cupons › Cupom de transição*, informe o e-mail da profissional que já era cliente no WordPress e escolha dias grátis ou desconto na 1ª mensalidade.
+- O código (`TRANSICAO-XXXXXX`) é de uso único e só vale para aquele e-mail.
+- A geração fica registrada na auditoria.
+
+**Dados de demonstração.** Em staging (`APP_ENV` diferente de `production`), rode `php artisan db:seed`. Ele cria as profissionais `ana` e `bia` com serviços, agenda e 60 dias de histórico. Em produção o seeder de demonstração não roda.
+
+**Teste de carga.** O script [`docs/carga/k6-lancamento.js`](carga/k6-lancamento.js) só faz leituras públicas. Ele sobe até 50 visitantes simultâneos por 8 minutos e falha se mais de 1% das requisições der erro ou se o p95 passar de 800 ms.
+- Rode de uma máquina fora da VPS, contra o staging ou uma profissional de teste em produção.
+- Acompanhe CPU e memória da VPS durante o teste, porque ela também roda Jitsi e Evolution.
+
+```bash
+k6 run -e PLATAFORMA=https://plataforma.com.br -e SITE=https://demo.plataforma.com.br -e SERVICO=1 docs/carga/k6-lancamento.js
+```
+
+**Checklist final.** No terminal do serviço `app`, rode:
+
+```bash
+php artisan backup:database && php artisan backup:verify --restore
+php artisan platform:launch-check
+```
+
+O `launch-check` confere:
+- ambiente, debug, HTTPS, cookie seguro e Redis;
+- e-mail, segredos, e o 2FA ligado e configurado;
+- se a senha do seed foi removida e se não há contas de demonstração;
+- o token do monitor, o backup feito e verificado, e a saúde geral.
+
+Só abra o cadastro para a primeira profissional real quando ele terminar com "Tudo pronto para o lançamento".
 
 ## 7. Problemas comuns
 

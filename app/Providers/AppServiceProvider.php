@@ -7,6 +7,7 @@ use App\Domains\Monetization\CustomerAuth;
 use App\Domains\Video\Jitsi;
 use App\Jobs\SendWhatsAppMessage;
 use App\Models\Booking;
+use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\DirectoryListing;
 use App\Models\Order;
@@ -106,6 +107,7 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'directory_listing' => DirectoryListing::class,
             'tenant_domain' => TenantDomain::class,
+            'coupon' => Coupon::class,
         ]);
 
         // Datas como "qua, 02/12" no painel e nos sites.

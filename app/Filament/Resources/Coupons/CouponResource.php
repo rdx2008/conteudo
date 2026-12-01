@@ -91,6 +91,16 @@ class CouponResource extends Resource
                     Toggle::make('is_active')
                         ->label('Ativo')
                         ->default(true),
+
+                    TextInput::make('restricted_email')
+                        ->label('Só para o e-mail')
+                        ->helperText('Cupom de transição: só este e-mail consegue usar. Em branco: qualquer cadastro.')
+                        ->email()
+                        ->maxLength(255),
+
+                    TextInput::make('note')
+                        ->label('Observação')
+                        ->maxLength(250),
                 ]),
         ]);
     }
@@ -107,6 +117,7 @@ class CouponResource extends Resource
                 TextColumn::make('used_count')
                     ->label('Usos')
                     ->formatStateUsing(fn (Coupon $record): string => $record->used_count.($record->max_uses !== null ? ' / '.$record->max_uses : '')),
+                TextColumn::make('restricted_email')->label('Exclusivo de')->placeholder('Qualquer cadastro')->toggleable(),
                 TextColumn::make('valid_until')->label('Válido até')->date('d/m/Y')->placeholder('Sem prazo'),
                 IconColumn::make('is_active')->label('Ativo')->boolean(),
             ])

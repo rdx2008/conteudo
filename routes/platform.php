@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Platform\HealthController;
 use App\Http\Controllers\Platform\HomeController;
 use App\Http\Controllers\Platform\InvoicePaymentController;
 use App\Http\Controllers\Platform\SignupController;
@@ -35,3 +36,8 @@ Route::post('/webhooks/asaas/tenant/{tenant}', AsaasTenantWebhookController::cla
     ->whereNumber('tenant')
     ->middleware('throttle:webhooks')
     ->name('webhooks.asaas.tenant');
+
+// Monitor externo (Fase 9): exige OPS_HEALTH_TOKEN no Authorization.
+Route::get('/ops/saude', HealthController::class)
+    ->middleware('throttle:webhooks')
+    ->name('ops.health');

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -30,11 +31,17 @@ class AdminPanelProvider extends PanelProvider
             ->domain(config('platform.hosts.admin'))
             ->path('')
             ->login()
+            // 2FA obrigatório para o super admin (escopo, seção 12): no
+            // primeiro login ele configura o app autenticador.
+            ->multiFactorAuthentication(
+                [AppAuthentication::make()->recoverable()->brandName('MBP Agência')],
+                isRequired: fn (): bool => (bool) config('platform.admin_mfa_required'),
+            )
             ->brandName('MBP · Agência')
             ->colors([
                 'primary' => Color::Amber,
             ])
-            ->navigationGroups(['Profissionais', 'Catálogo', 'Comunicação'])
+            ->navigationGroups(['Profissionais', 'Catálogo', 'Comunicação', 'Plataforma'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
