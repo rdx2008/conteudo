@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Domains\Messaging\Evolution\EvolutionClient;
 use App\Domains\Monetization\CustomerAuth;
+use App\Domains\Platform\AddOns;
 use App\Domains\Video\Jitsi;
 use App\Jobs\SendWhatsAppMessage;
 use App\Models\Booking;
+use App\Models\Campaign;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\DirectoryListing;
@@ -19,6 +21,7 @@ use App\Models\User;
 use App\Models\VaultItem;
 use App\Models\VideoPack;
 use App\Models\VipPlan;
+use App\Models\WaitlistEntry;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -37,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         // scoped: descartado ao fim de cada request e entre jobs da fila.
         $this->app->scoped(CurrentTenant::class);
         $this->app->scoped(CustomerAuth::class);
+        $this->app->scoped(AddOns::class);
 
         $this->app->singleton(EvolutionClient::class, fn (): EvolutionClient => EvolutionClient::fromConfig());
         $this->app->singleton(Jitsi::class, fn (): Jitsi => Jitsi::fromConfig());
@@ -108,6 +112,8 @@ class AppServiceProvider extends ServiceProvider
             'directory_listing' => DirectoryListing::class,
             'tenant_domain' => TenantDomain::class,
             'coupon' => Coupon::class,
+            'campaign' => Campaign::class,
+            'waitlist_entry' => WaitlistEntry::class,
         ]);
 
         // Datas como "qua, 02/12" no painel e nos sites.

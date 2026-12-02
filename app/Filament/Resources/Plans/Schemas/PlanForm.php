@@ -41,6 +41,17 @@ class PlanForm
                             ->formatStateUsing(fn ($state): string => number_format(((int) $state) / 100, 2, '.', ''))
                             ->dehydrateStateUsing(fn ($state): int => (int) round(((float) $state) * 100)),
 
+                        // null: não oferecido · 0: incluso · valor: cobrado por mês junto com a mensalidade.
+                        TextInput::make('custom_domain_cents')
+                            ->label('Domínio próprio (por mês)')
+                            ->prefix('R$')
+                            ->numeric()
+                            ->minValue(0)
+                            ->step(0.01)
+                            ->helperText('Em branco: não oferecido neste plano. 0: incluso. Valor: cobrado por mês, somado à mensalidade.')
+                            ->formatStateUsing(fn ($state): ?string => $state === null || $state === '' ? null : number_format(((int) $state) / 100, 2, '.', ''))
+                            ->dehydrateStateUsing(fn ($state): ?int => $state === null || $state === '' ? null : (int) round(((float) $state) * 100)),
+
                         Textarea::make('description')
                             ->label('Descrição')
                             ->rows(2)

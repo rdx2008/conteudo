@@ -19,6 +19,8 @@ class PlanFactory extends Factory
             'name' => 'Plano '.fake()->unique()->word(),
             'description' => fake()->sentence(),
             'monthly_price_cents' => fake()->numberBetween(4900, 19900),
+            // Nos testes o domínio próprio vem incluso; os testes do add-on mudam isto.
+            'custom_domain_cents' => 0,
             'default_billing_day' => 5,
             'module_list' => [Module::Scheduling->value, Module::Bio->value],
             'sort_order' => 0,

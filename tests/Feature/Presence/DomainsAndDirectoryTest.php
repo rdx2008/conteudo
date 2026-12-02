@@ -92,6 +92,9 @@ it('recusa domínio inválido, da plataforma ou já cadastrado', function () {
 });
 
 it('registra o pedido de registro pela agência', function () {
+    // O RDAP diz que o domínio está livre.
+    Http::fake(['rdap.registro.br/*' => Http::response([], 404)]);
+
     $this->actingAs($this->tenant->owner)
         ->post(tenantUrl($this->tenant, 'painel/dominio'), ['host' => 'ananova.com.br', 'register' => true]);
 

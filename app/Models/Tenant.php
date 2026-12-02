@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\Platform\AddOns;
 use App\Enums\DomainType;
 use App\Enums\Module;
 use App\Enums\TenantRole;
@@ -210,6 +211,12 @@ class Tenant extends Model
     public function url(string $path = '/'): string
     {
         $domain = $this->primaryDomain()->first();
+
+        // Domínio próprio sem add-on em vigor: links saem no endereço da plataforma.
+        if ($domain !== null && $domain->type === DomainType::Custom && ! app(AddOns::class)->domainAllowed($this)) {
+            $domain = null;
+        }
+
         $host = $domain !== null ? $domain->host : $this->slug.'.'.config('platform.domain');
 
         $scheme = app()->isProduction() ? 'https' : request()->getScheme();

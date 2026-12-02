@@ -22,6 +22,7 @@ class PlatformSeeder extends Seeder
         Plan::query()->updateOrCreate(['name' => 'Essencial'], [
             'description' => 'Agenda, clientes, serviços e link na bio.',
             'monthly_price_cents' => 4990,
+            'custom_domain_cents' => 1990,
             'default_billing_day' => 5,
             'module_list' => [Module::Scheduling->value, Module::Bio->value],
             'sort_order' => 1,
@@ -31,6 +32,7 @@ class PlatformSeeder extends Seeder
         Plan::query()->updateOrCreate(['name' => 'Profissional'], [
             'description' => 'Tudo do Essencial mais pacotes de crédito e planos VIP.',
             'monthly_price_cents' => 9990,
+            'custom_domain_cents' => 1990,
             'default_billing_day' => 5,
             'module_list' => [Module::Scheduling->value, Module::Bio->value, Module::Packages->value, Module::Vip->value],
             'sort_order' => 2,
@@ -40,6 +42,7 @@ class PlatformSeeder extends Seeder
         Plan::query()->updateOrCreate(['name' => 'Completo'], [
             'description' => 'Todos os módulos da plataforma.',
             'monthly_price_cents' => 19990,
+            'custom_domain_cents' => 0,
             'default_billing_day' => 5,
             'module_list' => array_map(fn (Module $m): string => $m->value, Module::cases()),
             'sort_order' => 3,

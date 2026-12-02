@@ -17,6 +17,7 @@ const props = defineProps({
     metrics: { type: Object, default: null },
     today: { type: Array, required: true },
     upcoming: { type: Array, required: true },
+    onboarding: { type: Object, required: true },
 });
 
 const page = usePage();
@@ -89,6 +90,29 @@ const presence = computed(() => props.metrics?.presence);
     <Head title="Visão geral" />
 
     <PainelLayout title="Visão geral">
+        <!-- ── Primeiros passos: some quando o perfil está completo ── -->
+        <section v-if="onboarding.next.length" class="card mb-6" aria-labelledby="passos">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 id="passos" class="text-sm font-semibold uppercase tracking-widest text-accent">Primeiros passos</h2>
+                    <p class="mt-1 text-sm text-ink-muted">{{ onboarding.done }} de {{ onboarding.total }} concluídos. Perfil completo recebe mais agendamentos e contatos.</p>
+                </div>
+                <div class="flex items-center gap-3" role="img" :aria-label="`Perfil ${onboarding.score}% completo`">
+                    <div class="h-2 w-40 overflow-hidden rounded-full bg-surface"><div class="h-full rounded-full bg-accent" :style="{ width: onboarding.score + '%' }" /></div>
+                    <span class="text-lg font-semibold tabular-nums">{{ onboarding.score }}%</span>
+                </div>
+            </div>
+            <ul class="mt-4 grid gap-3 md:grid-cols-3">
+                <li v-for="s in onboarding.next" :key="s.key">
+                    <Link :href="s.href" class="block h-full rounded-xl border border-line p-4 transition hover:border-accent">
+                        <p class="text-sm font-medium">{{ s.label }}</p>
+                        <p class="mt-1 text-xs text-ink-muted">{{ s.hint }}</p>
+                        <span class="mt-2 inline-block text-xs text-accent">Fazer agora →</span>
+                    </Link>
+                </li>
+            </ul>
+        </section>
+
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
             <!-- ── Indicadores com mini gráficos ─────────────── -->
             <section class="card grid grid-cols-1 gap-0 p-0! sm:grid-cols-2 xl:col-span-6" aria-label="Indicadores">

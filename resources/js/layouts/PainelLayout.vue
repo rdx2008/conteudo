@@ -49,11 +49,13 @@ const groups = computed(() => {
             items: [
                 { key: 'agenda', label: 'Agenda', url: '/painel/agenda', active },
                 { key: 'clientes', label: 'Clientes', url: '/painel/clientes', active },
+                { key: 'espera', label: 'Lista de espera', url: '/painel/lista-de-espera', active },
                 { key: 'servicos', label: 'Serviços', url: '/painel/servicos', active },
                 { key: 'horarios', label: 'Horários', url: '/painel/horarios', active },
                 { key: 'pagamentos', label: 'Pagamentos', url: '/painel/pagamentos', active },
                 { key: 'relatorios', label: 'Relatórios', url: '/painel/relatorios', active },
                 { key: 'whatsapp', label: 'WhatsApp', url: '/painel/whatsapp', active },
+                { key: 'campanhas', label: 'Campanhas', url: '/painel/campanhas', active },
                 { key: 'site', label: 'Meu site', url: '/painel/site', active },
                 { key: 'dominio', label: 'Domínio', url: '/painel/dominio', active },
             ],

@@ -2,7 +2,9 @@
 
 namespace App\Domains\Domains;
 
+use App\Domains\Platform\AddOns;
 use App\Enums\DomainType;
+use App\Models\Tenant;
 use App\Models\TenantDomain;
 use Illuminate\Support\Facades\Log;
 
@@ -40,11 +42,22 @@ class TraefikRoutes
 
     public function yaml(): string
     {
+        $addons = app(AddOns::class);
+        $tenants = [];
+
         $hosts = TenantDomain::query()
             ->where('type', DomainType::Custom)
             ->whereNotNull('verified_at')
             ->orderBy('host')
+            ->get()
+            // Sem add-on em vigor, sem rota nem certificado.
+            ->filter(function (TenantDomain $d) use ($addons, &$tenants): bool {
+                $tenants[$d->tenant_id] ??= Tenant::query()->find($d->tenant_id);
+
+                return $tenants[$d->tenant_id] !== null && $addons->domainAllowed($tenants[$d->tenant_id]);
+            })
             ->pluck('host')
+            ->values()
             ->all();
 
         $service = (string) config('platform.custom_domains.traefik_service');

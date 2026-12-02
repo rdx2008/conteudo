@@ -15,7 +15,14 @@ final readonly class MessagingSettings
         'notify_professional' => true,
         'reminder_hours' => 24,
         'monthly_report' => true,
+        // Reativação de clientes que sumiram (Fase 11): desligada até a
+        // profissional ligar.
+        'reactivation' => false,
+        'reactivation_days' => 45,
     ];
+
+    /** Dias sem atendimento para a cliente receber o convite de volta. */
+    public const REACTIVATION_DAYS = [30, 45, 60, 90];
 
     public const RULES = [
         'notify_customer' => ['required', 'boolean'],
@@ -38,7 +45,7 @@ final readonly class MessagingSettings
     public static function save(Tenant $tenant, array $values): self
     {
         $settings = $tenant->settings ?? [];
-        $settings['messaging'] = self::normalize($values);
+        $settings['messaging'] = self::normalize(array_merge(self::for($tenant)->all(), $values));
         $tenant->forceFill(['settings' => $settings])->save();
 
         return new self($settings['messaging']);
@@ -85,5 +92,17 @@ final readonly class MessagingSettings
     public function monthlyReport(): bool
     {
         return (bool) $this->values['monthly_report'];
+    }
+
+    public function reactivation(): bool
+    {
+        return (bool) $this->values['reactivation'];
+    }
+
+    public function reactivationDays(): int
+    {
+        $days = (int) $this->values['reactivation_days'];
+
+        return in_array($days, self::REACTIVATION_DAYS, true) ? $days : 45;
     }
 }

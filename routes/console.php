@@ -94,3 +94,17 @@ Schedule::command('directory:expire-boosts')
     ->hourly()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Retenção (Fase 11): convite para clientes que sumiram, de manhã.
+Schedule::command('messaging:reactivation')
+    ->dailyAt('10:30')
+    ->timezone('America/Sao_Paulo')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Domínio próprio vendido (Fase 12): encerra os cancelados ao fim do período pago.
+Schedule::command('platform:expire-addons')
+    ->dailyAt('05:30')
+    ->timezone('America/Sao_Paulo')
+    ->withoutOverlapping()
+    ->onOneServer();

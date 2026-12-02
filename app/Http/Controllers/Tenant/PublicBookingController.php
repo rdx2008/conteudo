@@ -9,6 +9,7 @@ use App\Domains\Scheduling\Availability;
 use App\Domains\Scheduling\BookingService;
 use App\Domains\Scheduling\SchedulingException;
 use App\Domains\Scheduling\SchedulingSettings;
+use App\Domains\Scheduling\Waitlist;
 use App\Domains\Scheduling\Wallet;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
@@ -163,6 +164,34 @@ final class PublicBookingController extends Controller
 
         return to_route('booking.manage', ['token' => $booking->manage_token])
             ->with('success', 'Agendamento recebido!');
+    }
+
+    /** Lista de espera: a cliente pede aviso se abrir horário daquele serviço e dia. */
+    public function waitlist(Request $request): RedirectResponse
+    {
+        if (filled($request->input('website'))) {
+            abort(422);
+        }
+
+        $logged = $this->auth->current();
+        $identity = $logged !== null ? [] : [
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['required', 'string', 'min:8', 'max:30'],
+        ];
+
+        $data = $request->validate([
+            'service_id' => ['required', 'integer'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            ...$identity,
+        ], [], ['name' => 'nome', 'phone' => 'telefone']);
+
+        $service = Service::query()->where('is_active', true)->findOrFail((int) $data['service_id']);
+        $customer = $logged ?? Customer::fromPublicForm($data['email'], $data['name'], $data['phone'], 'lista-de-espera');
+
+        app(Waitlist::class)->join($customer, $service, $data['date']);
+
+        return back()->with('success', 'Combinado! Avisamos você assim que abrir um horário neste dia.');
     }
 
     public function manage(string $token): View

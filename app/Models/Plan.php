@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string|null $description
  * @property int $monthly_price_cents
+ * @property int|null $custom_domain_cents domínio próprio: null não oferecido, 0 incluso, ou centavos por mês
  * @property int $default_billing_day
  * @property string|null $site_template_key
  * @property list<string>|null $module_list
@@ -30,6 +31,7 @@ class Plan extends Model
         'name',
         'description',
         'monthly_price_cents',
+        'custom_domain_cents',
         'default_billing_day',
         'site_template_key',
         'module_list',

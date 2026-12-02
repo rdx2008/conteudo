@@ -6,6 +6,8 @@ use App\Domains\Growth\Boosts;
 use App\Domains\Messaging\PlatformNotifier;
 use App\Domains\Payments\Asaas\AsaasException;
 use App\Domains\Payments\CheckoutException;
+use App\Domains\Platform\AddOns;
+use App\Domains\Platform\Referrals;
 use App\Domains\Platform\TenantLifecycle;
 use App\Enums\ChargeStatus;
 use App\Enums\InvoiceStatus;
@@ -53,18 +55,29 @@ final class PlatformBilling
         }
 
         $plan = $tenant->plan;
-        $subtotal = $plan->monthly_price_cents ?? 0;
+        // Mensalidade do plano mais os serviços extras ativos (domínio próprio).
+        $planPrice = $plan->monthly_price_cents ?? 0;
+        $addons = app(AddOns::class)->billable($tenant);
+        $subtotal = $planPrice + (int) $addons->sum('price_cents');
         $discount = $coupon?->discountFor($subtotal) ?? 0;
+        $referrals = app(Referrals::class);
 
-        $invoice = DB::transaction(function () use ($tenant, $plan, $due, $subtotal, $discount, $coupon): PlatformInvoice {
+        $invoice = DB::transaction(function () use ($tenant, $plan, $due, $subtotal, $planPrice, $addons, $discount, $coupon, $referrals): PlatformInvoice {
+            // Indicação: desconto de boas-vindas na 1ª fatura e crédito de
+            // quem indicou outras profissionais, sobre o que sobra a pagar.
+            $welcome = $referrals->welcomeDiscount($tenant, $subtotal - $discount);
+            $credit = $referrals->useCredit($tenant, $subtotal - $discount - $welcome);
+            $totalDiscount = $discount + $welcome + $credit;
+
             $invoice = PlatformInvoice::query()->create([
                 'tenant_id' => $tenant->id,
                 'period_start' => $due,
                 'period_end' => $due->addMonthNoOverflow()->subDay(),
                 'due_date' => $due,
                 'subtotal_cents' => $subtotal,
-                'discount_cents' => $discount,
-                'total_cents' => $subtotal - $discount,
+                'discount_cents' => $totalDiscount,
+                'total_cents' => $subtotal - $totalDiscount,
+                'credit_used_cents' => $credit,
                 'status' => InvoiceStatus::Open,
             ]);
 
@@ -75,14 +88,26 @@ final class PlatformBilling
                     $due->format('d/m/Y'),
                     $due->addMonthNoOverflow()->subDay()->format('d/m/Y'),
                 ),
-                'amount_cents' => $subtotal,
+                'amount_cents' => $planPrice,
             ]);
+
+            foreach ($addons as $addon) {
+                $invoice->items()->create(['description' => 'Domínio próprio · mensal', 'amount_cents' => $addon->price_cents]);
+            }
 
             if ($discount > 0) {
                 $invoice->items()->create([
                     'description' => 'Cupom '.$coupon->code.' · '.$coupon->describe(),
                     'amount_cents' => -$discount,
                 ]);
+            }
+
+            if ($welcome > 0) {
+                $invoice->items()->create(['description' => 'Indicação · desconto de boas-vindas', 'amount_cents' => -$welcome]);
+            }
+
+            if ($credit > 0) {
+                $invoice->items()->create(['description' => 'Crédito de indicação', 'amount_cents' => -$credit]);
             }
 
             return $invoice;
@@ -145,7 +170,7 @@ final class PlatformBilling
                 billingType: $method->asaasBillingType(),
                 amountCents: $invoice->total_cents,
                 dueDate: $due->toDateString(),
-                description: ($invoice->isBoost() ? 'Destaque no diretório ' : 'Mensalidade ').$invoice->number.' · '.$tenant->name,
+                description: $invoice->kindLabel().' '.$invoice->number.' · '.$tenant->name,
                 externalReference: 'platform_invoice:'.$invoice->id,
             );
 
@@ -182,9 +207,9 @@ final class PlatformBilling
     public function markPaid(PlatformInvoice $invoice, ?Payment $payment = null, array $raw = [], string $reason = 'Mensalidade paga'): void
     {
         $newlyPaid = false;
-        $isBoost = false;
+        $isExtra = false;
 
-        DB::transaction(function () use ($invoice, $payment, $raw, $reason, &$newlyPaid, &$isBoost): void {
+        DB::transaction(function () use ($invoice, $payment, $raw, $reason, &$newlyPaid, &$isExtra): void {
             $locked = PlatformInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
 
             if ($payment !== null && $payment->status !== ChargeStatus::Paid) {
@@ -198,11 +223,11 @@ final class PlatformBilling
             $locked->forceFill(['status' => InvoiceStatus::Paid, 'paid_at' => CarbonImmutable::now()])->save();
             $newlyPaid = true;
 
-            // Destaque no diretório: liga o destaque e pronto, sem mexer
-            // no ciclo nem no status da assinatura.
-            if ($locked->isBoost()) {
-                $isBoost = true;
-                app(Boosts::class)->activate($locked);
+            // Destaque no diretório e domínio próprio: ligam o serviço e pronto,
+            // sem mexer no ciclo nem no status da assinatura.
+            if (! $locked->isSubscription()) {
+                $isExtra = true;
+                $locked->isBoost() ? app(Boosts::class)->activate($locked) : app(AddOns::class)->activate($locked);
 
                 return;
             }
@@ -225,11 +250,14 @@ final class PlatformBilling
             if (! $stillOwing && $tenant->status !== TenantStatus::Canceled) {
                 $this->lifecycle->activate($tenant, $reason.' '.$locked->number);
             }
+
+            // Quem indicou esta profissional ganha o crédito (uma vez).
+            app(Referrals::class)->reward($locked);
         });
 
         $this->cancelOtherCharges($invoice, $payment);
 
-        if ($newlyPaid && ! $isBoost && $invoice->total_cents > 0) {
+        if ($newlyPaid && ! $isExtra && $invoice->total_cents > 0) {
             DB::afterCommit(fn () => app(PlatformNotifier::class)->paymentReceived($invoice->refresh()));
         }
     }

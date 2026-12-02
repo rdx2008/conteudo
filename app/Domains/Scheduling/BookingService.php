@@ -342,6 +342,8 @@ final class BookingService
 
             DB::afterCommit(fn () => app(BookingNotifier::class)->rescheduled($booking));
             DB::afterCommit(fn () => app(VideoSessions::class)->syncWithBooking($booking));
+            // O horário antigo ficou livre.
+            DB::afterCommit(fn () => app(Waitlist::class)->slotFreed($booking->service, $old));
 
             $tz = $this->tenant()->timezone;
             $this->log($booking, $booking->status, $booking->status, $actorId, sprintf(
@@ -484,6 +486,11 @@ final class BookingService
 
         DB::afterCommit(fn () => app(BookingNotifier::class)->changed($booking, $current, $to, $byCustomer));
         DB::afterCommit(fn () => app(VideoSessions::class)->syncWithBooking($booking));
+
+        // Horário que voltou a ficar livre: avisa a lista de espera.
+        if (in_array($to, [BookingStatus::Cancelled, BookingStatus::Expired, BookingStatus::Rejected], true) && $current->occupiesSlot()) {
+            DB::afterCommit(fn () => app(Waitlist::class)->slotFreed($booking->service, $booking->starts_at));
+        }
     }
 
     private function log(Booking $booking, ?BookingStatus $from, BookingStatus $to, ?int $actorId, ?string $note): void

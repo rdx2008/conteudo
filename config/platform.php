@@ -82,6 +82,16 @@ return [
         'password' => env('SEED_ADMIN_PASSWORD'),
     ],
 
+    // Programa de indicação (Fase 11): desconto de boas-vindas na 1ª
+    // mensalidade de quem chega pelo link e crédito para quem indicou, dado
+    // quando a indicada paga. Valores em centavos; 0 desliga o benefício.
+    'referral' => [
+        'referred_discount_cents' => (int) env('REFERRAL_DISCOUNT_CENTS', 2500),
+        'reward_cents' => (int) env('REFERRAL_REWARD_CENTS', 2500),
+        // Indicações premiadas por profissional (anti-abuso).
+        'max_rewards' => (int) env('REFERRAL_MAX_REWARDS', 12),
+    ],
+
     // Mensalidade das profissionais (escopo P4), cobrada na conta Asaas da agência.
     'billing' => [
         // A fatura do próximo ciclo é gerada N dias antes do vencimento.

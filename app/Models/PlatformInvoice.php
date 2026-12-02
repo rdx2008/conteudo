@@ -28,7 +28,8 @@ use Illuminate\Support\Str;
  * @property int $total_cents
  * @property InvoiceStatus $status
  * @property Carbon|null $paid_at
- * @property string $kind subscription | boost
+ * @property string $kind subscription | boost | addon
+ * @property int $credit_used_cents
  * @property-read Tenant $tenant
  */
 class PlatformInvoice extends Model
@@ -44,11 +45,14 @@ class PlatformInvoice extends Model
         'status',
         'paid_at',
         'kind',
+        'credit_used_cents',
     ];
 
     public const SUBSCRIPTION = 'subscription';
 
     public const BOOST = 'boost';
+
+    public const ADDON = 'addon';
 
     protected $hidden = ['token'];
 
@@ -69,6 +73,7 @@ class PlatformInvoice extends Model
             'subtotal_cents' => 'integer',
             'discount_cents' => 'integer',
             'total_cents' => 'integer',
+            'credit_used_cents' => 'integer',
             'status' => InvoiceStatus::class,
             'paid_at' => 'datetime',
         ];
@@ -87,6 +92,21 @@ class PlatformInvoice extends Model
     public function isBoost(): bool
     {
         return $this->kind === self::BOOST;
+    }
+
+    public function isSubscription(): bool
+    {
+        return $this->kind === self::SUBSCRIPTION;
+    }
+
+    /** Nome do que a fatura cobra, para a página e para o Asaas. */
+    public function kindLabel(): string
+    {
+        return match ($this->kind) {
+            self::BOOST => 'Destaque no diretório',
+            self::ADDON => 'Domínio próprio',
+            default => 'Mensalidade',
+        };
     }
 
     /** @return BelongsTo<Tenant, $this> */

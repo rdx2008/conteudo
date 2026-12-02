@@ -28,6 +28,7 @@ final class Templates
         'numero' => 'Número do agendamento',
         'produto' => 'Produto comprado (pacote, VIP ou pack)',
         'plano' => 'Plano VIP',
+        'saida' => 'Link para a cliente parar de receber avisos',
     ];
 
     /**
@@ -144,6 +145,27 @@ Acesse sua área para usar:
 
 Renove para não perder o acesso:
 {link}',
+        ],
+        'customer.reactivation' => [
+            'label' => 'Convite para voltar (clientes que sumiram)',
+            'audience' => 'customer',
+            'editable' => true,
+            'subject' => 'Sentimos a sua falta',
+            'body' => "💆 Olá, {cliente}! Faz um tempinho que não nos vemos.\n\nQue tal reservar um horário com {profissional}? É rapidinho:\n{link}\n\nPara não receber mais avisos como este: {saida}",
+        ],
+        'customer.campaign' => [
+            'label' => 'Campanha da profissional',
+            'audience' => 'customer',
+            'editable' => false,
+            'subject' => 'Novidade de {profissional}',
+            'body' => "{mensagem}\n\nPara não receber mais avisos como este: {saida}",
+        ],
+        'customer.waitlist' => [
+            'label' => 'Abriu um horário (lista de espera)',
+            'audience' => 'customer',
+            'editable' => true,
+            'subject' => 'Abriu um horário para você',
+            'body' => "🔔 Olá, {cliente}! Abriu um horário de *{servico}* em {data}.\n\nReserve antes que acabe:\n{link}",
         ],
         'customer.login' => [
             'label' => 'Link de acesso do cliente',

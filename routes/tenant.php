@@ -4,6 +4,7 @@ use App\Domains\Site\SiteTemplates;
 use App\Enums\Module;
 use App\Http\Controllers\Painel\AgendaController;
 use App\Http\Controllers\Painel\AvailabilityController;
+use App\Http\Controllers\Painel\CampaignController;
 use App\Http\Controllers\Painel\CustomerController;
 use App\Http\Controllers\Painel\DashboardController;
 use App\Http\Controllers\Painel\DirectoryController as PainelDirectoryController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Painel\SubscriptionController;
 use App\Http\Controllers\Painel\VaultController as PainelVaultController;
 use App\Http\Controllers\Painel\VideoController;
 use App\Http\Controllers\Painel\VipController;
+use App\Http\Controllers\Painel\WaitlistController;
 use App\Http\Controllers\Painel\WhatsAppController;
 use App\Http\Controllers\Tenant\AccountController;
 use App\Http\Controllers\Tenant\AuthController;
@@ -58,6 +60,10 @@ Route::middleware('tenant.available')->group(function (): void {
         Route::post('/agendar', [PublicBookingController::class, 'store'])
             ->middleware('throttle:public-booking')
             ->name('booking.store');
+
+        Route::post('/agendar/lista-de-espera', [PublicBookingController::class, 'waitlist'])
+            ->middleware('throttle:public-booking')
+            ->name('booking.waitlist');
 
         Route::get('/reserva/{token}', [PublicBookingController::class, 'manage'])->name('booking.manage');
         Route::post('/reserva/{token}/cancelar', [PublicBookingController::class, 'cancel'])
@@ -175,6 +181,15 @@ Route::prefix('painel')
             Route::get('/clientes/{customer}/dados', [CustomerController::class, 'exportData'])->name('customers.export');
             Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
 
+            // Lista de espera da agenda (Fase 11).
+            Route::get('/lista-de-espera', [WaitlistController::class, 'index'])->name('waitlist.index');
+            Route::delete('/lista-de-espera/{entry}', [WaitlistController::class, 'destroy'])->whereNumber('entry')->name('waitlist.destroy');
+
+            // Campanhas e reativação de clientes (Fase 11).
+            Route::get('/campanhas', [CampaignController::class, 'index'])->name('campaigns.index');
+            Route::put('/campanhas/reativacao', [CampaignController::class, 'reactivation'])->name('campaigns.reactivation');
+            Route::post('/campanhas', [CampaignController::class, 'store'])->middleware('throttle:checkout')->name('campaigns.store');
+
             // Relatórios (escopo T16).
             Route::get('/relatorios', [ReportController::class, 'index'])->name('reports.index');
             Route::get('/relatorios/clientes.csv', [ReportController::class, 'customersCsv'])->name('reports.customers');
@@ -266,6 +281,9 @@ Route::prefix('painel')
                 ->name('site.media.destroy');
 
             Route::get('/dominio', [DomainController::class, 'index'])->name('domains.index');
+            Route::post('/dominio/disponibilidade', [DomainController::class, 'availability'])->middleware('throttle:checkout')->name('domains.availability');
+            Route::post('/dominio/contratar', [DomainController::class, 'buyAddon'])->middleware('throttle:checkout')->name('domains.addon.buy');
+            Route::post('/dominio/cancelar-plano', [DomainController::class, 'cancelAddon'])->name('domains.addon.cancel');
             Route::post('/dominio', [DomainController::class, 'store'])->middleware('throttle:checkout')->name('domains.store');
             Route::post('/dominio/{domain}/verificar', [DomainController::class, 'verify'])->whereNumber('domain')->middleware('throttle:checkout')->name('domains.verify');
             Route::post('/dominio/{domain}/principal', [DomainController::class, 'primary'])->whereNumber('domain')->name('domains.primary');

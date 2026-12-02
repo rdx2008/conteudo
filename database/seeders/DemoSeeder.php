@@ -312,7 +312,13 @@ class DemoSeeder extends Seeder
             ['Carla Mendes', 'carla@demo.localhost', '11990000001'],
             ['Juliana Rocha', 'juliana@demo.localhost', '11990000002'],
             ['Marina Lopes', 'marina@demo.localhost', '11990000003'],
-        ])->map(fn (array $c): Customer => Customer::query()->create(['name' => $c[0], 'email' => $c[1], 'phone' => $c[2]]))->values()->all();
+        ])->map(function (array $c): Customer {
+            $customer = Customer::query()->create(['name' => $c[0], 'email' => $c[1], 'phone' => $c[2]]);
+            // Aceitaram avisos por WhatsApp: a vitrine de campanhas tem para quem enviar.
+            $customer->forceFill(['whatsapp_consent_at' => now(), 'whatsapp_consent_source' => 'demo'])->save();
+
+            return $customer;
+        })->values()->all();
 
         app(Wallet::class)->grant($customers[0], 180, now()->addDays(90), 'manual', WalletEntryType::Adjust, 'Crédito de boas-vindas');
 

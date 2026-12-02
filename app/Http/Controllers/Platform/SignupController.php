@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Domains\Platform\Actions\RegisterTenant;
+use App\Domains\Platform\Referrals;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Tenant;
@@ -37,7 +38,11 @@ final class SignupController extends Controller
             }
         }
 
+        $referrer = app(Referrals::class)->resolve($request->query('ref'));
+
         return view('platform.signup', [
+            'referrer' => $referrer,
+            'referralDiscount' => app(Referrals::class)->discountCents(),
             'plans' => $plans,
             'selectedPlan' => $request->integer('plano') ?: $plans->first()?->id,
             'coupon' => $coupon,
@@ -78,6 +83,7 @@ final class SignupController extends Controller
                 },
             ],
             'coupon' => ['nullable', 'string', 'max:40'],
+            'ref' => ['nullable', 'string', 'max:12'],
             'terms' => ['accepted'],
         ], [
             'email.unique' => 'Já existe uma conta com este e-mail.',
@@ -103,6 +109,7 @@ final class SignupController extends Controller
             'document' => $request->string('document')->toString(),
             'slug' => $request->string('slug')->toString(),
             'coupon' => $request->filled('coupon') ? $request->string('coupon')->toString() : null,
+            'ref' => $request->filled('ref') ? $request->string('ref')->toString() : null,
         ]);
 
         if ($invoice !== null && $invoice->status->isPayable()) {

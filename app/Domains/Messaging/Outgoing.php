@@ -20,5 +20,6 @@ final readonly class Outgoing
         public ?string $instance = null,
         public ?string $actionUrl = null,
         public ?Model $subject = null,
+        public ?int $campaignId = null,
     ) {}
 }

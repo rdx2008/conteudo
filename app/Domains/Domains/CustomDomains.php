@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Models\TenantDomain;
 use App\Support\Tenancy\HostPattern;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,39 @@ final class CustomDomains
             'is_primary' => false,
             'verification_token' => Str::lower(Str::random(32)),
         ]);
+    }
+
+    /**
+     * "Esse domínio está livre?" para a tela da profissional. Confere o
+     * formato, se já é usado aqui e o registro (RDAP). O resultado fica 10
+     * minutos em cache para a mesma busca não bater de novo no registro.
+     *
+     * @return array{host: string, status: string, message: string, expiresAt: string|null}
+     */
+    public function availability(string $host): array
+    {
+        $host = HostPattern::normalize((string) preg_replace('#^https?://#', '', trim($host)));
+        $host = explode('/', $host)[0];
+
+        $this->assertValidName($host);
+
+        if (TenantDomain::query()->where('host', $host)->exists()) {
+            return ['host' => $host, 'status' => 'in_use', 'message' => 'Este domínio já está cadastrado na plataforma.', 'expiresAt' => null];
+        }
+
+        $registrable = $this->rdap->registrable($host);
+        $result = Cache::remember('rdap:availability:'.$registrable, 600, fn (): array => $this->rdap->availability($registrable));
+
+        return [
+            'host' => $host,
+            'status' => $result['status'],
+            'message' => match ($result['status']) {
+                'available' => $registrable.' parece livre. A agência confirma no momento do registro.',
+                'registered' => $registrable.' já está registrado'.($result['expiresAt'] !== null ? ' (vence em '.$result['expiresAt']->format('d/m/Y').')' : '').'. Se for seu, cadastre e aponte o DNS; se não, escolha outro nome.',
+                default => 'Não foi possível consultar o registro agora. Tente de novo em instantes.',
+            },
+            'expiresAt' => $result['expiresAt']?->format('Y-m-d'),
+        ];
     }
 
     /** Nome do registro TXT que a profissional cria. */
@@ -199,7 +233,7 @@ final class CustomDomains
         return 'O domínio ainda não aponta para a plataforma (CNAME ou A).';
     }
 
-    private function assertAcceptable(string $host): void
+    private function assertValidName(string $host): void
     {
         $valid = preg_match('/^(?=.{4,190}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/', $host) === 1;
         $platform = strtolower((string) config('platform.domain'));
@@ -210,6 +244,11 @@ final class CustomDomains
         if (! $valid || $reserved) {
             throw ValidationException::withMessages(['host' => 'Informe um domínio válido, como meusite.com.br.']);
         }
+    }
+
+    private function assertAcceptable(string $host): void
+    {
+        $this->assertValidName($host);
 
         if (TenantDomain::query()->where('host', $host)->exists()) {
             throw ValidationException::withMessages(['host' => 'Este domínio já está cadastrado.']);

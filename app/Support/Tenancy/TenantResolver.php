@@ -2,6 +2,8 @@
 
 namespace App\Support\Tenancy;
 
+use App\Domains\Platform\AddOns;
+use App\Enums\DomainType;
 use App\Models\Tenant;
 use App\Models\TenantDomain;
 use Illuminate\Support\Facades\Cache;
@@ -23,10 +25,7 @@ final class TenantResolver
         $tenantId = Cache::remember(
             self::cacheKey($host),
             self::TTL_SECONDS,
-            fn (): int => (int) TenantDomain::query()
-                ->where('host', $host)
-                ->whereNotNull('verified_at')
-                ->value('tenant_id'),
+            fn (): int => $this->tenantIdFor($host),
         );
 
         if ($tenantId === 0) {
@@ -34,6 +33,29 @@ final class TenantResolver
         }
 
         return Tenant::query()->find($tenantId);
+    }
+
+    /**
+     * Dono do host. Domínio próprio só vale com o add-on em vigor (ou
+     * incluso no plano); sem ele o endereço da plataforma segue abrindo.
+     */
+    private function tenantIdFor(string $host): int
+    {
+        $domain = TenantDomain::query()->where('host', $host)->whereNotNull('verified_at')->first();
+
+        if ($domain === null) {
+            return 0;
+        }
+
+        if ($domain->type === DomainType::Custom) {
+            $tenant = Tenant::query()->find($domain->tenant_id);
+
+            if ($tenant === null || ! app(AddOns::class)->domainAllowed($tenant)) {
+                return 0;
+            }
+        }
+
+        return (int) $domain->tenant_id;
     }
 
     public static function forget(string $host): void

@@ -79,7 +79,31 @@
                     <h3 id="horarios" class="mb-3 mt-6 scroll-mt-4 text-sm font-semibold uppercase tracking-widest text-accent">Horário · {{ $dateLabel }}</h3>
 
                     @if ($slots === [])
-                        <p class="rounded-xl border border-line bg-surface-raised px-4 py-3 text-ink-muted">Sem horários livres neste dia. Tente outra data.</p>
+                        <p class="rounded-xl border border-line bg-surface-raised px-4 py-3 text-ink-muted">Sem horários livres neste dia. Tente outra data ou entre na lista de espera.</p>
+
+                        <form method="POST" action="{{ route('booking.waitlist') }}" class="mt-4 space-y-3 rounded-2xl border border-line bg-surface-raised p-5" aria-labelledby="espera-titulo">
+                            @csrf
+                            <input type="hidden" name="service_id" value="{{ $service->id }}">
+                            <input type="hidden" name="date" value="{{ $date }}">
+                            <div class="absolute -left-[9999px]" aria-hidden="true">
+                                <label>Não preencha <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+                            </div>
+                            <h4 id="espera-titulo" class="font-display text-xl font-semibold">Avise-me se abrir um horário</h4>
+                            <p class="text-sm text-ink-muted">Se alguém desmarcar {{ $dateLabel }}, você recebe um aviso com o link para reservar.</p>
+                            @if ($customer)
+                                <p class="text-sm text-ink-muted">Aviso para <strong class="text-ink">{{ $customer->name }}</strong> ({{ $customer->email }}).</p>
+                            @else
+                                @foreach ([['name', 'Nome', 'text', 'name'], ['email', 'E-mail', 'email', 'email'], ['phone', 'WhatsApp', 'tel', 'tel']] as [$field, $label, $type, $autocomplete])
+                                    <div class="space-y-1">
+                                        <label for="espera-{{ $field }}" class="text-sm font-medium">{{ $label }}</label>
+                                        <input id="espera-{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ old($field) }}" required autocomplete="{{ $autocomplete }}"
+                                               class="w-full rounded-lg border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent">
+                                    </div>
+                                @endforeach
+                                <p class="text-xs text-ink-muted">Ao informar o WhatsApp, você aceita receber por ele este aviso e os dos seus horários. Dá para recusar em Minha conta.</p>
+                            @endif
+                            <button type="submit" class="w-full rounded-lg border border-accent px-4 py-3 font-semibold text-accent hover:bg-accent/10">Entrar na lista de espera</button>
+                        </form>
                     @else
                         <div class="grid grid-cols-4 gap-2 sm:grid-cols-6">
                             @foreach ($slots as $slot)

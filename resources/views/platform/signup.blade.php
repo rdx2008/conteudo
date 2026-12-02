@@ -21,7 +21,14 @@
 
         {{-- Cupom: formulário próprio (GET) só com o código. Os dados do
              cadastro, inclusive a senha, nunca vão para a URL. --}}
+        @if ($referrer && $referralDiscount > 0)
+            <p class="mt-8 rounded-2xl border border-accent bg-accent/10 px-4 py-3 text-sm" role="status">
+                Você veio por uma indicação de <strong>{{ $referrer->name }}</strong>: ganha <strong>R$ {{ number_format($referralDiscount / 100, 2, ',', '.') }}</strong> de desconto na 1ª mensalidade.
+            </p>
+        @endif
+
         <form method="GET" action="{{ route('platform.signup') }}" class="mt-8 space-y-2 rounded-2xl border border-line p-4">
+            @if ($referrer)<input type="hidden" name="ref" value="{{ $referrer->referral_code }}">@endif
             <label for="cupom" class="text-sm font-medium">Tem cupom?</label>
             <div class="flex gap-2">
                 <input id="cupom" name="cupom" value="{{ $couponCode }}" maxlength="40" autocapitalize="characters"
@@ -139,6 +146,7 @@
 
             {{-- Cupom aplicado no formulário de cima. --}}
             <input type="hidden" name="coupon" value="{{ old('coupon', $coupon?->code) }}">
+            @if ($referrer)<input type="hidden" name="ref" value="{{ $referrer->referral_code }}">@endif
             @error('coupon') <p class="text-sm text-danger" role="alert">Cupom: {{ $message }}</p> @enderror
 
             <label class="flex items-start gap-2 text-sm">

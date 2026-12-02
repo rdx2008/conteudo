@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Domains\Platform\AddOns;
+use App\Domains\Platform\Referrals;
 use App\Enums\InvoiceStatus;
 use App\Enums\TenantStatus;
 use App\Http\Controllers\Controller;
@@ -30,7 +32,7 @@ final class SubscriptionController extends Controller
             ->limit(24)
             ->get();
 
-        $due = $invoices->first(fn (PlatformInvoice $i): bool => ! $i->isBoost() && $i->status->isPayable());
+        $due = $invoices->first(fn (PlatformInvoice $i): bool => $i->isSubscription() && $i->status->isPayable());
 
         return Inertia::render('Painel/Subscription/Index', [
             'subscription' => [
@@ -42,6 +44,7 @@ final class SubscriptionController extends Controller
                 'cancelAtPeriodEnd' => $tenant->cancel_at_period_end,
                 'canCancel' => in_array($tenant->status, [TenantStatus::Active, TenantStatus::Overdue], true),
                 'graceDays' => (int) config('platform.billing.grace_days'),
+                'addonsCents' => app(AddOns::class)->monthlyCents($tenant),
             ],
             'due' => $due === null ? null : [
                 'number' => $due->number,
@@ -51,6 +54,7 @@ final class SubscriptionController extends Controller
                 'statusLabel' => $due->status->label(),
                 'payUrl' => $due->payUrl(),
             ],
+            'referral' => app(Referrals::class)->summary($tenant),
             'invoices' => $invoices->map(fn (PlatformInvoice $i): array => [
                 'id' => $i->id,
                 'number' => $i->number,
@@ -76,13 +80,18 @@ final class SubscriptionController extends Controller
 
         $tenant->forceFill(['cancel_at_period_end' => true])->save();
 
-        // A fatura do próximo ciclo, se já foi gerada, deixa de valer.
+        // A fatura do próximo ciclo, se já foi gerada, deixa de valer e o
+        // crédito de indicação que ela usou volta para a conta.
         PlatformInvoice::query()
             ->subscription()
             ->where('tenant_id', $tenant->id)
             ->where('status', InvoiceStatus::Open)
             ->whereDate('due_date', '>=', $tenant->next_charge_date?->toDateString() ?? now()->toDateString())
-            ->update(['status' => InvoiceStatus::Canceled]);
+            ->get()
+            ->each(function (PlatformInvoice $invoice): void {
+                $invoice->forceFill(['status' => InvoiceStatus::Canceled])->save();
+                app(Referrals::class)->restoreCredit($invoice);
+            });
 
         return back()->with('success', 'Cancelamento agendado. Você usa a plataforma até '.$tenant->next_charge_date?->format('d/m/Y').'.');
     }

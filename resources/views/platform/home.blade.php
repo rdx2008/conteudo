@@ -122,6 +122,11 @@
                             @foreach ($plan->modules() as $module)
                                 <li>{{ $module->label() }}</li>
                             @endforeach
+                            @if ($plan->custom_domain_cents === 0)
+                                <li>Domínio próprio incluso</li>
+                            @elseif ($plan->custom_domain_cents !== null)
+                                <li>Domínio próprio: + {{ Money::brl($plan->custom_domain_cents) }}/mês</li>
+                            @endif
                         </ul>
                         <a href="{{ route('platform.signup', ['plano' => $plan->id]) }}" @class(['lx-btn', 'lx-btn-gold' => $featured, 'lx-btn-ghost' => ! $featured])>Assinar {{ $plan->name }}</a>
                     </article>

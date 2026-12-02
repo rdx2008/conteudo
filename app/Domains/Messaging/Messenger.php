@@ -98,6 +98,7 @@ final class Messenger
             'status' => MessageStatus::Queued,
             'subject_type' => $m->subject?->getMorphClass(),
             'subject_id' => $m->subject?->getKey(),
+            'campaign_id' => $m->campaignId,
             ...$extra,
         ]);
     }

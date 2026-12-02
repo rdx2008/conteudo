@@ -5,6 +5,7 @@ use App\Models\CouponRedemption;
 use App\Models\MessageLog;
 use App\Models\PlatformInvoice;
 use App\Models\ShortLink;
+use App\Models\TenantAddon;
 use App\Models\TenantDomain;
 use App\Models\TenantModule;
 use App\Support\Tenancy\BelongsToTenant;
@@ -23,6 +24,7 @@ const PLATFORM_MANAGED_MODELS = [
     CouponRedemption::class, // uso de cupom, escrito no cadastro
     MessageLog::class, // também guarda mensagens da agência (tenant nulo); o painel filtra pelo tenant atual
     AuditLog::class, // trilha da plataforma: só o super admin lê
+    TenantAddon::class, // add-on de plataforma; o resolvedor de hosts o lê antes de existir tenant
     ShortLink::class, // resolvido pelo encurtador sem tenant; links da agência têm tenant nulo
 ];
 

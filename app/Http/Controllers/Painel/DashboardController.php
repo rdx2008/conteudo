@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Painel;
 
 use App\Domains\Dashboard\DashboardMetrics;
+use App\Domains\Growth\Onboarding;
 use App\Enums\BookingStatus;
 use App\Enums\Module;
 use App\Enums\PaymentStatus;
@@ -21,7 +22,7 @@ use Inertia\Response;
  */
 final class DashboardController extends Controller
 {
-    public function __invoke(CurrentTenant $current, DashboardMetrics $metrics): Response
+    public function __invoke(CurrentTenant $current, DashboardMetrics $metrics, Onboarding $onboarding): Response
     {
         $tenant = $current->getOrFail();
         $tz = $tenant->timezone;
@@ -69,6 +70,7 @@ final class DashboardController extends Controller
                     ->count() : 0,
             ],
             'metrics' => $hasAgenda ? $metrics->build($tenant) : null,
+            'onboarding' => $onboarding->for($tenant),
             'today' => $today->map(fn (Booking $b): array => BookingPresenter::summary($b, $tz))->all(),
             'upcoming' => $upcoming->map(fn (Booking $b): array => BookingPresenter::summary($b, $tz))->all(),
         ]);

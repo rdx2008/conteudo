@@ -3,15 +3,19 @@
 namespace App\Http\Controllers\Painel;
 
 use App\Domains\Domains\CustomDomains;
+use App\Domains\Platform\AddOns;
 use App\Enums\DomainType;
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use App\Models\TenantDomain;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Domínio próprio da profissional (escopo P8): cadastro, instruções de
@@ -27,6 +31,7 @@ final class DomainController extends Controller
     public function __construct(
         private readonly CurrentTenant $current,
         private readonly CustomDomains $domains,
+        private readonly AddOns $addons,
     ) {}
 
     public function index(): Response
@@ -60,7 +65,54 @@ final class DomainController extends Controller
             'cnameTarget' => config('platform.custom_domains.cname_target'),
             'aRecord' => config('platform.custom_domains.a_record'),
             'maxCustom' => self::MAX_CUSTOM,
+            'addon' => $this->addonPayload($tenant),
         ]);
+    }
+
+    /** "Esse domínio está livre?" (RDAP), sem cadastrar nada. */
+    public function availability(Request $request): JsonResponse
+    {
+        abort_unless($this->addons->domainAllowed($this->current->getOrFail()), 403);
+
+        $data = $request->validate(['host' => ['required', 'string', 'max:200']], [], ['host' => 'domínio']);
+
+        return response()->json($this->domains->availability($data['host']));
+    }
+
+    /** Contrata o domínio próprio: gera a fatura proporcional e abre o pagamento. */
+    public function buyAddon(): SymfonyResponse
+    {
+        $invoice = $this->addons->purchaseDomain($this->current->getOrFail());
+
+        return Inertia::location($invoice->payUrl());
+    }
+
+    /** Cancela o domínio próprio pago: vale até o fim do período já pago. */
+    public function cancelAddon(): RedirectResponse
+    {
+        $addon = $this->addons->cancelDomain($this->current->getOrFail());
+
+        return back()->with('success', 'Cancelado. O domínio próprio continua funcionando até '.$addon->ends_at?->format('d/m/Y').'.');
+    }
+
+    /** @return array<string, mixed> */
+    private function addonPayload(Tenant $tenant): array
+    {
+        $price = $this->addons->domainPriceCents($tenant);
+        $active = $this->addons->inForce($tenant);
+        $pending = $this->addons->pending($tenant);
+
+        return [
+            'offered' => $price !== null,
+            'included' => $price === 0,
+            'priceCents' => $price,
+            'allowed' => $this->addons->domainAllowed($tenant),
+            'source' => $active?->source,
+            'canceling' => $active?->canceled_at !== null,
+            'until' => $active?->ends_at?->timezone($tenant->timezone)->format('d/m/Y'),
+            'firstChargeCents' => $price !== null && $price > 0 ? $this->addons->firstPeriod($tenant, $price)['cents'] : null,
+            'pendingPayUrl' => $pending?->invoice?->payUrl(),
+        ];
     }
 
     public function store(Request $request): RedirectResponse
@@ -71,9 +123,23 @@ final class DomainController extends Controller
         ], [], ['host' => 'domínio']);
 
         $tenant = $this->current->getOrFail();
+
+        if (! $this->addons->domainAllowed($tenant)) {
+            return back()->with('error', 'Ative o domínio próprio para cadastrar o seu domínio.');
+        }
+
         $count = TenantDomain::query()->where('tenant_id', $tenant->id)->where('type', DomainType::Custom)->count();
         if ($count >= self::MAX_CUSTOM) {
             return back()->with('error', sprintf('Limite de %d domínios próprios.', self::MAX_CUSTOM));
+        }
+
+        // Pedido de registro: não adianta pedir para a agência registrar o que já tem dono.
+        if ($data['register'] ?? false) {
+            $check = $this->domains->availability($data['host']);
+
+            if ($check['status'] === 'registered') {
+                return back()->with('error', $check['message']);
+            }
         }
 
         $this->domains->add($tenant, $data['host'], (bool) ($data['register'] ?? false));

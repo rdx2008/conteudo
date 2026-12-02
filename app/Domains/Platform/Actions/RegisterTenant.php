@@ -3,6 +3,7 @@
 namespace App\Domains\Platform\Actions;
 
 use App\Domains\Platform\Billing\PlatformBilling;
+use App\Domains\Platform\Referrals;
 use App\Domains\Platform\TenantLifecycle;
 use App\Enums\CouponType;
 use App\Enums\TenantStatus;
@@ -32,7 +33,7 @@ final class RegisterTenant
     ) {}
 
     /**
-     * @param  array{business_name: string, owner_name: string, email: string, password: string, whatsapp: string, document: string, slug: string, plan_id: int, coupon?: string|null}  $data
+     * @param  array{business_name: string, owner_name: string, email: string, password: string, whatsapp: string, document: string, slug: string, plan_id: int, coupon?: string|null, ref?: string|null}  $data
      * @return array{tenant: Tenant, invoice: PlatformInvoice|null}
      */
     public function __invoke(array $data): array
@@ -62,7 +63,10 @@ final class RegisterTenant
             // Dia de cobrança até 28, para existir em todos os meses.
             $firstDue = $trial ? $today->addDays($coupon->value) : $today;
 
+            $referrer = $this->referrer($data['ref'] ?? null, $data['email'], $data['document']);
+
             $tenant->forceFill([
+                'referred_by_tenant_id' => $referrer?->id,
                 'document' => Cpf::digits($data['document']),
                 'whatsapp' => Cpf::digits($data['whatsapp']),
                 'billing_day' => min(28, $firstDue->day),
@@ -87,6 +91,24 @@ final class RegisterTenant
 
             return ['tenant' => $tenant->refresh(), 'invoice' => $invoice];
         });
+    }
+
+    /**
+     * Quem indicou, se o código vale. A profissional não pode indicar a si
+     * mesma (mesmo e-mail ou documento).
+     */
+    private function referrer(?string $code, string $email, string $document): ?Tenant
+    {
+        $referrer = app(Referrals::class)->resolve($code);
+
+        if ($referrer === null) {
+            return null;
+        }
+
+        $sameDocument = $referrer->document !== null && $referrer->document === Cpf::digits($document);
+        $sameEmail = $referrer->loadMissing('owner')->owner?->email === mb_strtolower(trim($email));
+
+        return $sameDocument || $sameEmail ? null : $referrer;
     }
 
     /**

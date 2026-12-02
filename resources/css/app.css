@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500..700;1,6..96,500..700&family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -8,13 +8,15 @@
 @source '../**/*.vue';
 
 /*
-| Identidade visual herdada do painel do plugin: dourado + vinho,
-| Cormorant Garamond nos títulos e DM Sans no texto.
+| Páginas públicas (agendamento, conta, loja, pagamento e cadastro) no
+| mesmo visual do diretório: fundo branco, lavanda pastel no lugar do
+| dourado, Bodoni Moda nos títulos e Montserrat no texto. O painel da
+| profissional redeclara fontes e cores em .painel e não muda.
 | As cores são variáveis trocadas pelo atributo data-theme.
 */
 @theme {
-    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+    --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Bodoni Moda', 'Playfair Display', ui-serif, Georgia, serif;
 
     --color-surface: var(--mbp-surface);
     --color-surface-raised: var(--mbp-surface-raised);
@@ -30,28 +32,28 @@
 
 :root,
 [data-theme='light'] {
-    --mbp-surface: #faf7f2;
+    --mbp-surface: #ffffff;
     --mbp-surface-raised: #ffffff;
-    --mbp-ink: #241a1c;
-    --mbp-ink-muted: #6e5f62;
-    --mbp-line: #e7ded3;
-    --mbp-accent: #a87b2c;
+    --mbp-ink: #2b2236;
+    --mbp-ink-muted: #6f6780;
+    --mbp-line: #e6e0f0;
+    --mbp-accent: #7e65b8;
     --mbp-accent-ink: #ffffff;
-    --mbp-wine: #6d2438;
+    --mbp-wine: #5f478f;
     --mbp-danger: #b3261e;
     --mbp-success: #2f7d4f;
     color-scheme: light;
 }
 
 [data-theme='dark'] {
-    --mbp-surface: #141012;
-    --mbp-surface-raised: #1e181b;
-    --mbp-ink: #f3ece4;
-    --mbp-ink-muted: #a8999c;
-    --mbp-line: #33292d;
-    --mbp-accent: #d4a85a;
-    --mbp-accent-ink: #1a1214;
-    --mbp-wine: #c9667f;
+    --mbp-surface: #14111a;
+    --mbp-surface-raised: #1d1926;
+    --mbp-ink: #f1ecf8;
+    --mbp-ink-muted: #aaa3ba;
+    --mbp-line: #332d42;
+    --mbp-accent: #a894de;
+    --mbp-accent-ink: #15101f;
+    --mbp-wine: #c4b5f0;
     --mbp-danger: #f2867f;
     --mbp-success: #6fcf97;
     color-scheme: dark;

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Tenants\Tables;
 
+use App\Domains\Platform\AddOns;
 use App\Domains\Platform\Billing\PlatformBilling;
 use App\Domains\Platform\Impersonation;
 use App\Domains\Platform\TenantLifecycle;
@@ -101,6 +102,19 @@ class TenantsTable
                                 ->success()
                                 ->persistent()
                                 ->send();
+                        }),
+                    // Domínio próprio sem cobrança (parceria, compensação), até retirar.
+                    Action::make('domain_courtesy')
+                        ->label(fn (Tenant $record): string => app(AddOns::class)->hasCourtesy($record) ? 'Retirar domínio de cortesia' : 'Dar domínio próprio (cortesia)')
+                        ->icon(Heroicon::OutlinedGlobeAlt)
+                        ->visible(fn (Tenant $record): bool => $record->status !== TenantStatus::Canceled)
+                        ->requiresConfirmation()
+                        ->modalDescription(fn (Tenant $record): string => app(AddOns::class)->hasCourtesy($record)
+                            ? 'O domínio próprio dela deixa de abrir, a não ser que o plano inclua ou ela contrate.'
+                            : 'Libera o domínio próprio dela sem cobrança, até você retirar.')
+                        ->action(function (Tenant $record): void {
+                            $addons = app(AddOns::class);
+                            $addons->hasCourtesy($record) ? $addons->revokeCourtesy($record) : $addons->grantCourtesy($record);
                         }),
                     Action::make('suspend')
                         ->label('Suspender')

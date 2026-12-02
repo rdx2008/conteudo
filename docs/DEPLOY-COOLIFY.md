@@ -261,6 +261,48 @@ Não há variável nova: o redeploy cria as tabelas (planos e destaques, estatí
   - O selo de verificada continua podendo ser dado ou retirado à mão em *Anúncios*.
 - **Google.** Cadastre `https://DIRECTORY_HOST/sitemap.xml` no Google Search Console. As páginas `/cidade-uf/bairro` e `/cidade-uf/tipo/tipo` só entram no mapa quando têm perfil publicado.
 
+## 6.8 Retenção das profissionais (Fase 11)
+
+O redeploy cria as tabelas (campanhas, lista de espera, indicação) e o scheduler passa a rodar `messaging:reactivation` todo dia às 10:30.
+
+**Variáveis (todas opcionais, com valor padrão):**
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `REFERRAL_DISCOUNT_CENTS` | `2500` | Desconto na 1ª mensalidade de quem chega por um link de indicação (centavos). `0` desliga. |
+| `REFERRAL_REWARD_CENTS` | `2500` | Crédito que a indicadora ganha quando a indicada paga a 1ª fatura. `0` desliga. |
+| `REFERRAL_MAX_REWARDS` | `12` | Indicações premiadas por profissional (anti-abuso). |
+
+- **Campanhas e reativação.** Só vai mensagem para clientes que aceitaram receber avisos por WhatsApp e não pediram para parar, e sempre pelo número da própria profissional.
+  - Há limite de 200 clientes por campanha, uma campanha por dia e 20 convites automáticos por dia.
+  - A mesma cliente só recebe outra mensagem de marketing depois de 21 dias.
+  - Cada mensagem leva um link para a cliente desligar os avisos.
+  - A reativação vem **desligada**; a profissional liga em *Campanhas*.
+- **Lista de espera.** Aparece no site quando o dia não tem horário. Quando um horário abre (cancelamento, prazo de pagamento vencido, recusa ou remarcação), as 3 primeiras da fila recebem o link.
+- **Indicação.** O link fica em *Assinatura › Indique e ganhe*. O crédito é abatido da próxima mensalidade da indicadora, e volta se a fatura for cancelada antes de paga.
+- **Números da agência.** O painel do admin ganha receita recorrente, cancelamentos, conversão do cadastro e o gráfico de recebido por mês.
+
+## 6.9 Domínio próprio como produto
+
+O preço é definido **em cada plano**, em *Admin › Planos › Domínio próprio (por mês)*:
+
+| Valor no plano | O que acontece |
+|---|---|
+| em branco | Domínio próprio não é oferecido nesse plano. |
+| `0` | Incluso no plano, sem cobrança extra. |
+| `R$ 19,90` (por exemplo) | A profissional pode contratar; o valor é cobrado por mês, somado à mensalidade. |
+
+O redeploy cria os valores iniciais: R$ 19,90 nos planos pagos e incluso no *Completo*. Ajuste em cada plano. Quem já tinha domínio próprio ganha **cortesia** automática, para ninguém ficar sem o site no ar.
+
+**Como funciona:**
+- **Contratação.** A profissional contrata em *Domínio*. A primeira cobrança é proporcional, do dia até o próximo vencimento (mês de 30 dias), e abre na mesma página de pagamento da mensalidade (Pix ou cartão). Depois de paga, o domínio é liberado.
+- **Cobrança mensal.** O valor entra como o item "Domínio próprio · mensal" na mensalidade. Mudar o preço do plano depois só vale para novas contratações.
+- **Cancelamento.** O domínio continua funcionando até o fim do período já pago e sai das próximas mensalidades. A rotina diária (`platform:expire-addons`, às 05:30) encerra o que venceu.
+- **Sem direito ao domínio.** O domínio próprio deixa de abrir, sai da configuração do Traefik (sem certificado) e os links voltam ao endereço da plataforma, que continua funcionando.
+- **Cortesia.** Em *Admin › Profissionais*, a ação **Dar domínio próprio (cortesia)** libera sem cobrança, até você retirar.
+- **Receita.** O domínio vendido entra na receita recorrente do painel do admin.
+- **Verificação de disponibilidade.** Em *Domínio*, o botão **Verificar disponibilidade** consulta o RDAP (Registro.br para `.br`, `rdap.org` para os demais) e responde se o domínio parece livre, já está registrado (com o vencimento) ou não foi possível consultar. O resultado fica 10 minutos em cache e o botão tem limite de consultas por minuto. "Livre" é indicação: a agência confirma no registro. O pedido de "registrar para mim" é barrado quando o RDAP mostra que o domínio já tem dono; se o RDAP estiver fora do ar, o pedido segue e a agência confere.
+
 ## 7. Problemas comuns
 
 | Sintoma no log | Causa | Solução |
