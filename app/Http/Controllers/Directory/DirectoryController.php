@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Directory;
 use App\Domains\Directory\DirectoryListings;
 use App\Domains\Directory\DirectoryReviews;
 use App\Domains\Directory\ListingHours;
+use App\Domains\Directory\Seo;
+use App\Domains\Growth\ListingStats;
 use App\Http\Controllers\Controller;
 use App\Models\City;
 use App\Models\DirectoryListing;
@@ -16,6 +18,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -28,6 +32,8 @@ final class DirectoryController extends Controller
     public function __construct(
         private readonly DirectoryListings $listings,
         private readonly DirectoryReviews $reviews,
+        private readonly ListingStats $stats,
+        private readonly Seo $seo,
     ) {}
 
     /** Página inicial: todas as cidades. ?cidade=slug antigo vira a URL da cidade. */
@@ -42,9 +48,59 @@ final class DirectoryController extends Controller
         return $this->listing($request, null);
     }
 
-    public function city(Request $request, string $city): View
+    /**
+     * /sorocaba-sp, /sorocaba-sp/centro (bairro) e /sorocaba-sp/tipo/nuru.
+     * ?bairro= e ?tipo= antigos viram o endereço limpo.
+     */
+    public function city(Request $request, string $city): View|RedirectResponse
     {
-        return $this->listing($request, City::query()->where('slug', $city)->firstOrFail());
+        return $this->cityPage($request, $city, null, null);
+    }
+
+    public function neighborhood(Request $request, string $city, string $neighborhood): View|RedirectResponse
+    {
+        return $this->cityPage($request, $city, $neighborhood, null);
+    }
+
+    public function type(Request $request, string $city, string $type): View|RedirectResponse
+    {
+        return $this->cityPage($request, $city, null, $type);
+    }
+
+    private function cityPage(Request $request, string $city, ?string $neighborhood, ?string $type): View|RedirectResponse
+    {
+        $cityModel = City::query()->where('slug', $city)->firstOrFail();
+        $hood = $neighborhood !== null
+            ? Neighborhood::query()->where('city_id', $cityModel->id)->where('slug', $neighborhood)->firstOrFail()
+            : null;
+        $kind = $type !== null ? MassageType::query()->where('slug', $type)->firstOrFail() : null;
+
+        if ($hood === null && $kind === null) {
+            $queryHood = $request->string('bairro')->toString();
+            $queryKind = $request->string('tipo')->toString();
+
+            if ($queryHood !== '' && $queryKind === ''
+                && Neighborhood::query()->where('city_id', $cityModel->id)->where('slug', $queryHood)->exists()) {
+                return redirect()->route('directory.city.neighborhood', [$cityModel->slug, $queryHood, ...$request->except('bairro')], 301);
+            }
+
+            if ($queryKind !== '' && $queryHood === ''
+                && MassageType::query()->where('slug', $queryKind)->exists()) {
+                return redirect()->route('directory.city.type', [$cityModel->slug, $queryKind, ...$request->except('tipo')], 301);
+            }
+        }
+
+        return $this->listing($request, $cityModel, $hood, $kind);
+    }
+
+    public function sitemap(): Response
+    {
+        return response($this->seo->sitemap(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    public function robots(): Response
+    {
+        return response($this->seo->robots(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     /** Busca do topo: leva para a cidade digitada. */
@@ -68,10 +124,14 @@ final class DirectoryController extends Controller
     {
         $listing = DirectoryListing::query()->visible()->with(['city', 'neighborhood', 'types', 'tenant'])->where('slug', $slug)->firstOrFail();
         $listing->incrementQuietly('views');
+        $this->stats->record($listing, ListingStats::VIEWS);
+
+        $prices = $this->listings->priceTable($listing);
 
         return view('directory.show', [
             'listing' => $listing,
-            'prices' => $this->listings->priceTable($listing),
+            'schemas' => $this->seo->profileSchemas($listing, $prices),
+            'prices' => $prices,
             'hours' => ListingHours::forTenant($listing->tenant_id),
             'reviews' => $listing->reviews()->where('status', DirectoryReview::APPROVED)->latest()->limit(30)->get(),
             'hasWhatsapp' => Phone::whatsapp($listing->tenant->whatsapp) !== null,
@@ -83,6 +143,7 @@ final class DirectoryController extends Controller
     {
         $listing = DirectoryListing::query()->visible()->with('tenant')->where('slug', $slug)->firstOrFail();
         $listing->incrementQuietly('booking_clicks');
+        $this->stats->record($listing, ListingStats::BOOKING);
 
         return redirect()->away($listing->tenant->url('/agendar').'?'.$this->utm($listing), 302);
     }
@@ -95,6 +156,7 @@ final class DirectoryController extends Controller
         abort_if($digits === null, 404);
 
         $listing->incrementQuietly('whatsapp_clicks');
+        $this->stats->record($listing, ListingStats::WHATSAPP);
         $text = 'Olá, '.$listing->title.'! Vi seu anúncio no diretório e gostaria de mais informações.';
 
         return redirect()->away('https://wa.me/'.$digits.'?text='.rawurlencode($text), 302);
@@ -128,9 +190,18 @@ final class DirectoryController extends Controller
             ->with('success', 'Obrigado! Sua avaliação vai aparecer depois da conferência da equipe.');
     }
 
-    private function listing(Request $request, ?City $city): View
+    private function listing(Request $request, ?City $city, ?Neighborhood $hood = null, ?MassageType $kind = null): View
     {
         $f = $this->filters($request);
+
+        // Bairro e tipo vindos do endereço limpo valem como filtro.
+        if ($hood !== null) {
+            $f['bairro'] = $hood->slug;
+        }
+
+        if ($kind !== null) {
+            $f['tipo'] = $kind->slug;
+        }
 
         $query = DirectoryListing::query()
             ->visible()
@@ -167,7 +238,8 @@ final class DirectoryController extends Controller
             'menor' => $query->orderByRaw('price_from_cents is null')->orderBy('price_from_cents'),
             'maior' => $query->orderByDesc('price_from_cents'),
             // Relevância: disponível agora, verificada, mais bem avaliada, mais nova.
-            default => $query->orderByRaw('case when available_until > ? then 0 else 1 end', [now()])
+            default => $query->orderByRaw('case when boosted_until > ? then 0 else 1 end', [now()])
+                ->orderByRaw('case when available_until > ? then 0 else 1 end', [now()])
                 ->orderByRaw('case when verified_at is null then 1 else 0 end')
                 ->orderByDesc('rating_avg')
                 ->orderByDesc('published_at'),
@@ -190,7 +262,17 @@ final class DirectoryController extends Controller
             ->limit(12)
             ->get();
 
+        $activeFilters = count(array_filter([$f['verificadas'], $f['disponivel'], $f['video'], $f['avaliacoes'], $kind === null ? $f['tipo'] : '', $f['valor'], ...$f['local'], ...$f['pagamento']]));
+        $indexable = $activeFilters === 0
+            && $f['ordem'] === 'relevancia'
+            && ! $request->query('page')
+            && ($f['bairro'] === '' || $hood !== null)
+            && ($f['tipo'] === '' || $kind !== null);
+
         return view('directory.home', [
+            'seo' => $this->pageSeo($city, $hood, $kind, $listings, $indexable),
+            'hood' => $hood,
+            'kind' => $kind,
             'city' => $city,
             'listings' => $listings,
             'neighborhoods' => $neighborhoods,
@@ -198,8 +280,55 @@ final class DirectoryController extends Controller
             'types' => MassageType::query()->orderBy('sort_order')->orderBy('name')->get(),
             'filters' => $f,
             'stories' => $this->stories($city),
-            'activeFilters' => count(array_filter([$f['verificadas'], $f['disponivel'], $f['video'], $f['avaliacoes'], $f['tipo'], $f['valor'], ...$f['local'], ...$f['pagamento']])),
+            'activeFilters' => $activeFilters,
         ]);
+    }
+
+    /**
+     * Título, descrição, texto, perguntas e dados estruturados da página.
+     *
+     * @param  LengthAwarePaginator<int, DirectoryListing>  $listings
+     * @return array<string, mixed>
+     */
+    private function pageSeo(?City $city, ?Neighborhood $hood, ?MassageType $kind, LengthAwarePaginator $listings, bool $indexable): array
+    {
+        $about = $this->seo->about($city, $hood, $kind);
+        $label = $kind !== null ? 'Massagem '.$kind->name : 'Massagistas';
+        $uf = $city?->state;
+
+        if ($city === null) {
+            $title = 'Diretório de massagistas · '.config('app.name');
+            $description = 'Encontre profissionais de massagem perto de você: fotos, valores, horários e avaliações.';
+            $heading = ['pre' => 'Encontre a sua ', 'em' => 'experiência', 'post' => ''];
+            $canonical = route('directory.home');
+            $crumbs = [['name' => 'Início', 'url' => $canonical]];
+        } elseif ($hood !== null) {
+            $title = "{$label} em {$hood->name}, {$city->name} – {$uf} · Diretório";
+            $description = "{$label} em {$hood->name}, {$city->name}: fotos, valores, horários e avaliações. Agende direto com a profissional.";
+            $heading = ['pre' => "{$label} em ", 'em' => $hood->name, 'post' => ', '.$city->name];
+            $canonical = route('directory.city.neighborhood', [$city->slug, $hood->slug]);
+            $crumbs = [['name' => 'Início', 'url' => route('directory.home')], ['name' => $city->name, 'url' => route('directory.city', $city->slug)], ['name' => $hood->name, 'url' => $canonical]];
+        } elseif ($kind !== null) {
+            $title = "{$label} em {$city->name} – {$uf} · Diretório";
+            $description = "{$label} em {$city->name}: perfis com fotos, valores, horários e avaliações. Agende direto com a profissional.";
+            $heading = ['pre' => 'Massagem ', 'em' => $kind->name, 'post' => " em {$city->name}, {$uf}"];
+            $canonical = route('directory.city.type', [$city->slug, $kind->slug]);
+            $crumbs = [['name' => 'Início', 'url' => route('directory.home')], ['name' => $city->name, 'url' => route('directory.city', $city->slug)], ['name' => $kind->name, 'url' => $canonical]];
+        } else {
+            $title = "Massagistas em {$city->name} – {$uf} · Diretório";
+            $description = "Profissionais de massagem em {$city->name} – {$uf}: fotos, valores, horários e avaliações. Agende direto com a profissional.";
+            $heading = ['pre' => 'Massagistas em ', 'em' => $city->name, 'post' => ", {$uf}"];
+            $canonical = route('directory.city', $city->slug);
+            $crumbs = [['name' => 'Início', 'url' => route('directory.home')], ['name' => $city->name, 'url' => $canonical]];
+        }
+
+        $schemas = $this->seo->cityPageSchemas($listings->items(), $crumbs);
+
+        if ($indexable && $about['count'] > 0) {
+            $schemas[] = $this->seo->faqSchema($about);
+        }
+
+        return compact('title', 'description', 'heading', 'canonical', 'indexable', 'about', 'schemas');
     }
 
     /**
@@ -214,6 +343,7 @@ final class DirectoryController extends Controller
             ->visible()
             ->whereNotNull('cover_path')
             ->when($city !== null, fn (Builder $q) => $q->where('city_id', $city?->id))
+            ->orderByRaw('case when boosted_until > ? then 0 else 1 end', [now()])
             ->orderByRaw('case when available_until > ? then 0 else 1 end', [now()])
             ->orderByRaw('case when verified_at is null then 1 else 0 end')
             ->orderByDesc('rating_avg')

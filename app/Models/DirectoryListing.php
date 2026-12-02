@@ -47,6 +47,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $rating_avg
  * @property int $rating_count
  * @property int $whatsapp_clicks
+ * @property Carbon|null $boosted_until
  * @property-read City|null $city
  * @property-read Neighborhood|null $neighborhood
  * @property-read Tenant $tenant
@@ -123,6 +124,7 @@ class DirectoryListing extends Model
             'videos' => 'array',
             'verified_at' => 'datetime',
             'available_until' => 'datetime',
+            'boosted_until' => 'datetime',
             'rating_count' => 'integer',
             'whatsapp_clicks' => 'integer',
         ];
@@ -201,6 +203,11 @@ class DirectoryListing extends Model
     public function isAvailableNow(): bool
     {
         return $this->available_until !== null && $this->available_until->isFuture();
+    }
+
+    public function isBoosted(): bool
+    {
+        return $this->boosted_until !== null && $this->boosted_until->isFuture();
     }
 
     public function rating(): float

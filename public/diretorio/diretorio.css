@@ -468,3 +468,21 @@ button.ph { cursor: zoom-in; }
 :root[data-theme="light"] .price-card { background: linear-gradient(180deg, #fff, #fff4f6); }
 :root[data-theme="light"] .stars { color: #e0a94f; }
 :root[data-theme="light"] .menu-btn span { background: var(--accent); }
+
+/* Destaque pago */
+.tag--boost { background: var(--btn-grad); color: var(--on-accent); border-color: transparent; }
+.card--boost { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .55), var(--shadow-card); }
+.story--boost .story__name { color: var(--accent-text); font-weight: 600; }
+.head__status .tag--boost { padding: .3rem .75rem; }
+
+/* Texto da página e perguntas frequentes */
+.seo { border-top: 1px solid var(--line-soft); margin-top: 2.4rem; padding-top: 1.8rem; max-width: 78ch; }
+.seo h2 { color: var(--accent); }
+.seo p { margin-bottom: .8rem; }
+.faq { margin-top: 1.2rem; display: grid; gap: .5rem; }
+.faq details { border: 1px solid var(--line-soft); border-radius: var(--r-md); padding: .85rem 1.1rem; background: var(--surface); }
+.faq summary { cursor: pointer; font-weight: 500; color: var(--heading); list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--accent); font-size: 1.2rem; line-height: 1; }
+.faq details[open] summary::after { content: "–"; }
+.faq details p { margin: .7rem 0 0; color: var(--muted); }

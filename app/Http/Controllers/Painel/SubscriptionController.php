@@ -30,7 +30,7 @@ final class SubscriptionController extends Controller
             ->limit(24)
             ->get();
 
-        $due = $invoices->first(fn (PlatformInvoice $i): bool => $i->status->isPayable());
+        $due = $invoices->first(fn (PlatformInvoice $i): bool => ! $i->isBoost() && $i->status->isPayable());
 
         return Inertia::render('Painel/Subscription/Index', [
             'subscription' => [
@@ -78,6 +78,7 @@ final class SubscriptionController extends Controller
 
         // A fatura do próximo ciclo, se já foi gerada, deixa de valer.
         PlatformInvoice::query()
+            ->subscription()
             ->where('tenant_id', $tenant->id)
             ->where('status', InvoiceStatus::Open)
             ->whereDate('due_date', '>=', $tenant->next_charge_date?->toDateString() ?? now()->toDateString())

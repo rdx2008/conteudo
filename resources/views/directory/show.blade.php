@@ -22,6 +22,12 @@
 @section('title', $listing->title.($cityName ? ' · Massagista em '.$cityName : '').' · Diretório')
 @section('description', \Illuminate\Support\Str::limit($listing->tagline ?: (string) $listing->description, 160))
 @section('canonical', route('directory.show', $listing->slug))
+
+@push('head')
+@foreach ($schemas as $schema)
+<script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endforeach
+@endpush
 @if ($listing->coverUrl())
     @section('og_image', $listing->coverUrl())
 @endif
@@ -64,6 +70,7 @@
         <div class="main">
             <header class="head">
                 <div class="head__status">
+                    @if ($listing->isBoosted())<span class="tag tag--boost">✦ Destaque</span>@endif
                     @if ($listing->isAvailableNow())<span class="dot">Disponível agora</span>@endif
                     <span class="muted">Atualizado {{ $listing->updated_at?->diffForHumans() }}</span>
                 </div>

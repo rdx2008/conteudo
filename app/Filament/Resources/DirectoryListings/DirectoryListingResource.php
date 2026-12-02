@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DirectoryListings;
 
 use App\Domains\Directory\DirectoryListings;
+use App\Domains\Growth\Boosts;
 use App\Enums\ListingStatus;
 use App\Filament\Resources\DirectoryListings\Pages\ListDirectoryListings;
 use App\Models\DirectoryListing;
@@ -10,6 +11,7 @@ use App\Support\Tenancy\TenantScope;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -67,6 +69,7 @@ class DirectoryListingResource extends Resource
                 TextColumn::make('location')->label('Local')->state(fn (DirectoryListing $r): string => $r->location()),
                 TextColumn::make('status')->label('Situação')->badge(),
                 IconColumn::make('verified_at')->label('Verificada')->boolean()->state(fn (DirectoryListing $r): bool => $r->isVerified()),
+                TextColumn::make('boosted_until')->label('Destaque até')->dateTime('d/m/Y H:i')->placeholder('—')->sortable(),
                 IconColumn::make('auto_hidden')->label('Oculto (suspensão)')->boolean(),
                 TextColumn::make('views')->label('Visitas')->numeric()->sortable(),
                 TextColumn::make('booking_clicks')->label('Agendar')->numeric()->sortable(),
@@ -89,6 +92,14 @@ class DirectoryListingResource extends Resource
                     ->visible(fn (DirectoryListing $r): bool => in_array($r->status, [ListingStatus::Pending, ListingStatus::Published], true))
                     ->schema([Textarea::make('reason')->label('Motivo (a profissional vê)')->required()->maxLength(255)])
                     ->action(fn (DirectoryListing $r, array $data) => app(DirectoryListings::class)->reject($r, (string) $data['reason'])),
+                // Cortesia: destaque sem cobrança (parceria, compensação).
+                Action::make('courtesy')
+                    ->label('Dar destaque')
+                    ->icon(Heroicon::OutlinedSparkles)
+                    ->color('warning')
+                    ->visible(fn (DirectoryListing $r): bool => $r->status === ListingStatus::Published)
+                    ->schema([TextInput::make('days')->label('Dias de destaque')->numeric()->required()->minValue(1)->maxValue(365)->default(7)])
+                    ->action(fn (DirectoryListing $r, array $data) => app(Boosts::class)->grantCourtesy($r, (int) $data['days'])),
                 // Selo "verificada": a agência confere documento e fotos fora do sistema.
                 Action::make('verify')
                     ->label(fn (DirectoryListing $r): string => $r->isVerified() ? 'Tirar selo' : 'Verificar')

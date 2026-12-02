@@ -4,8 +4,15 @@
     use App\Models\DirectoryListing;
     use App\Support\Phone;
     $platformUrl = (app()->isProduction() ? 'https' : request()->getScheme()).'://'.config('platform.hosts.platform').(request()->getPort() && ! in_array(request()->getPort(), [80, 443], true) ? ':'.request()->getPort() : '');
-    $baseRoute = $city !== null ? route('directory.city', $city->slug) : route('directory.home');
+    $baseRoute = match (true) {
+        $city !== null && $hood !== null => route('directory.city.neighborhood', [$city->slug, $hood->slug]),
+        $city !== null && $kind !== null => route('directory.city.type', [$city->slug, $kind->slug]),
+        $city !== null => route('directory.city', $city->slug),
+        default => route('directory.home'),
+    };
+    $cityUrl = $city !== null ? route('directory.city', $city->slug) : route('directory.home');
     $current = array_filter(request()->query(), fn ($v) => $v !== null && $v !== '' && $v !== []);
+    $withoutPath = fn (array $drop = []) => http_build_query(array_filter(\Illuminate\Support\Arr::except($current, array_merge(['page'], $drop)), fn ($v) => $v !== null && $v !== '' && $v !== []));
     $keep = fn (array $merge = [], array $drop = []) => $baseRoute.'?'.http_build_query(array_filter(
         array_merge(\Illuminate\Support\Arr::except($current, array_merge(['page'], $drop)), $merge),
         fn ($v) => $v !== null && $v !== '' && $v !== [],
@@ -23,14 +30,18 @@
     ];
 @endphp
 
-@section('title', $city !== null ? 'Massagistas em '.$city->name.' – '.$city->state.' · Diretório' : 'Diretório de massagistas · '.config('app.name'))
-@section('description', $city !== null
-    ? 'Profissionais de massagem em '.$city->name.' – '.$city->state.': fotos, valores, horários e avaliações. Agende direto com a profissional.'
-    : 'Encontre profissionais de massagem perto de você: fotos, valores, horários e avaliações.')
-@section('canonical', $baseRoute)
-@if ($filters['bairro'] !== '' || $filters['tipo'] !== '' || $activeFilters > 0 || request('page'))
+@section('title', $seo['title'])
+@section('description', $seo['description'])
+@section('canonical', $seo['canonical'])
+@if (! $seo['indexable'])
     @section('robots', 'noindex,follow')
 @endif
+
+@push('head')
+@foreach ($seo['schemas'] as $schema)
+<script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endforeach
+@endpush
 
 @section('content')
 <main id="conteudo" class="wrap">
@@ -41,7 +52,13 @@
             <span aria-hidden="true">/</span>
             <span>{{ $city->state }}</span>
             <span aria-hidden="true">/</span>
-            <span aria-current="page">{{ $city->name }}</span>
+            @if ($hood !== null || $kind !== null)
+                <a href="{{ $cityUrl }}">{{ $city->name }}</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{{ $hood?->name ?? $kind?->name }}</span>
+            @else
+                <span aria-current="page">{{ $city->name }}</span>
+            @endif
         @endif
     </nav>
 
@@ -51,20 +68,14 @@
 
     <header class="hero">
         <span class="kicker">Diretório</span>
-        <h1 class="list-title">
-            @if ($city !== null)
-                Massagistas em <em>{{ $city->name }}</em>, {{ $city->state }}
-            @else
-                Encontre a sua <em>experiência</em>
-            @endif
-        </h1>
+        <h1 class="list-title">{{ $seo['heading']['pre'] }}<em>{{ $seo['heading']['em'] }}</em>{{ $seo['heading']['post'] }}</h1>
         <p class="muted">{{ $listings->total() }} {{ $listings->total() === 1 ? 'perfil ativo' : 'perfis ativos' }}{{ $city !== null ? '' : ' em todas as cidades' }} · atendimento com hora marcada</p>
     </header>
 
     @if ($stories->isNotEmpty())
         <nav class="stories" aria-label="Destaques">
             @foreach ($stories as $s)
-                <a class="story @if ($s->isAvailableNow()) story--live @endif" href="{{ route('directory.show', $s->slug) }}">
+                <a class="story @if ($s->isBoosted()) story--boost @endif @if ($s->isAvailableNow()) story--live @endif" href="{{ route('directory.show', $s->slug) }}">
                     <span class="story__ring"><img class="story__img" src="{{ $s->coverUrl() }}" alt="" loading="lazy"></span>
                     <span class="story__name">{{ \Illuminate\Support\Str::before($s->title, ' ') }}</span>
                 </a>
@@ -76,9 +87,9 @@
         <details class="bairros" @if ($filters['bairro'] !== '') open @endif>
             <summary>Busque por bairros</summary>
             <nav class="chips" aria-label="Filtrar por bairro">
-                <a class="chip" href="{{ $keep([], ['bairro']) }}" @if ($filters['bairro'] === '') aria-current="true" @endif>Todos</a>
+                <a class="chip" href="{{ $cityUrl }}{{ $withoutPath(['bairro']) !== '' ? '?'.$withoutPath(['bairro']) : '' }}" @if ($filters['bairro'] === '') aria-current="true" @endif>Todos</a>
                 @foreach ($neighborhoods as $n)
-                    <a class="chip" href="{{ $keep(['bairro' => $n->slug]) }}" @if ($filters['bairro'] === $n->slug) aria-current="true" @endif>{{ $n->name }}</a>
+                    <a class="chip" href="{{ route('directory.city.neighborhood', [$city->slug, $n->slug]) }}{{ $withoutPath(['bairro']) !== '' ? '?'.$withoutPath(['bairro']) : '' }}" @if ($filters['bairro'] === $n->slug) aria-current="true" @endif>{{ $n->name }}</a>
                 @endforeach
             </nav>
         </details>
@@ -132,7 +143,7 @@
             <button class="filters__close" type="button" aria-label="Fechar filtros">×</button>
         </div>
 
-        @if ($filters['bairro'] !== '')<input type="hidden" name="bairro" value="{{ $filters['bairro'] }}">@endif
+        @if ($filters['bairro'] !== '' && $hood === null)<input type="hidden" name="bairro" value="{{ $filters['bairro'] }}">@endif
         <input type="hidden" name="ordem" value="{{ $filters['ordem'] === 'relevancia' ? '' : $filters['ordem'] }}">
 
         <fieldset class="fgroup">
@@ -194,7 +205,7 @@
                 @foreach ($listings as $a)
                     @php($photos = 1 + count($a->photos ?? []))
                     @php($wa = Phone::whatsapp($a->tenant->whatsapp) !== null)
-                    <li class="card">
+                    <li class="card @if ($a->isBoosted()) card--boost @endif">
                         <a class="card__link" href="{{ route('directory.show', $a->slug) }}">
                             <div class="card__media">
                                 @if ($a->coverUrl())
@@ -203,6 +214,7 @@
                                     <span class="ph__icon" aria-hidden="true"></span>
                                 @endif
                                 <div class="card__tags">
+                                    @if ($a->isBoosted())<span class="tag tag--boost">✦ Destaque</span>@endif
                                     @if ($a->isAvailableNow())<span class="tag tag--live">Disponível</span>@endif
                                     @if (! empty($a->videos))<span class="tag">Vídeo</span>@endif
                                 </div>
@@ -275,6 +287,23 @@
                     <a href="{{ $listings->nextPageUrl() ?? '#' }}" class="pager__step" @if (! $listings->hasMorePages()) aria-disabled="true" @endif>Próxima</a>
                 </nav>
             @endif
+        @endif
+
+        @if ($seo['about']['count'] > 0 && $seo['indexable'])
+            <section class="seo" aria-labelledby="sobre">
+                <h2 id="sobre">Massagistas {{ $seo['about']['place'] }}</h2>
+                @foreach ($seo['about']['paragraphs'] as $paragraph)
+                    <p>{{ $paragraph }}</p>
+                @endforeach
+                <div class="faq">
+                    @foreach ($seo['about']['faq'] as $item)
+                        <details>
+                            <summary>{{ $item['q'] }}</summary>
+                            <p>{{ $item['a'] }}</p>
+                        </details>
+                    @endforeach
+                </div>
+            </section>
         @endif
 
         @if ($otherCities->isNotEmpty())

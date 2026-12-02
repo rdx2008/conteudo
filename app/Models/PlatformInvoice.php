@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\InvoiceStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,6 +28,7 @@ use Illuminate\Support\Str;
  * @property int $total_cents
  * @property InvoiceStatus $status
  * @property Carbon|null $paid_at
+ * @property string $kind subscription | boost
  * @property-read Tenant $tenant
  */
 class PlatformInvoice extends Model
@@ -41,7 +43,12 @@ class PlatformInvoice extends Model
         'total_cents',
         'status',
         'paid_at',
+        'kind',
     ];
+
+    public const SUBSCRIPTION = 'subscription';
+
+    public const BOOST = 'boost';
 
     protected $hidden = ['token'];
 
@@ -65,6 +72,21 @@ class PlatformInvoice extends Model
             'status' => InvoiceStatus::class,
             'paid_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Só as faturas de mensalidade (o ciclo de cobrança ignora destaque).
+     *
+     * @param  Builder<PlatformInvoice>  $query
+     */
+    public function scopeSubscription($query): void
+    {
+        $query->where('kind', self::SUBSCRIPTION);
+    }
+
+    public function isBoost(): bool
+    {
+        return $this->kind === self::BOOST;
     }
 
     /** @return BelongsTo<Tenant, $this> */

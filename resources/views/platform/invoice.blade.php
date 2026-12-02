@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Mensalidade '.$invoice->number.' · '.config('app.name'))
+@section('title', ($invoice->isBoost() ? 'Destaque ' : 'Mensalidade ').$invoice->number.' · '.config('app.name'))
 
 @use('App\Enums\InvoiceStatus')
 
@@ -13,7 +13,7 @@
 @section('content')
     <main class="mx-auto max-w-xl px-5 py-10 sm:py-16">
         <p class="text-sm font-semibold uppercase tracking-widest text-accent">{{ config('app.name') }}</p>
-        <h1 class="mt-2 font-display text-4xl font-semibold">Mensalidade</h1>
+        <h1 class="mt-2 font-display text-4xl font-semibold">{{ $invoice->isBoost() ? 'Destaque no diretório' : 'Mensalidade' }}</h1>
         <p class="mt-1 text-ink-muted">{{ $tenant->name }}</p>
 
         @if (session('success'))

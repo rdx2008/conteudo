@@ -26,7 +26,17 @@ Route::post('/anuncio/{slug}/avaliar/{token}', [DirectoryController::class, 'rev
     ->middleware('throttle:public-booking')
     ->name('review.store');
 
-// Página da cidade: /sorocaba-sp. Por último, para não capturar as rotas acima.
+Route::get('/sitemap.xml', [DirectoryController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [DirectoryController::class, 'robots'])->name('robots');
+
+// Páginas por cidade, bairro e tipo: /sorocaba-sp, /sorocaba-sp/centro e
+// /sorocaba-sp/tipo/nuru. Por último, para não capturar as rotas acima.
+Route::get('/{city}/tipo/{type}', [DirectoryController::class, 'type'])
+    ->where(['city' => '[a-z0-9-]+-[a-z]{2}', 'type' => '[a-z0-9-]+'])
+    ->name('city.type');
+Route::get('/{city}/{neighborhood}', [DirectoryController::class, 'neighborhood'])
+    ->where(['city' => '[a-z0-9-]+-[a-z]{2}', 'neighborhood' => '[a-z0-9-]+'])
+    ->name('city.neighborhood');
 Route::get('/{city}', [DirectoryController::class, 'city'])
     ->where('city', '[a-z0-9-]+-[a-z]{2}')
     ->name('city');

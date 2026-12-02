@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\VerificationFileController;
 use App\Support\Tenancy\HostPattern;
 use Illuminate\Support\Facades\Route;
 
@@ -33,3 +34,11 @@ Route::domain('{'.HostPattern::PARAMETER.'}')
     ->where([HostPattern::PARAMETER => HostPattern::tenant()])
     ->middleware('tenant')
     ->group(base_path('routes/tenant.php'));
+
+// Documentos de verificação: só o super admin, por link assinado de poucos minutos.
+Route::domain(config('platform.hosts.admin'))
+    ->middleware('signed')
+    ->get('/verificacoes/{verification}/{kind}', VerificationFileController::class)
+    ->whereNumber('verification')
+    ->where('kind', 'documento|selfie')
+    ->name('admin.verification.file');

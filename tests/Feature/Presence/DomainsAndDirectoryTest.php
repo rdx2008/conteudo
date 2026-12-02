@@ -246,7 +246,8 @@ it('filtra por cidade e tipo e pagina de 24 em 24', function () {
     // Endereço antigo (?cidade=) vira a página da cidade.
     $this->get(hostUrl('directory', '?cidade=sao-paulo-sp&bairro=moema'))->assertRedirect(hostUrl('directory', 'sao-paulo-sp?bairro=moema'));
     $this->get(hostUrl('directory', 'sao-paulo-sp'))->assertSee('Ana Massagens')->assertDontSee('Bia Massagens');
-    $this->get(hostUrl('directory', 'sao-paulo-sp?bairro=moema'))->assertSee('Ana Massagens');
+    $this->get(hostUrl('directory', 'sao-paulo-sp?bairro=moema'))->assertRedirect(hostUrl('directory', 'sao-paulo-sp/moema'));
+    $this->get(hostUrl('directory', 'sao-paulo-sp/moema'))->assertSee('Ana Massagens');
 
     expect(DirectoryListing::PER_PAGE)->toBe(24);
 });

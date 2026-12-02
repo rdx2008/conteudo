@@ -2,6 +2,7 @@
 
 namespace App\Domains\Platform\Billing;
 
+use App\Domains\Growth\Boosts;
 use App\Domains\Messaging\PlatformNotifier;
 use App\Domains\Payments\Asaas\AsaasException;
 use App\Domains\Payments\CheckoutException;
@@ -41,6 +42,7 @@ final class PlatformBilling
         $due = CarbonImmutable::instance($dueDate)->startOfDay();
 
         $existing = PlatformInvoice::query()
+            ->subscription()
             ->where('tenant_id', $tenant->id)
             ->whereDate('due_date', $due->toDateString())
             ->where('status', '!=', InvoiceStatus::Canceled)
@@ -143,7 +145,7 @@ final class PlatformBilling
                 billingType: $method->asaasBillingType(),
                 amountCents: $invoice->total_cents,
                 dueDate: $due->toDateString(),
-                description: 'Mensalidade '.$invoice->number.' · '.$tenant->name,
+                description: ($invoice->isBoost() ? 'Destaque no diretório ' : 'Mensalidade ').$invoice->number.' · '.$tenant->name,
                 externalReference: 'platform_invoice:'.$invoice->id,
             );
 
@@ -180,8 +182,9 @@ final class PlatformBilling
     public function markPaid(PlatformInvoice $invoice, ?Payment $payment = null, array $raw = [], string $reason = 'Mensalidade paga'): void
     {
         $newlyPaid = false;
+        $isBoost = false;
 
-        DB::transaction(function () use ($invoice, $payment, $raw, $reason, &$newlyPaid): void {
+        DB::transaction(function () use ($invoice, $payment, $raw, $reason, &$newlyPaid, &$isBoost): void {
             $locked = PlatformInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
 
             if ($payment !== null && $payment->status !== ChargeStatus::Paid) {
@@ -195,6 +198,15 @@ final class PlatformBilling
             $locked->forceFill(['status' => InvoiceStatus::Paid, 'paid_at' => CarbonImmutable::now()])->save();
             $newlyPaid = true;
 
+            // Destaque no diretório: liga o destaque e pronto, sem mexer
+            // no ciclo nem no status da assinatura.
+            if ($locked->isBoost()) {
+                $isBoost = true;
+                app(Boosts::class)->activate($locked);
+
+                return;
+            }
+
             $tenant = Tenant::query()->whereKey($locked->tenant_id)->lockForUpdate()->firstOrFail();
 
             // Próximo vencimento: um mês depois do que foi pago.
@@ -205,6 +217,7 @@ final class PlatformBilling
             }
 
             $stillOwing = PlatformInvoice::query()
+                ->subscription()
                 ->where('tenant_id', $tenant->id)
                 ->where('status', InvoiceStatus::Overdue)
                 ->exists();
@@ -216,7 +229,7 @@ final class PlatformBilling
 
         $this->cancelOtherCharges($invoice, $payment);
 
-        if ($newlyPaid && $invoice->total_cents > 0) {
+        if ($newlyPaid && ! $isBoost && $invoice->total_cents > 0) {
             DB::afterCommit(fn () => app(PlatformNotifier::class)->paymentReceived($invoice->refresh()));
         }
     }

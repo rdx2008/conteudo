@@ -88,3 +88,9 @@ Schedule::command('backup:verify --restore')
     ->when(fn (): bool => (bool) config('platform.backup.enabled') && filled(config('platform.backup.verify_database')))
     ->withoutOverlapping()
     ->onOneServer();
+
+// Diretório (Fase 10): encerra destaques vencidos.
+Schedule::command('directory:expire-boosts')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();

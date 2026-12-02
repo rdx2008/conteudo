@@ -40,6 +40,7 @@ use Illuminate\Support\Str;
  * @property string|null $cancel_reason
  * @property BookingSource $source
  * @property string|null $notes
+ * @property string|null $origin
  * @property Carbon $created_at
  * @property-read Customer $customer
  * @property-read Service $service
@@ -67,6 +68,7 @@ class Booking extends Model
         'cancel_reason',
         'source',
         'notes',
+        'origin',
     ];
 
     protected $hidden = ['manage_token'];

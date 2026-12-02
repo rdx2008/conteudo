@@ -247,6 +247,20 @@ O `launch-check` confere:
 
 Só abra o cadastro para a primeira profissional real quando ele terminar com "Tudo pronto para o lançamento".
 
+## 6.7 Crescimento do diretório (Fase 10)
+
+Não há variável nova: o redeploy cria as tabelas (planos e destaques, estatísticas, verificações) e o scheduler passa a rodar `directory:expire-boosts` de hora em hora.
+
+- **Destaque pago.** Em *Admin › Presença online › Planos de destaque* ficam 3 planos de exemplo (7, 15 e 30 dias). Ajuste nome, duração e preço, ou desative.
+  - A profissional contrata em *Anúncio no diretório*. A fatura abre na mesma página de pagamento da mensalidade (Pix ou cartão) e o destaque liga sozinho quando o pagamento é confirmado.
+  - A fatura de destaque **não entra** no ciclo da mensalidade: se não for paga, não suspende ninguém.
+  - Para dar destaque sem cobrança, use a ação **Dar destaque** em *Admin › Anúncios*.
+- **Desempenho.** A tela *Anúncio no diretório › Desempenho* mostra visitas, cliques e agendamentos vindos do diretório. Robôs e prévias de link não contam.
+- **Verificação de perfil.** A fila fica em *Admin › Presença online › Verificações*.
+  - Documento e selfie ficam no disco privado (`storage/app/private`, volume persistente) e são apagados assim que você aprova ou recusa. Só o super admin os vê, por link assinado de 10 minutos.
+  - O selo de verificada continua podendo ser dado ou retirado à mão em *Anúncios*.
+- **Google.** Cadastre `https://DIRECTORY_HOST/sitemap.xml` no Google Search Console. As páginas `/cidade-uf/bairro` e `/cidade-uf/tipo/tipo` só entram no mapa quando têm perfil publicado.
+
 ## 7. Problemas comuns
 
 | Sintoma no log | Causa | Solução |

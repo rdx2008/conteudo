@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Domains\Directory\DirectoryListings;
 use App\Domains\Directory\DirectoryReviews;
+use App\Domains\Growth\Boosts;
 use App\Domains\Platform\Actions\CreateTenant;
 use App\Domains\Scheduling\Availability;
 use App\Domains\Scheduling\BookingService;
@@ -27,6 +28,7 @@ use App\Models\WorkingHour;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -54,7 +56,7 @@ class DemoSeeder extends Seeder
 
         // Só o plano Completo tem o diretório: a Ana e mais algumas para a
         // vitrine não abrir com um único perfil.
-        $this->demoListing('ana', ['hue' => 38]);
+        $this->demoListing('ana', ['hue' => 38, 'boost' => 7]);
 
         foreach (self::DIRECTORY_PROFILES as $slug => $profile) {
             $this->demoTenant($slug, $profile['name'], 'Completo', [
@@ -76,7 +78,7 @@ class DemoSeeder extends Seeder
         'duda' => ['name' => 'Duda Lima', 'city' => 'Sorocaba', 'state' => 'SP', 'neighborhood' => 'Campolim', 'price' => 12000, 'hue' => 28, 'verified' => false, 'available' => false, 'photos' => 3],
         'elis' => ['name' => 'Elis Prado', 'city' => 'Sorocaba', 'state' => 'SP', 'neighborhood' => 'Jardim Europa', 'price' => 22000, 'hue' => 280, 'verified' => true, 'available' => false, 'photos' => 5],
         'fabi' => ['name' => 'Fabi Rocha', 'city' => 'São Paulo', 'state' => 'SP', 'neighborhood' => 'Moema', 'price' => 28000, 'hue' => 200, 'verified' => false, 'available' => true, 'photos' => 3],
-        'gabi' => ['name' => 'Gabi Torres', 'city' => 'São Paulo', 'state' => 'SP', 'neighborhood' => 'Jardins', 'price' => 35000, 'hue' => 15, 'verified' => true, 'available' => true, 'photos' => 6],
+        'gabi' => ['name' => 'Gabi Torres', 'city' => 'São Paulo', 'state' => 'SP', 'neighborhood' => 'Jardins', 'price' => 35000, 'hue' => 15, 'verified' => true, 'available' => true, 'photos' => 6, 'boost' => 15],
         'helo' => ['name' => 'Helô Castro', 'city' => 'Campinas', 'state' => 'SP', 'neighborhood' => 'Cambuí', 'price' => 18000, 'hue' => 160, 'verified' => true, 'available' => false, 'photos' => 4],
     ];
 
@@ -140,6 +142,13 @@ class DemoSeeder extends Seeder
                 'available_until' => ($profile['available'] ?? false) ? now()->addHours(DirectoryListing::AVAILABLE_HOURS) : null,
             ])->save();
 
+            // Destaque de cortesia, histórico de visitas e agendamentos vindos do diretório.
+            if (($profile['boost'] ?? 0) > 0) {
+                app(Boosts::class)->grantCourtesy($listing, (int) $profile['boost']);
+            }
+
+            $this->demoStats($listing);
+
             $reviews = app(DirectoryReviews::class);
             $comments = [
                 [5, 'Pontual e muito atenciosa. Saí outra pessoa.'],
@@ -158,6 +167,43 @@ class DemoSeeder extends Seeder
                 $reviews->approve($review);
             }
         });
+    }
+
+    /**
+     * 30 dias de visitas e contatos, mais visitas à noite, e alguns
+     * agendamentos marcados como vindos do diretório.
+     */
+    private function demoStats(DirectoryListing $listing): void
+    {
+        mt_srand(crc32('stats'.$listing->id));
+        $today = now((string) config('platform.default_timezone'))->startOfDay();
+        $rows = [];
+
+        for ($d = 0; $d < 30; $d++) {
+            foreach ([10, 13, 16, 19, 20, 21, 22] as $hour) {
+                $views = mt_rand(0, $hour >= 19 ? 9 : 4);
+
+                if ($views === 0) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'directory_listing_id' => $listing->id,
+                    'day' => $today->subDays($d)->toDateString(),
+                    'hour' => $hour,
+                    'views' => $views,
+                    'whatsapp_clicks' => (int) floor($views * mt_rand(0, 40) / 100),
+                    'booking_clicks' => (int) floor($views * mt_rand(0, 25) / 100),
+                ];
+            }
+        }
+
+        mt_srand();
+        DB::table('listing_stats')->where('directory_listing_id', $listing->id)->delete();
+        DB::table('listing_stats')->insert($rows);
+
+        Booking::query()->where('status', BookingStatus::Completed)->whereNull('origin')->latest('starts_at')->limit(6)->get()
+            ->each(fn (Booking $b) => $b->forceFill(['origin' => 'diretorio'])->save());
     }
 
     /**

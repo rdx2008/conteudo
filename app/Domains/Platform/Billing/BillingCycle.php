@@ -46,6 +46,7 @@ final class BillingCycle
 
         // 1. Vencidas.
         PlatformInvoice::query()
+            ->subscription()
             ->with('tenant')
             ->where('status', InvoiceStatus::Open)
             ->whereDate('due_date', '<', $today->toDateString())
@@ -58,6 +59,7 @@ final class BillingCycle
 
         // 2. Carência esgotada.
         PlatformInvoice::query()
+            ->subscription()
             ->with('tenant')
             ->where('status', InvoiceStatus::Overdue)
             ->whereDate('due_date', '<', $today->subDays($grace)->toDateString())
@@ -105,6 +107,7 @@ final class BillingCycle
         // 6. Lembretes de vencimento.
         foreach ([3, 1] as $days) {
             PlatformInvoice::query()
+                ->subscription()
                 ->with('tenant')
                 ->where('status', InvoiceStatus::Open)
                 ->where('total_cents', '>', 0)

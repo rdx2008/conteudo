@@ -2,6 +2,7 @@
 
 namespace App\Domains\Privacy;
 
+use App\Domains\Growth\Verifications;
 use App\Domains\Monetization\VaultUploads;
 use App\Domains\Platform\Audit;
 use App\Enums\TenantStatus;
@@ -68,6 +69,7 @@ final class TenantRetention
             Storage::disk('public')->deleteDirectory($dir.'/'.$tenant->id);
         }
         Storage::disk(VaultUploads::DISK)->deleteDirectory('vault/'.$tenant->id);
+        app(Verifications::class)->purge($tenant->id);
 
         $tenant->forceFill(['anonymized_at' => CarbonImmutable::now()])->save();
 

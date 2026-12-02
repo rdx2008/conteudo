@@ -43,6 +43,11 @@ final class PublicBookingController extends Controller
 
     public function index(Request $request): View
     {
+        // Veio do diretório (link "Agendar" do anúncio): lembra até o envio.
+        if ($request->query('utm_source') === 'diretorio') {
+            $request->session()->put('booking_origin', 'diretorio');
+        }
+
         $tenant = $this->current->getOrFail();
         $tz = $tenant->timezone;
         $services = Service::query()->where('is_active', true)->orderBy('name')->get();
@@ -143,6 +148,10 @@ final class PublicBookingController extends Controller
             useCredit: $useCredit,
             notes: $data['notes'] ?? null,
         );
+
+        if ($request->session()->pull('booking_origin') === 'diretorio') {
+            $booking->forceFill(['origin' => 'diretorio'])->save();
+        }
 
         // Pagamento antecipado com Asaas conectado: direto para o checkout.
         if ($booking->status === BookingStatus::PendingPayment && $this->checkout->canPayBooking($booking)) {

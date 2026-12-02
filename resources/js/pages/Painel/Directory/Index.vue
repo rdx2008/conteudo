@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PainelLayout from '../../../layouts/PainelLayout.vue';
 import Field from '../../../components/Field.vue';
 import StatusBadge from '../../../components/StatusBadge.vue';
@@ -16,6 +16,8 @@ const props = defineProps({
     maxPrices: { type: Number, required: true },
     maxSpecs: { type: Number, required: true },
     availableHours: { type: Number, required: true },
+    boost: { type: Object, required: true },
+    verification: { type: Object, required: true },
     moderated: { type: Boolean, required: true },
 });
 
@@ -55,6 +57,15 @@ function removeVideo(i) {
     if (window.confirm('Remover este vídeo?')) router.delete(`/painel/anuncio/videos/${i}`, { preserveScroll: true });
 }
 
+const verifyForm = useForm({ document: null, selfie: null });
+const sendVerification = () => verifyForm.post('/painel/anuncio/verificacao', { forceFormData: true, preserveScroll: true, onSuccess: () => verifyForm.reset() });
+
+const buying = ref(null);
+function buyBoost(plan) {
+    buying.value = plan.id;
+    router.post('/painel/anuncio/destaque', { plan: plan.id }, { onFinish: () => { buying.value = null; } });
+}
+
 const setAvailable = (on) => router.post('/painel/anuncio/disponivel', { on }, { preserveScroll: true });
 
 const publish = () => router.post('/painel/anuncio/publicar', {}, { preserveScroll: true });
@@ -71,6 +82,7 @@ const money = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currenc
 
     <PainelLayout title="Anúncio no diretório">
         <template #actions>
+            <Link href="/painel/anuncio/desempenho" class="btn-ghost">Desempenho</Link>
             <a v-if="listing.status === 'published'" :href="listing.publicUrl" target="_blank" rel="noopener" class="btn-ghost">Ver anúncio ↗</a>
             <button v-if="listing.status === 'published' || listing.status === 'pending'" type="button" class="btn-ghost" @click="unpublish">Despublicar</button>
             <button v-else type="button" class="btn-primary" @click="publish">{{ moderated ? 'Enviar para análise' : 'Publicar' }}</button>
@@ -97,6 +109,56 @@ const money = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currenc
 
             <p v-if="listing.rejectionReason" class="w-full text-sm text-danger">Motivo da recusa: {{ listing.rejectionReason }}</p>
             <p v-if="$page.props.errors?.listing" class="w-full text-sm text-danger">{{ $page.props.errors.listing }}</p>
+        </section>
+
+        <section class="card mb-6" aria-labelledby="destaque">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="max-w-xl">
+                    <h2 id="destaque" class="text-sm font-semibold uppercase tracking-widest text-accent">✦ Destaque no diretório</h2>
+                    <p class="mt-1 text-sm text-ink-muted">Seu anúncio sobe para o início da lista, ganha o selo Destaque e aparece primeiro nos círculos do topo da sua cidade. Destaques seguidos se somam.</p>
+                </div>
+                <p v-if="boost.active" class="rounded-full bg-success/10 px-3 py-1 text-sm font-medium text-success">✦ Em destaque até {{ boost.until }}</p>
+            </div>
+
+            <p v-if="$page.props.errors?.boost" class="mt-3 text-sm text-danger">{{ $page.props.errors.boost }}</p>
+            <p v-if="!boost.canBuy" class="mt-3 text-sm text-ink-muted">Publique o anúncio para poder contratar destaque.</p>
+
+            <ul v-else class="mt-4 grid gap-3 sm:grid-cols-3">
+                <li v-for="p in boost.plans" :key="p.id" class="rounded-xl border border-line p-4">
+                    <p class="text-sm font-medium">{{ p.name }}</p>
+                    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ money(p.priceCents) }}</p>
+                    <p class="text-xs text-ink-muted">{{ p.days }} dias · {{ money(Math.round(p.priceCents / p.days)) }} por dia</p>
+                    <button type="button" class="btn-primary mt-3 w-full" :disabled="buying !== null" @click="buyBoost(p)">{{ buying === p.id ? 'Abrindo…' : 'Contratar' }}</button>
+                </li>
+                <li v-if="!boost.plans.length" class="text-sm text-ink-muted">Nenhum plano de destaque disponível no momento.</li>
+            </ul>
+
+            <p v-if="boost.pendingPayUrl" class="mt-4 text-sm">Você tem um destaque aguardando pagamento. <a :href="boost.pendingPayUrl" class="text-accent underline underline-offset-4">Pagar agora</a></p>
+        </section>
+
+        <section class="card mb-6" aria-labelledby="verif">
+            <h2 id="verif" class="text-sm font-semibold uppercase tracking-widest text-accent">Verificação do perfil</h2>
+
+            <p v-if="verification.verified" class="mt-2 text-sm font-medium text-success">✓ Seu perfil está verificado. O selo aparece no anúncio.</p>
+            <template v-else>
+                <p class="mt-1 max-w-2xl text-sm text-ink-muted">O selo de verificada aumenta a confiança de quem visita e deixa você entre os primeiros nos filtros. Envie uma foto de um documento com foto e uma selfie segurando o mesmo documento. A equipe confere e <strong>apaga os arquivos assim que decidir</strong>; eles não aparecem para ninguém além da equipe.</p>
+
+                <p v-if="verification.status === 'pending'" class="mt-3 rounded-lg bg-surface p-3 text-sm">⏳ Pedido em análise. Você será avisada aqui.</p>
+                <p v-if="verification.status === 'rejected'" class="mt-3 rounded-lg border border-danger/40 p-3 text-sm text-danger">Pedido recusado: {{ verification.reason }}. Você pode enviar de novo.</p>
+                <p v-if="$page.props.errors?.verification" class="mt-3 text-sm text-danger">{{ $page.props.errors.verification }}</p>
+
+                <form v-if="verification.canSubmit" class="mt-4 grid gap-4 sm:grid-cols-2" @submit.prevent="sendVerification">
+                    <Field id="v-doc" label="Documento com foto" hint="RG ou CNH, aberto e legível. JPG, PNG ou WebP." :error="verifyForm.errors.document" v-slot="{ describedby }">
+                        <input id="v-doc" type="file" accept="image/jpeg,image/png,image/webp" class="input" required :aria-describedby="describedby" @input="verifyForm.document = $event.target.files[0]" />
+                    </Field>
+                    <Field id="v-selfie" label="Selfie segurando o documento" hint="Rosto e documento aparecendo juntos." :error="verifyForm.errors.selfie" v-slot="{ describedby }">
+                        <input id="v-selfie" type="file" accept="image/jpeg,image/png,image/webp" class="input" required :aria-describedby="describedby" @input="verifyForm.selfie = $event.target.files[0]" />
+                    </Field>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="btn-primary" :disabled="verifyForm.processing">{{ verifyForm.processing ? 'Enviando…' : 'Enviar para verificação' }}</button>
+                    </div>
+                </form>
+            </template>
         </section>
 
         <form class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" @submit.prevent="save">
