@@ -1,4 +1,18 @@
 (function () {
+    // Tema claro/escuro: lembra a escolha neste aparelho.
+    var botao = document.querySelector('[data-theme-toggle]');
+    if (!botao) return;
+    botao.addEventListener('click', function () {
+        var root = document.documentElement;
+        var claro = root.getAttribute('data-theme') !== 'light';
+        if (claro) root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', claro ? '#ffffff' : '#0a0a0a');
+        try { localStorage.setItem('diretorio_tema', claro ? 'light' : 'dark'); } catch (e) {}
+    });
+})();
+
+(function () {
     // Menu mobile
     var menuBtn = document.querySelector('.menu-btn');
     var menu = document.getElementById('menu-mobile');
@@ -129,12 +143,8 @@
 (function () {
     var form = document.getElementById('filtros');
     if (!form) return;
-    var desktop = window.matchMedia('(min-width: 901px)');
 
-    // No computador, cada filtro aplica na hora; no celular, só no "Ver resultados".
-    form.addEventListener('change', function () {
-        if (desktop.matches) form.submit();
-    });
+    // Ordenar aplica na hora, mantendo os filtros escolhidos.
     var ordem = document.querySelector('[data-sort]');
     if (ordem) {
         ordem.addEventListener('change', function () {
@@ -143,12 +153,13 @@
         });
     }
 
-    // Gaveta de filtros no celular
+    // Gaveta de filtros (em todas as telas)
     var abrir = document.querySelector('.filter-open');
     var fundo = document.querySelector('.filters-backdrop');
     if (!abrir) return;
     function set(open) {
         form.classList.toggle('is-open', open);
+        form.setAttribute('aria-hidden', String(!open));
         abrir.setAttribute('aria-expanded', String(open));
         fundo.hidden = !open;
         document.body.style.overflow = open ? 'hidden' : '';

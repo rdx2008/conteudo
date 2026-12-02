@@ -16,6 +16,7 @@ use App\Enums\TenantStatus;
 use App\Enums\WalletEntryType;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\DirectoryListing;
 use App\Models\DirectoryReview;
 use App\Models\MassageType;
 use App\Models\Plan;
@@ -26,6 +27,7 @@ use App\Models\WorkingHour;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Duas profissionais de demonstração para desenvolvimento e staging.
@@ -50,16 +52,42 @@ class DemoSeeder extends Seeder
             ['Modeladora', 20000, 60],
         ]);
 
-        // Só o plano Completo tem o diretório.
-        $this->demoListing('ana');
+        // Só o plano Completo tem o diretório: a Ana e mais algumas para a
+        // vitrine não abrir com um único perfil.
+        $this->demoListing('ana', ['hue' => 38]);
+
+        foreach (self::DIRECTORY_PROFILES as $slug => $profile) {
+            $this->demoTenant($slug, $profile['name'], 'Completo', [
+                ['Relaxante', $profile['price'], 60],
+                ['Pedras Quentes', $profile['price'] + 8000, 90],
+            ]);
+            $this->demoListing($slug, $profile);
+        }
     }
 
     /**
-     * Anúncio publicado no diretório, com valores, características,
-     * verificação e avaliações aprovadas de atendimentos concluídos.
-     * Idempotente: não mexe num anúncio que já tenha cidade.
+     * Profissionais de demonstração do diretório. As fotos são retratos
+     * abstratos gerados na hora (sem pessoas reais).
+     *
+     * @var array<string, array<string, mixed>>
      */
-    private function demoListing(string $slug): void
+    private const DIRECTORY_PROFILES = [
+        'carol' => ['name' => 'Carol Mendes', 'city' => 'Sorocaba', 'state' => 'SP', 'neighborhood' => 'Centro', 'price' => 15000, 'hue' => 345, 'verified' => true, 'available' => true, 'photos' => 4],
+        'duda' => ['name' => 'Duda Lima', 'city' => 'Sorocaba', 'state' => 'SP', 'neighborhood' => 'Campolim', 'price' => 12000, 'hue' => 28, 'verified' => false, 'available' => false, 'photos' => 3],
+        'elis' => ['name' => 'Elis Prado', 'city' => 'Sorocaba', 'state' => 'SP', 'neighborhood' => 'Jardim Europa', 'price' => 22000, 'hue' => 280, 'verified' => true, 'available' => false, 'photos' => 5],
+        'fabi' => ['name' => 'Fabi Rocha', 'city' => 'São Paulo', 'state' => 'SP', 'neighborhood' => 'Moema', 'price' => 28000, 'hue' => 200, 'verified' => false, 'available' => true, 'photos' => 3],
+        'gabi' => ['name' => 'Gabi Torres', 'city' => 'São Paulo', 'state' => 'SP', 'neighborhood' => 'Jardins', 'price' => 35000, 'hue' => 15, 'verified' => true, 'available' => true, 'photos' => 6],
+        'helo' => ['name' => 'Helô Castro', 'city' => 'Campinas', 'state' => 'SP', 'neighborhood' => 'Cambuí', 'price' => 18000, 'hue' => 160, 'verified' => true, 'available' => false, 'photos' => 4],
+    ];
+
+    /**
+     * Anúncio publicado no diretório, com valores, características,
+     * verificação, fotos e avaliações aprovadas de atendimentos concluídos.
+     * Idempotente: não mexe num anúncio que já tenha cidade.
+     *
+     * @param  array<string, mixed>  $profile
+     */
+    private function demoListing(string $slug, array $profile = []): void
     {
         $tenant = Tenant::query()->where('slug', $slug)->first();
 
@@ -67,7 +95,12 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        app(CurrentTenant::class)->run($tenant, function (Tenant $tenant): void {
+        // Número fictício para o botão de contato aparecer na vitrine.
+        if (blank($tenant->whatsapp)) {
+            $tenant->forceFill(['whatsapp' => '1599'.str_pad((string) (crc32($slug) % 10000000), 7, '0', STR_PAD_LEFT)])->save();
+        }
+
+        app(CurrentTenant::class)->run($tenant, function (Tenant $tenant) use ($profile): void {
             $listings = app(DirectoryListings::class);
             $listing = $listings->forTenant($tenant);
 
@@ -78,10 +111,10 @@ class DemoSeeder extends Seeder
             $listings->save($listing, [
                 'title' => $tenant->name,
                 'tagline' => 'Massagem relaxante e terapêutica em ambiente climatizado, com hora marcada.',
-                'description' => "Atendo com calma e pontualidade, em espaço próprio no Centro, com estacionamento ao lado.\n\nTrabalho com óleos neutros e música ambiente. Me conte no agendamento se tem alguma região de dor ou preferência de pressão.",
-                'city' => 'Sorocaba',
-                'state' => 'SP',
-                'neighborhood' => 'Centro',
+                'description' => "Atendo com calma e pontualidade, em espaço próprio, com estacionamento ao lado.\n\nTrabalho com óleos neutros e música ambiente. Me conte no agendamento se tem alguma região de dor ou preferência de pressão.",
+                'city' => (string) ($profile['city'] ?? 'Sorocaba'),
+                'state' => (string) ($profile['state'] ?? 'SP'),
+                'neighborhood' => (string) ($profile['neighborhood'] ?? 'Centro'),
                 'types' => array_values(array_map(fn ($id): int => (int) $id, MassageType::query()->orderBy('sort_order')->limit(3)->pluck('id')->all())),
                 'prices' => [],
                 'specs' => [
@@ -96,10 +129,15 @@ class DemoSeeder extends Seeder
                 'payment_methods' => ['pix', 'cartao', 'dinheiro'],
             ]);
 
+            $hue = (int) ($profile['hue'] ?? 38);
+            $photos = (int) ($profile['photos'] ?? 4);
             $listing->forceFill([
+                'cover_path' => $this->demoPhoto($tenant, $hue, 0) ?: null,
+                'photos' => array_values(array_filter(array_map(fn (int $i): string => $this->demoPhoto($tenant, $hue + $i * 14, $i), range(1, $photos - 1)))),
                 'status' => ListingStatus::Published,
-                'published_at' => now(),
-                'verified_at' => now(),
+                'published_at' => now()->subDays(random_int(1, 40)),
+                'verified_at' => ($profile['verified'] ?? true) ? now() : null,
+                'available_until' => ($profile['available'] ?? false) ? now()->addHours(DirectoryListing::AVAILABLE_HOURS) : null,
             ])->save();
 
             $reviews = app(DirectoryReviews::class);
@@ -112,10 +150,68 @@ class DemoSeeder extends Seeder
             $completed = Booking::query()->where('status', BookingStatus::Completed)->where('starts_at', '>', now()->subDays(DirectoryReview::WINDOW_DAYS - 1))->latest('starts_at')->get()->unique('customer_id')->take(count($comments))->values();
 
             foreach ($completed as $i => $booking) {
+                if ($reviews->reviewableBooking($listing, $booking->manage_token) === null) {
+                    continue;
+                }
+
                 $review = $reviews->submit($listing, $booking, $comments[$i][0], $comments[$i][1]);
                 $reviews->approve($review);
             }
         });
+    }
+
+    /**
+     * Retrato abstrato (degradê com silhueta suave) em tom dourado ou
+     * colorido pelo matiz. Serve só para a vitrine de demonstração.
+     */
+    private function demoPhoto(Tenant $tenant, int $hue, int $index): string
+    {
+        if (! function_exists('imagecreatetruecolor')) {
+            return '';
+        }
+
+        [$w, $h] = [600, 800];
+        $img = imagecreatetruecolor($w, $h);
+
+        $rgb = function (int $hue, float $sat, float $light) use ($img): int {
+            $hue = (($hue % 360) + 360) % 360 / 360;
+            $q = $light < .5 ? $light * (1 + $sat) : $light + $sat - $light * $sat;
+            $p = 2 * $light - $q;
+            $c = fn (float $t): int => max(0, min(255, (int) round(255 * match (true) {
+                ($t = $t - floor($t)) < 1 / 6 => $p + ($q - $p) * 6 * $t,
+                $t < 1 / 2 => $q,
+                $t < 2 / 3 => $p + ($q - $p) * (2 / 3 - $t) * 6,
+                default => $p,
+            })));
+
+            return (int) imagecolorallocate($img, $c($hue + 1 / 3), $c($hue), $c($hue - 1 / 3));
+        };
+
+        // Fundo: degradê vertical do tom claro (topo) ao quase preto.
+        for ($y = 0; $y < $h; $y++) {
+            $t = $y / $h;
+            imageline($img, 0, $y, $w, $y, $rgb($hue + (int) ($t * 25), .55 - $t * .2, .42 - $t * .36));
+        }
+
+        // Silhueta: cabeça e ombros, só uma sugestão de retrato.
+        $body = $rgb($hue + 10, .35, .13);
+        $shift = ($index % 3 - 1) * 40;
+        imagefilledellipse($img, $w / 2 + $shift, 330, 190, 240, $body);
+        imagefilledellipse($img, $w / 2 + $shift, 800, 560, 620, $body);
+
+        for ($i = 0; $i < 3; $i++) {
+            imagefilter($img, IMG_FILTER_GAUSSIAN_BLUR);
+        }
+
+        ob_start();
+        imagejpeg($img, null, 80);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($img);
+
+        $path = 'anuncios/'.$tenant->id.'/demo-'.$index.'-'.substr(md5($tenant->slug.$hue), 0, 6).'.jpg';
+        Storage::disk('public')->put($path, $bytes);
+
+        return $path;
     }
 
     /**

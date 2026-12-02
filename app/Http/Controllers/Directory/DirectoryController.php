@@ -13,6 +13,7 @@ use App\Models\MassageType;
 use App\Models\Neighborhood;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -133,7 +134,7 @@ final class DirectoryController extends Controller
 
         $query = DirectoryListing::query()
             ->visible()
-            ->with(['city', 'neighborhood', 'types'])
+            ->with(['city', 'neighborhood', 'types', 'tenant'])
             ->when($city !== null, fn (Builder $q) => $q->where('city_id', $city?->id))
             ->when($city !== null && $f['bairro'] !== '', fn (Builder $q) => $q->whereHas(
                 'neighborhood',
@@ -143,6 +144,7 @@ final class DirectoryController extends Controller
             ->when($f['verificadas'], fn (Builder $q) => $q->whereNotNull('verified_at'))
             ->when($f['disponivel'], fn (Builder $q) => $q->where('available_until', '>', now()))
             ->when($f['video'], fn (Builder $q) => $q->whereNotNull('videos'))
+            ->when($f['avaliacoes'], fn (Builder $q) => $q->where('rating_count', '>', 0))
             ->when($f['local'] !== [], fn (Builder $q) => $q->where(function (Builder $w) use ($f): void {
                 foreach ($f['local'] as $local) {
                     $w->orWhereJsonContains('service_locations', $local);
@@ -195,12 +197,33 @@ final class DirectoryController extends Controller
             'otherCities' => $otherCities,
             'types' => MassageType::query()->orderBy('sort_order')->orderBy('name')->get(),
             'filters' => $f,
-            'activeFilters' => count(array_filter([$f['verificadas'], $f['disponivel'], $f['video'], $f['tipo'], $f['valor'], ...$f['local'], ...$f['pagamento']])),
+            'stories' => $this->stories($city),
+            'activeFilters' => count(array_filter([$f['verificadas'], $f['disponivel'], $f['video'], $f['avaliacoes'], $f['tipo'], $f['valor'], ...$f['local'], ...$f['pagamento']])),
         ]);
     }
 
     /**
-     * @return array{bairro: string, tipo: string, verificadas: bool, disponivel: bool, video: bool, local: list<string>, pagamento: list<string>, valor: string, ordem: string}
+     * Destaques do topo (os "stories"): quem está disponível agora, as
+     * verificadas e as mais bem avaliadas, com foto.
+     *
+     * @return Collection<int, DirectoryListing>
+     */
+    private function stories(?City $city): Collection
+    {
+        return DirectoryListing::query()
+            ->visible()
+            ->whereNotNull('cover_path')
+            ->when($city !== null, fn (Builder $q) => $q->where('city_id', $city?->id))
+            ->orderByRaw('case when available_until > ? then 0 else 1 end', [now()])
+            ->orderByRaw('case when verified_at is null then 1 else 0 end')
+            ->orderByDesc('rating_avg')
+            ->orderByDesc('published_at')
+            ->limit(14)
+            ->get();
+    }
+
+    /**
+     * @return array{bairro: string, tipo: string, verificadas: bool, disponivel: bool, video: bool, avaliacoes: bool, local: list<string>, pagamento: list<string>, valor: string, ordem: string}
      */
     private function filters(Request $request): array
     {
@@ -218,6 +241,7 @@ final class DirectoryController extends Controller
             'verificadas' => $request->boolean('verificadas'),
             'disponivel' => $request->boolean('disponivel'),
             'video' => $request->boolean('video'),
+            'avaliacoes' => $request->boolean('avaliacoes'),
             'local' => $list('local', DirectoryListing::LOCATIONS),
             'pagamento' => $list('pagamento', DirectoryListing::PAYMENTS),
             'valor' => array_key_exists($valor, DirectoryListing::PRICE_RANGES) ? $valor : '',

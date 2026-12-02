@@ -8,10 +8,12 @@
 @hasSection('canonical')<link rel="canonical" href="@yield('canonical')">@endif
 @hasSection('og_image')<meta property="og:image" content="@yield('og_image')">@endif
 <meta property="og:title" content="@yield('title', 'Diretório · '.config('app.name'))">
+<meta name="theme-color" content="#0a0a0a">
+<script>(function(){try{var t=localStorage.getItem("diretorio_tema");if(t==="light"){document.documentElement.setAttribute("data-theme","light");document.querySelector('meta[name="theme-color"]').setAttribute("content","#ffffff");}}catch(e){}})();</script>
 <meta name="robots" content="@yield('robots', 'index,follow')">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('diretorio/diretorio.css') }}?v={{ filemtime(public_path('diretorio/diretorio.css')) }}">
 </head>
 <body>
@@ -31,6 +33,11 @@
         <nav class="nav" aria-label="Principal">
             <a href="{{ $platformUrl }}/seja-profissional">Anunciar</a>
         </nav>
+
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar entre tema claro e escuro" title="Tema claro/escuro">
+            <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
 
         <button class="menu-btn" aria-expanded="false" aria-controls="menu-mobile" aria-label="Abrir menu">
             <span></span><span></span><span></span>

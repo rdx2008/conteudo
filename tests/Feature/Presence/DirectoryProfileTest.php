@@ -174,7 +174,10 @@ describe('portal', function () {
             ->assertSee('a partir de', false)
             ->assertSee('R$ 180')
             ->assertSee('aria-label="Verificada"', false)
-            ->assertSee('Centro');
+            ->assertSee('Centro')
+            // Botão de tema claro/escuro e o aro dos destaques no topo.
+            ->assertSee('data-theme-toggle', false)
+            ->assertSee('class="story', false);
 
         $this->get(hostUrl('directory', 'curitiba-pr'))->assertNotFound();
     });
