@@ -15,7 +15,7 @@ it('mostra o site da plataforma no host principal', function () {
 it('mostra o diretório no host do diretório', function () {
     $this->get(hostUrl('directory'))
         ->assertOk()
-        ->assertSee('Diretório de massagistas');
+        ->assertSee('Anúncios de massagistas');
 });
 
 it('redireciona o encurtador para a plataforma', function () {

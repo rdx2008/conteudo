@@ -66,10 +66,17 @@
         <p class="notice">Não encontramos anúncios em “{{ session('search_miss') }}”. Veja as cidades com profissionais abaixo.</p>
     @endif
 
-    <header class="hero">
-        <span class="kicker">Diretório</span>
+    <header class="hero hero--photo">
+        <span class="kicker">Anúncios</span>
         <h1 class="list-title">{{ $seo['heading']['pre'] }}<em>{{ $seo['heading']['em'] }}</em>{{ $seo['heading']['post'] }}</h1>
         <p class="muted">{{ $listings->total() }} {{ $listings->total() === 1 ? 'perfil ativo' : 'perfis ativos' }}{{ $city !== null ? '' : ' em todas as cidades' }} · atendimento com hora marcada</p>
+        @if ($city === null)
+            <form class="hero-search" action="{{ route('directory.search') }}" method="GET" role="search">
+                <label class="sr" for="busca-hero">Buscar por cidade</label>
+                <input id="busca-hero" name="q" type="search" placeholder="Em qual cidade você está?" autocomplete="off">
+                <button type="submit">Buscar</button>
+            </form>
+        @endif
     </header>
 
     @if ($stories->isNotEmpty())
@@ -239,7 +246,7 @@
                                         @if ($a->rating_count > 0)
                                             <span class="card__rate"><span class="star" aria-hidden="true">★</span> {{ number_format($a->rating(), 1, ',', '') }} <span class="muted">({{ $a->rating_count }})</span></span>
                                         @else
-                                            <span>Novo no diretório</span>
+                                            <span>Anúncio novo</span>
                                         @endif
                                         @if ($a->price_from_cents)
                                             <span class="card__price"><small>a partir de</small>{{ DirectoryListing::money($a->price_from_cents) }}</span>

@@ -157,7 +157,7 @@ final class DirectoryController extends Controller
 
         $listing->incrementQuietly('whatsapp_clicks');
         $this->stats->record($listing, ListingStats::WHATSAPP);
-        $text = 'Olá, '.$listing->title.'! Vi seu anúncio no diretório e gostaria de mais informações.';
+        $text = 'Olá, '.$listing->title.'! Vi seu anúncio e gostaria de mais informações.';
 
         return redirect()->away('https://wa.me/'.$digits.'?text='.rawurlencode($text), 302);
     }
@@ -297,25 +297,25 @@ final class DirectoryController extends Controller
         $uf = $city?->state;
 
         if ($city === null) {
-            $title = 'Diretório de massagistas · '.config('app.name');
+            $title = 'Anúncios de massagistas · '.config('app.name');
             $description = 'Encontre profissionais de massagem perto de você: fotos, valores, horários e avaliações.';
             $heading = ['pre' => 'Encontre a sua ', 'em' => 'experiência', 'post' => ''];
             $canonical = route('directory.home');
             $crumbs = [['name' => 'Início', 'url' => $canonical]];
         } elseif ($hood !== null) {
-            $title = "{$label} em {$hood->name}, {$city->name} – {$uf} · Diretório";
+            $title = "{$label} em {$hood->name}, {$city->name} – {$uf} · Anúncios";
             $description = "{$label} em {$hood->name}, {$city->name}: fotos, valores, horários e avaliações. Agende direto com a profissional.";
             $heading = ['pre' => "{$label} em ", 'em' => $hood->name, 'post' => ', '.$city->name];
             $canonical = route('directory.city.neighborhood', [$city->slug, $hood->slug]);
             $crumbs = [['name' => 'Início', 'url' => route('directory.home')], ['name' => $city->name, 'url' => route('directory.city', $city->slug)], ['name' => $hood->name, 'url' => $canonical]];
         } elseif ($kind !== null) {
-            $title = "{$label} em {$city->name} – {$uf} · Diretório";
+            $title = "{$label} em {$city->name} – {$uf} · Anúncios";
             $description = "{$label} em {$city->name}: perfis com fotos, valores, horários e avaliações. Agende direto com a profissional.";
             $heading = ['pre' => 'Massagem ', 'em' => $kind->name, 'post' => " em {$city->name}, {$uf}"];
             $canonical = route('directory.city.type', [$city->slug, $kind->slug]);
             $crumbs = [['name' => 'Início', 'url' => route('directory.home')], ['name' => $city->name, 'url' => route('directory.city', $city->slug)], ['name' => $kind->name, 'url' => $canonical]];
         } else {
-            $title = "Massagistas em {$city->name} – {$uf} · Diretório";
+            $title = "Massagistas em {$city->name} – {$uf} · Anúncios";
             $description = "Profissionais de massagem em {$city->name} – {$uf}: fotos, valores, horários e avaliações. Agende direto com a profissional.";
             $heading = ['pre' => 'Massagistas em ', 'em' => $city->name, 'post' => ", {$uf}"];
             $canonical = route('directory.city', $city->slug);

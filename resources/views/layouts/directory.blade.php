@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>@yield('title', 'Diretório · '.config('app.name'))</title>
+<title>@yield('title', 'Anúncios · '.config('app.name'))</title>
 <meta name="description" content="@yield('description', 'Encontre profissionais de massagem perto de você e agende direto pelo site de cada uma.')">
 @hasSection('canonical')<link rel="canonical" href="@yield('canonical')">@endif
 @hasSection('og_image')<meta property="og:image" content="@yield('og_image')">@endif
-<meta property="og:title" content="@yield('title', 'Diretório · '.config('app.name'))">
+<meta property="og:title" content="@yield('title', 'Anúncios · '.config('app.name'))">
 <meta name="theme-color" content="#0a0a0a">
 <script>(function(){try{var t=localStorage.getItem("diretorio_tema");if(t==="light"){document.documentElement.setAttribute("data-theme","light");document.querySelector('meta[name="theme-color"]').setAttribute("content","#ffffff");}}catch(e){}})();</script>
 <meta name="robots" content="@yield('robots', 'index,follow')">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('diretorio/diretorio.css') }}?v={{ filemtime(public_path('diretorio/diretorio.css')) }}">
 @stack('head')
 </head>
@@ -24,7 +24,7 @@
 
 <header class="topbar">
     <div class="wrap topbar__inner">
-        <a class="logo" href="{{ route('directory.home') }}">Diretório</a>
+        <a class="logo-lux" href="{{ route('directory.home') }}" aria-label="Anúncios {{ config('app.name') }}"><img src="{{ asset('plataforma/logo.png') }}" alt="" width="360" height="113"><span>Anúncios</span></a>
 
         <form class="search" action="{{ route('directory.search') }}" method="GET" role="search">
             <label class="sr" for="busca">Buscar por cidade</label>
@@ -32,7 +32,7 @@
         </form>
 
         <nav class="nav" aria-label="Principal">
-            <a href="{{ $platformUrl }}/seja-profissional">Anunciar</a>
+            <a class="nav__cta" href="{{ $platformUrl }}/seja-profissional">Anunciar</a>
         </nav>
 
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar entre tema claro e escuro" title="Tema claro/escuro">
@@ -56,10 +56,10 @@
 
 @yield('content')
 
-<footer class="footer">
+<footer class="footer footer--lux">
     <div class="wrap footer__inner">
         <div>
-            <strong class="logo logo--light">Diretório</strong>
+            <a class="logo-lux" href="{{ route('directory.home') }}" aria-label="Anúncios {{ config('app.name') }}"><img src="{{ asset('plataforma/logo.png') }}" alt="" width="360" height="113" loading="lazy"><span>Anúncios</span></a>
             <p>Conteúdo destinado a maiores de 18 anos. Os anúncios são de responsabilidade de cada profissional.</p>
         </div>
         <nav aria-label="Rodapé">

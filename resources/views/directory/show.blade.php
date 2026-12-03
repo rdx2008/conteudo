@@ -19,7 +19,7 @@
     $contactUrl = $hasWhatsapp ? route('directory.whatsapp', $listing->slug) : route('directory.book', $listing->slug);
 @endphp
 
-@section('title', $listing->title.($cityName ? ' · Massagista em '.$cityName : '').' · Diretório')
+@section('title', $listing->title.($cityName ? ' · Massagista em '.$cityName : '').' · Anúncios')
 @section('description', \Illuminate\Support\Str::limit($listing->tagline ?: (string) $listing->description, 160))
 @section('canonical', route('directory.show', $listing->slug))
 
@@ -77,7 +77,7 @@
                 <h1 class="name">
                     {{ $listing->title }}
                     @if ($listing->isVerified())
-                        <span class="verified" title="Perfil conferido pela equipe do diretório">
+                        <span class="verified" title="Perfil conferido pela nossa equipe">
                             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 1l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2L10 19l-2.4-1.8-3 .2-.9-2.9L1.3 12.7l1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2z" fill="currentColor"/><path d="M6.5 10.2l2.3 2.3 4.7-4.7" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             <span class="sr">Verificada</span>
                         </span>

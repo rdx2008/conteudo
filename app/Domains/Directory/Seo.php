@@ -37,7 +37,7 @@ final class Seo
 
         if ($count > 0) {
             $paragraphs[] = sprintf(
-                'O diretório reúne %d %s %s %s. Cada perfil mostra fotos, valores, horários de atendimento e avaliações de clientes que foram atendidas, e o contato é direto com a profissional, pelo WhatsApp ou pelo agendamento online.',
+                'Os anúncios reúnem %d %s %s %s. Cada perfil mostra fotos, valores, horários de atendimento e avaliações de clientes que foram atendidas, e o contato é direto com a profissional, pelo WhatsApp ou pelo agendamento online.',
                 $count,
                 $count === 1 ? 'profissional' : 'profissionais',
                 $kind,
@@ -239,7 +239,7 @@ final class Seo
     private function place(?City $city, ?Neighborhood $hood): string
     {
         if ($city === null) {
-            return 'no diretório';
+            return 'em todas as cidades';
         }
 
         return $hood !== null ? 'em '.$hood->name.', '.$city->name : 'em '.$city->name;

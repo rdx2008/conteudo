@@ -4,7 +4,7 @@
    ===================================================== */
 :root {
     color-scheme: dark;
-    --bg: #0a0a0a;
+    --bg: #0d0d0d;
     --bg-soft: #111010;
     --surface: #161412;
     --surface-2: #1d1a16;
@@ -14,14 +14,14 @@
     --muted: #8f897f;
     --heading: #ffffff;
 
-    --accent: #d4af37;
-    --accent-rgb: 212, 175, 55;
-    --accent-light: #f3e5ab;
-    --accent-deep: #9c7a1f;
-    --accent-text: #f3e5ab;
+    --accent: #c9a227;
+    --accent-rgb: 201, 162, 39;
+    --accent-light: #e8d5a3;
+    --accent-deep: #a8841e;
+    --accent-text: #e8d5a3;
     --on-accent: #000000;
-    --btn-grad: linear-gradient(135deg, #f3e5ab, #d4af37 55%, #9c7a1f);
-    --ring: conic-gradient(from 200deg, #f3e5ab, #d4af37, #9c7a1f, #f3e5ab);
+    --btn-grad: linear-gradient(135deg, #e8d5a3, #c9a227 55%, #a8841e);
+    --ring: conic-gradient(from 200deg, #e8d5a3, #c9a227, #a8841e, #e8d5a3);
 
     --glow: rgba(var(--accent-rgb), .09);
     --glow-2: transparent;
@@ -31,14 +31,14 @@
     --star-off: var(--star-off);
     --live: #6fe09a;
     --shadow-card: 0 18px 40px -18px rgba(var(--accent-rgb), .35);
-    --photo-accent: #f3e5ab;
+    --photo-accent: #e8d5a3;
 
     --wa: #1fa855;
     --wa-dark: #178a45;
     --danger: #e0645c;
 
-    --serif: "Bodoni Moda", "Playfair Display", Georgia, serif;
-    --sans: "Montserrat", system-ui, sans-serif;
+    --serif: "Playfair Display", Georgia, serif;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 
     --r-lg: 18px;
     --r-md: 12px;
@@ -486,3 +486,34 @@ button.ph { cursor: zoom-in; }
 .faq summary::after { content: "+"; color: var(--accent); font-size: 1.2rem; line-height: 1; }
 .faq details[open] summary::after { content: "–"; }
 .faq details p { margin: .7rem 0 0; color: var(--muted); }
+
+/* =====================================================
+   Padrão da home: logo LUX, abertura com foto e rodapé.
+   ===================================================== */
+body { overflow-x: clip; }
+.logo-lux { display: inline-flex; align-items: center; gap: .7rem; text-decoration: none; flex: none; }
+.logo-lux img { height: 30px; width: auto; display: block; }
+.logo-lux span { padding-left: .7rem; border-left: 1px solid var(--line); font: 500 .68rem var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--accent-text); }
+:root[data-theme="light"] .logo-lux img { filter: brightness(0) saturate(100%); opacity: .85; }
+.nav a.nav__cta { padding: .6rem 1.1rem; border-radius: 10px; letter-spacing: .04em; text-transform: none; font-size: .86rem; font-weight: 600; color: #000; background: linear-gradient(135deg, var(--accent), var(--accent-deep)); }
+.nav a.nav__cta:hover { color: #000; filter: brightness(1.08); }
+
+.hero--photo { position: relative; isolation: isolate; margin-top: .4rem; padding: clamp(3.5rem, 9vw, 6.5rem) 0 clamp(2.8rem, 6vw, 4rem); }
+.hero--photo::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw;
+    background: radial-gradient(700px 420px at 15% 90%, rgba(107, 15, 26, .55), transparent 65%), linear-gradient(90deg, rgba(13, 13, 13, .2), rgba(13, 13, 13, .85) 35%, rgba(13, 13, 13, .85) 65%, rgba(13, 13, 13, .2)), linear-gradient(180deg, rgba(13, 13, 13, .35), rgba(13, 13, 13, .55) 75%, var(--bg) 100%), url("../plataforma/img/mascara.webp") 50% 35% / cover no-repeat; }
+.hero--photo .list-title { font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1.05; color: #fff; text-wrap: balance; }
+.hero--photo .muted { color: rgba(255, 255, 255, .72); font-size: 1rem; }
+.hero-search { display: flex; gap: .5rem; width: min(100%, 560px); margin: 1.8rem auto 0; padding: .4rem; border-radius: 16px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(var(--accent-rgb), .45); backdrop-filter: blur(10px); }
+.hero-search input { flex: 1; min-width: 0; padding: .8rem 1rem; border: 0; background: none; color: #fff; font: 400 1rem var(--sans); outline: none; }
+.hero-search input::placeholder { color: rgba(255, 255, 255, .55); }
+.hero-search button { flex: none; padding: 0 1.4rem; border: 0; border-radius: 12px; cursor: pointer; font: 600 .95rem var(--sans); color: #000; background: linear-gradient(135deg, var(--accent), var(--accent-deep)); }
+.hero-search:focus-within { border-color: var(--accent-light); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25); }
+:root[data-theme="light"] .hero--photo .list-title { color: #fff; }
+
+.footer--lux .logo-lux img { height: 34px; }
+.footer--lux .logo-lux { margin-bottom: .7rem; }
+@media (max-width: 720px) {
+    .logo-lux span { display: none; }
+    .logo-lux img { height: 26px; }
+    .hero-search button { padding: 0 1rem; }
+}

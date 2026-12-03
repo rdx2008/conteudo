@@ -279,7 +279,7 @@ describe('SEO', function () {
 
         $this->get(hostUrl('directory', 'sorocaba-sp/centro'))
             ->assertOk()
-            ->assertSee('<title>Massagistas em Centro, Sorocaba – SP · Diretório</title>', false)
+            ->assertSee('<title>Massagistas em Centro, Sorocaba – SP · Anúncios</title>', false)
             ->assertSee('<link rel="canonical" href="'.route('directory.city.neighborhood', ['sorocaba-sp', 'centro']).'">', false)
             ->assertSee('Massagistas em Centro, Sorocaba', false)
             ->assertDontSee('noindex');

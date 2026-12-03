@@ -1,6 +1,6 @@
 @extends('layouts.directory')
 
-@section('title', 'Avaliar '.$listing->title.' · Diretório')
+@section('title', 'Avaliar '.$listing->title.' · Anúncios')
 @section('robots', 'noindex,nofollow')
 
 @section('content')
