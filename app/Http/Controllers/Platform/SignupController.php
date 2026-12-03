@@ -91,11 +91,11 @@ final class SignupController extends Controller
             'slug.not_in' => 'Este endereço é reservado. Escolha outro.',
             'terms.accepted' => 'É preciso aceitar os termos de uso.',
         ], [
-            'business_name' => 'nome do negócio',
+            'business_name' => 'o nome do negócio',
             'owner_name' => 'seu nome',
-            'password' => 'senha',
-            'document' => 'CPF ou CNPJ',
-            'slug' => 'endereço',
+            'password' => 'a senha',
+            'document' => 'o CPF ou CNPJ',
+            'slug' => 'o endereço do site',
         ]);
 
         // Só os campos que o cadastro usa, já com o tipo certo.

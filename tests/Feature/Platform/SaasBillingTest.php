@@ -176,6 +176,30 @@ describe('cadastro', function () {
     it('aceita CNPJ válido', function () {
         signup(['document' => '11.222.333/0001-81'])->assertSessionHasNoErrors();
     });
+
+    it('mostra os erros em português, nunca a chave da tradução', function () {
+        $this->from(hostUrl('platform', 'seja-profissional'))
+            ->post(hostUrl('platform', 'seja-profissional'), ['email' => 'x'])
+            ->assertSessionHasErrors([
+                'email' => 'O e-mail precisa ser um e-mail válido.',
+                'owner_name' => 'Preencha seu nome.',
+                'terms' => 'É preciso aceitar os termos de uso.',
+            ]);
+
+        $this->followingRedirects()
+            ->post(hostUrl('platform', 'seja-profissional'), ['email' => 'x'])
+            ->assertSee('Confira os campos abaixo.')
+            ->assertSee('Preencha seu nome.')
+            ->assertDontSee('validation.');
+    });
+
+    it('a tela de cadastro usa o visual da home', function () {
+        $this->get(hostUrl('platform', 'seja-profissional'))
+            ->assertOk()
+            ->assertSee('plataforma/telas.css', false)
+            ->assertSee('Crie a sua conta')
+            ->assertSee('name="plan_id"', false);
+    });
 });
 
 describe('pagamento e ativação', function () {
