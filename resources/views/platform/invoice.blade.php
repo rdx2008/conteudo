@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends('layouts.plataforma')
 
 @section('title', $invoice->kindLabel().' '.$invoice->number.' · '.config('app.name'))
 
@@ -8,87 +8,133 @@
     $money = fn (int $cents) => 'R$ '.number_format($cents / 100, 2, ',', '.');
     $paid = $invoice->status === InvoiceStatus::Paid;
     $payable = $invoice->status->isPayable();
+    // Etapas só na 1ª mensalidade: antes de pagar, ou logo depois da ativação.
+    $first = $invoice->isSubscription() && ($tenant->activated_at === null
+        || ($paid && $invoice->paid_at !== null && abs($tenant->activated_at->diffInSeconds($invoice->paid_at)) < 600));
 @endphp
 
 @section('content')
-    <main class="mx-auto max-w-xl px-5 py-10 sm:py-16">
-        <p class="text-sm font-semibold uppercase tracking-widest text-accent">{{ config('app.name') }}</p>
-        <h1 class="mt-2 font-display text-4xl font-semibold">{{ $invoice->kindLabel() }}</h1>
-        <p class="mt-1 text-ink-muted">{{ $tenant->name }}</p>
-
-        @if (session('success'))
-            <div class="mt-6 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm" role="status">{{ session('success') }}</div>
-        @endif
-
-        @if ($errors->any())
-            <div class="mt-6 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm" role="alert">
-                @foreach ($errors->all() as $error)
-                    <p>{{ $error }}</p>
-                @endforeach
+    <main class="pf-split pf-split--pay">
+        <aside class="pf-side">
+            <img src="{{ asset('plataforma/img/sorriso.webp') }}" alt="" width="1400" height="933">
+            <div class="pf-side__in">
+                <span class="pg-kicker">{{ $paid ? 'Tudo certo' : 'Falta pouco' }}</span>
+                <p class="pf-side__h">
+                    @if ($paid)
+                        Seu painel <em class="pg-gold">está liberado.</em>
+                    @else
+                        Um pagamento e <em class="pg-gold">o painel é seu.</em>
+                    @endif
+                </p>
+                <ul class="pf-side__list">
+                    <li>Pix confirmado em segundos, sem precisar avisar ninguém</li>
+                    <li>Cartão na página segura do Asaas</li>
+                    <li>Sem fidelidade: cancele quando quiser</li>
+                </ul>
             </div>
-        @endif
+        </aside>
 
-        <section class="mt-6 rounded-2xl border border-line bg-surface-raised p-6" aria-labelledby="fatura">
-            <h2 id="fatura" class="sr-only">Fatura {{ $invoice->number }}</h2>
-            <ul class="space-y-2 text-sm">
-                @foreach ($invoice->items as $item)
-                    <li class="flex justify-between gap-4">
-                        <span>{{ $item->description }}</span>
-                        <span class="tabular-nums {{ $item->amount_cents < 0 ? 'text-success' : '' }}">{{ $item->amount_cents < 0 ? '− '.$money(-$item->amount_cents) : $money($item->amount_cents) }}</span>
-                    </li>
-                @endforeach
-            </ul>
-            <p class="mt-4 flex justify-between border-t border-line pt-4 font-semibold">
-                <span>Total</span>
-                <span class="tabular-nums">{{ $money($invoice->total_cents) }}</span>
-            </p>
-            <p class="mt-1 text-xs text-ink-muted">
-                Fatura {{ $invoice->number }} · vence em {{ $invoice->due_date->format('d/m/Y') }} · {{ $invoice->status->label() }}
-            </p>
-        </section>
-
-        @if ($paid)
-            <section class="mt-6 rounded-2xl border border-success/40 bg-success/10 p-6 text-center" role="status">
-                <p class="font-display text-2xl font-semibold">Pagamento confirmado!</p>
-                <p class="mt-1 text-sm">Seu painel está liberado.</p>
-                <a href="{{ $panelUrl }}" class="mt-4 inline-block rounded-lg bg-accent px-5 py-2.5 font-semibold text-accent-ink">Entrar no painel</a>
-            </section>
-        @elseif (! $payable)
-            <p class="mt-6 rounded-xl border border-line bg-surface-raised px-4 py-3 text-sm text-ink-muted">Esta fatura foi cancelada.</p>
-        @elseif (! $available)
-            <p class="mt-6 rounded-xl border border-line bg-surface-raised px-4 py-3 text-sm text-ink-muted">
-                O pagamento online está indisponível no momento. Fale com a agência.
-            </p>
-        @else
-            @if ($pix)
-                <section class="mt-6 rounded-2xl border border-accent bg-surface-raised p-6 text-center" aria-labelledby="pix" id="pix-box"
-                         data-status-url="{{ route('platform.invoice.status', ['token' => $invoice->token]) }}">
-                    <h2 id="pix" class="font-display text-2xl font-semibold">Pague com Pix</h2>
-                    @if ($pix->pix_qr)
-                        <img src="data:image/png;base64,{{ $pix->pix_qr }}" alt="QR code do Pix de {{ $money($pix->amount_cents) }}" class="mx-auto mt-4 h-56 w-56 rounded-lg bg-white p-2">
-                    @endif
-                    @if ($pix->pix_copy_paste)
-                        <label for="pix-code" class="mt-4 block text-left text-sm font-medium">Pix copia e cola</label>
-                        <textarea id="pix-code" readonly rows="3" class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs break-all">{{ $pix->pix_copy_paste }}</textarea>
-                        <button type="button" id="pix-copy" class="mt-2 w-full rounded-lg bg-accent px-4 py-2.5 font-semibold text-accent-ink">Copiar código</button>
-                    @endif
-                    <p class="mt-4 text-sm text-ink-muted" aria-live="polite">Assim que o pagamento cair, esta página atualiza sozinha.</p>
-                    <a href="{{ route('platform.invoice.show', ['token' => $invoice->token]) }}" class="mt-2 inline-block text-sm underline underline-offset-4">Já paguei, atualizar</a>
-                </section>
+        <div class="pf-main">
+            @if ($first)
+                <ol class="pf-steps" aria-label="Etapas">
+                    <li class="is-done">Cadastro</li>
+                    <li @class(['is-done' => $paid, 'is-now' => ! $paid]) @if (! $paid) aria-current="step" @endif>Pagamento</li>
+                    <li @class(['is-done' => $paid])>Painel liberado</li>
+                </ol>
             @endif
 
-            <form method="POST" action="{{ route('platform.invoice.pay', ['token' => $invoice->token]) }}" class="mt-6 space-y-4 rounded-2xl border border-line p-6">
-                @csrf
-                <h2 class="font-display text-2xl font-semibold">{{ $pix ? 'Outra forma de pagamento' : 'Forma de pagamento' }}</h2>
-                <div class="grid gap-3 sm:grid-cols-2">
-                    @unless ($pix)
-                        <button type="submit" name="method" value="pix" class="rounded-lg bg-accent px-4 py-3 font-semibold text-accent-ink">Gerar Pix</button>
-                    @endunless
-                    <button type="submit" name="method" value="credit_card" class="rounded-lg border border-line px-4 py-3 font-semibold">Pagar com cartão</button>
+            <h1 class="pf-h1">{{ $invoice->kindLabel() }}</h1>
+            <p class="pf-lead">{{ $tenant->name }}</p>
+
+            @if (session('success'))
+                <div class="pf-alert pf-alert--good" role="status">{{ session('success') }}</div>
+            @endif
+
+            @if ($errors->any())
+                <div class="pf-alert pf-alert--bad" role="alert">
+                    @foreach ($errors->all() as $error)
+                        <p>{{ $error }}</p>
+                    @endforeach
                 </div>
-                <p class="text-xs text-ink-muted">O cartão é digitado na página segura do Asaas. Os dados do cartão não passam por este site.</p>
-            </form>
-        @endif
+            @endif
+
+            <section class="pf-bill" aria-labelledby="fatura">
+                <h2 id="fatura" class="pf-sr">Fatura {{ $invoice->number }}</h2>
+                <ul>
+                    @foreach ($invoice->items as $item)
+                        <li>
+                            <span>{{ $item->description }}</span>
+                            <span @class(['is-discount' => $item->amount_cents < 0])>{{ $item->amount_cents < 0 ? '− '.$money(-$item->amount_cents) : $money($item->amount_cents) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="pf-bill__total"><span>Total</span><b>{{ $money($invoice->total_cents) }}</b></p>
+                <p class="pf-bill__meta">
+                    Fatura {{ $invoice->number }} · vence em {{ $invoice->due_date->format('d/m/Y') }} ·
+                    <span @class(['pf-tag', 'pf-tag--ok' => $paid, 'pf-tag--off' => ! $payable && ! $paid])>{{ $invoice->status->label() }}</span>
+                </p>
+            </section>
+
+            @if ($paid)
+                <section class="pf-done" role="status">
+                    <span class="pf-done__icon" aria-hidden="true">✓</span>
+                    <p class="pf-done__h">Pagamento confirmado!</p>
+                    <p>Seu painel está liberado.</p>
+                    <a href="{{ $panelUrl }}" class="pg-btn pg-btn--gold pg-btn--lg">Entrar no painel <span aria-hidden="true">→</span></a>
+                </section>
+            @elseif (! $payable)
+                <p class="pf-alert pf-alert--muted">Esta fatura foi cancelada.</p>
+            @elseif (! $available)
+                <p class="pf-alert pf-alert--muted">O pagamento online está indisponível no momento. Fale com a agência.</p>
+            @else
+                @if ($pix)
+                    <section class="pf-pix" aria-labelledby="pix" id="pix-box"
+                             data-status-url="{{ route('platform.invoice.status', ['token' => $invoice->token]) }}">
+                        <div class="pf-pix__head">
+                            <h2 id="pix">Pague com Pix</h2>
+                            <span class="pf-live" aria-hidden="true"><i></i> aguardando pagamento</span>
+                        </div>
+                        <div class="pf-pix__body">
+                            @if ($pix->pix_qr)
+                                <img src="data:image/png;base64,{{ $pix->pix_qr }}" alt="QR code do Pix de {{ $money($pix->amount_cents) }}" class="pf-qr">
+                            @endif
+                            <div class="pf-pix__how">
+                                <ol>
+                                    <li><span>Abra o app do seu banco e escolha <b>Pix</b>.</span></li>
+                                    <li><span>Leia o QR code ou use o <b>copia e cola</b>.</span></li>
+                                    <li><span>Pronto: esta página atualiza sozinha.</span></li>
+                                </ol>
+                                <p class="pf-pix__value">{{ $money($pix->amount_cents) }}</p>
+                            </div>
+                        </div>
+                        @if ($pix->pix_copy_paste)
+                            <label for="pix-code" class="pf-label">Pix copia e cola</label>
+                            <div class="pf-copy">
+                                <textarea id="pix-code" readonly rows="2" class="pf-in">{{ $pix->pix_copy_paste }}</textarea>
+                                <button type="button" id="pix-copy" class="pg-btn pg-btn--gold">Copiar código</button>
+                            </div>
+                        @endif
+                        <p class="pf-hint" aria-live="polite">Assim que o pagamento cair, esta página atualiza sozinha. <a href="{{ route('platform.invoice.show', ['token' => $invoice->token]) }}">Já paguei, atualizar</a></p>
+                    </section>
+                @endif
+
+                <form method="POST" action="{{ route('platform.invoice.pay', ['token' => $invoice->token]) }}" class="pf-methods">
+                    @csrf
+                    <h2>{{ $pix ? 'Outra forma de pagamento' : 'Forma de pagamento' }}</h2>
+                    <div class="pf-methods__grid">
+                        @unless ($pix)
+                            <button type="submit" name="method" value="pix" class="pf-method pf-method--main">
+                                <b>Pix</b><span>Confirmado em segundos</span>
+                            </button>
+                        @endunless
+                        <button type="submit" name="method" value="credit_card" class="pf-method">
+                            <b>Cartão de crédito</b><span>Na página segura do Asaas</span>
+                        </button>
+                    </div>
+                    <p class="pf-hint">O cartão é digitado na página segura do Asaas. Os dados do cartão não passam por este site.</p>
+                </form>
+            @endif
+        </div>
     </main>
 
     @if (! $paid && $payable && $pix)
