@@ -9,11 +9,16 @@
     $wa = Phone::whatsapp($tenant->whatsapp);
     $waUrl = $wa ? 'https://wa.me/'.$wa.'?text='.rawurlencode((string) $site['whatsapp_text']) : null;
     $exclusive = array_values(array_filter([
-        $tenant->hasModule(Module::Vault) ? ['vault.index', 'Packs exclusivos', 'Fotos e vídeos do meu universo particular, só para maiores de 18 anos.', '✦'] : null,
-        $tenant->hasModule(Module::Vip) ? ['shop.vip', 'Clube VIP', 'Assinatura com acesso antecipado, condições especiais e conteúdo reservado.', '♛'] : null,
-        $tenant->hasModule(Module::Streaming) ? ['video.index', 'Vídeo chamada', 'Uma sala privada só nossa, onde você estiver, cobrada por minutos.', '◎'] : null,
+        $tenant->hasModule(Module::Vault) ? ['vault.index', 'Packs exclusivos', 'Fotos e vídeos do meu universo particular, só para maiores de 18 anos.', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.2"/></svg>'] : null,
+        $tenant->hasModule(Module::Vip) ? ['shop.vip', 'Clube VIP', 'Assinatura com acesso antecipado, condições especiais e conteúdo reservado.', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l3.5 4L12 6l4.5 6L20 8l-1.5 10h-13L4 8z"/><path d="M6 21h12"/></svg>'] : null,
+        $tenant->hasModule(Module::Streaming) ? ['video.index', 'Vídeo chamada', 'Uma sala privada só nossa, onde você estiver, cobrada por minutos.', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="3"/><path d="M16 10.5l5-3v9l-5-3"/></svg>'] : null,
     ]));
     $roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+    $fromPrice = $services->min('price_cents');
+    $initials = \App\Support\Studio::initials($tenant->name);
+    $vault = $exclusiveStats['vault'] ?? null;
+    $vip = $exclusiveStats['vip'] ?? null;
+    $video = $exclusiveStats['video'] ?? null;
     $n = 0;
     // Só entram as seções que têm o que mostrar.
     $sections = array_values(array_filter($sections, fn (string $key): bool => match ($key) {
@@ -26,6 +31,13 @@
 @endphp
 
 @section('title', $site['seo_title'] ?: $tenant->name)
+
+@push('head')
+    <link rel="stylesheet" href="{{ asset('plataforma/premium.css') }}?v={{ filemtime(public_path('plataforma/premium.css')) }}">
+@endpush
+@push('body')
+    <script src="{{ asset('plataforma/premium.js') }}?v={{ filemtime(public_path('plataforma/premium.js')) }}" defer></script>
+@endpush
 @section('description', (string) ($site['seo_description'] ?: $site['hero_text']))
 @section('og_image', url((string) $site['hero_image']))
 
@@ -72,6 +84,19 @@
         @endif
     </x-luxe.hero>
 
+    <div class="px-facts" aria-label="Destaques">
+        @if ($fromPrice !== null)
+            <div><span>A partir de</span><b>{{ Money::brl((int) $fromPrice) }}</b></div>
+        @endif
+        @if ($services->isNotEmpty())
+            <div><span>Atendimentos</span><b>{{ $services->count() }} {{ $services->count() === 1 ? 'opção' : 'opções' }}</b></div>
+        @endif
+        <div><span>Atendimento</span><b>Só com hora marcada</b></div>
+        @if ($scheduling)
+            <a href="{{ route('booking.index') }}" class="px-facts__cta">Agendar agora <span aria-hidden="true">→</span></a>
+        @endif
+    </div>
+
     <div class="lx-marquee" aria-hidden="true">
         <div class="lx-marquee-track">
             @foreach (range(1, 2) as $_)
@@ -87,8 +112,9 @@
         @case('about')
         <section class="lx-section" id="sobre">
             <div class="lx-editorial">
-                <div class="lx-frame lx-reveal">
+                <div class="lx-frame px-arch lx-reveal" data-px-parallax>
                     <img src="{{ $site['about_image'] }}" alt="" loading="lazy">
+                    <span class="px-seal" aria-hidden="true">{{ $initials }}</span>
                 </div>
                 <div class="lx-reveal lx-d1">
                     <span class="lx-kicker"><b>{{ $roman[$n++] }}</b> Sobre</span>
@@ -106,17 +132,30 @@
         @case('services')
             <section class="lx-section" id="servicos">
                 <span class="lx-kicker lx-reveal"><b>{{ $roman[$n++] }}</b> Atendimentos</span>
-                <h2 class="lx-title lx-reveal">Carta de Serviços</h2>
-                <div class="lx-menu lx-reveal lx-d1">
+                <h2 class="lx-title lx-reveal">Meus serviços</h2>
+                <div class="px-svcs lx-reveal lx-d1">
                     @foreach ($services as $service)
-                        <div class="lx-menu-item">
-                            <div>
+                        @php($mins = (int) $service->duration_minutes)
+                        @if ($scheduling)
+                            <a class="px-svc" href="{{ route('booking.index', ['servico' => $service->id]) }}#passo-data">
+                        @else
+                            <div class="px-svc">
+                        @endif
+                            <span class="px-svc__n" aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="px-dial" style="--p: {{ min(100, (int) round($mins / 120 * 100)) }}" aria-hidden="true"><b>{{ $mins }}</b><small>min</small></span>
+                            <span class="px-svc__body">
                                 <h3>{{ $service->name }}</h3>
-                                <small>{{ Money::duration($service->duration_minutes) }}{{ $service->is_video ? ' · por vídeo' : '' }}</small>
+                                <small>{{ $service->is_video ? 'Por vídeo' : 'Presencial' }} · {{ Money::duration($mins) }}</small>
+                            </span>
+                            <span class="px-svc__price">{{ Money::brl($service->price_cents) }}</span>
+                            @if ($scheduling)
+                                <span class="px-svc__go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                            @endif
+                        @if ($scheduling)
+                            </a>
+                        @else
                             </div>
-                            <span class="dots" aria-hidden="true"></span>
-                            <span class="price">{{ Money::brl($service->price_cents) }}</span>
-                        </div>
+                        @endif
                     @endforeach
                 </div>
                 @if ($scheduling)
@@ -135,29 +174,42 @@
                 <span class="lx-kicker lx-reveal"><b>{{ $roman[$n++] }}</b> Pacotes</span>
                 <h2 class="lx-title lx-reveal">Menu de Experiências</h2>
 
-                <div class="lx-cards">
+                <div class="px-packs">
                     @foreach ($packages as $package)
                         @php($featured = $packages->count() > 1 && $loop->index === 1)
-                        <article @class(['lx-card', 'lx-reveal', 'is-featured' => $featured, 'lx-d'.min($loop->index, 3) => $loop->index > 0])>
-                            <h3>{{ $package->name }}</h3>
-                            <div class="meta">
-                                <span><strong>{{ $package->credits }}</strong> {{ $package->credits === 1 ? 'hora' : 'horas' }}</span>
-                                @if ($package->validity_days)
-                                    <span>•</span><span>vale {{ $package->validity_days }} dias</span>
-                                @endif
+                        @php($credits = max(1, (int) $package->credits))
+                        <article @class(['px-pack', 'lx-reveal', 'is-featured' => $featured, 'lx-d'.min($loop->index, 3) => $loop->index > 0])>
+                            @if ($featured)<span class="px-pack__ribbon">Recomendado</span>@endif
+                            <div class="px-pack__top">
+                                <span class="px-pack__hours"><b>{{ $credits }}</b>{{ $credits === 1 ? 'hora' : 'horas' }}</span>
+                                <span class="px-beads" aria-hidden="true">@for ($i = 0; $i < min($credits, 8); $i++)<i></i>@endfor</span>
                             </div>
-                            <div class="price">{{ Money::brl($package->price_cents) }}@if ($package->credits > 1)<small>/pacote</small>@endif</div>
-                            <p>{{ $package->description ?: ($package->credits === 1 ? 'Ideal para uma sessão profunda de relaxamento e prazer consciente.' : 'Ideal para uma jornada completa de relaxamento e prazer consciente.') }}</p>
+                            <h3>{{ $package->name }}</h3>
+                            <p class="px-pack__desc">{{ $package->description ?: ($credits === 1 ? 'Ideal para uma sessão profunda de relaxamento e prazer consciente.' : 'Ideal para uma jornada completa de relaxamento e prazer consciente.') }}</p>
+                            <div class="px-pack__price">
+                                <b>{{ Money::brl($package->price_cents) }}</b>
+                                @if ($credits > 1)<span>{{ Money::brl((int) round($package->price_cents / $credits)) }} por hora</span>@endif
+                            </div>
+                            <ul class="px-pack__facts">
+                                <li>{{ $package->validity_days ? 'Válido por '.$package->validity_days.' dias' : 'Sem prazo de validade' }}</li>
+                                <li>Agende quando quiser, direto no site</li>
+                            </ul>
                             <a href="{{ route('shop.packages') }}" @class(['lx-btn', 'lx-btn-gold' => $featured, 'lx-btn-ghost' => ! $featured])>Comprar créditos</a>
                         </article>
                     @endforeach
 
                     @if ($waUrl)
-                        <article class="lx-card is-custom lx-reveal lx-d2">
+                        <article class="px-pack is-custom lx-reveal lx-d2">
+                            <div class="px-pack__top">
+                                <span class="px-pack__hours"><b>∞</b>sob medida</span>
+                            </div>
                             <h3>Experiência Personalizada</h3>
-                            <div class="meta"><span>Duração flexível</span><span>•</span><span>Sob medida</span></div>
-                            <div class="price">Sob consulta</div>
-                            <p>Deseja algo único? Converse comigo para criarmos uma experiência com duração e técnicas sob medida para os seus desejos.</p>
+                            <p class="px-pack__desc">Deseja algo único? Converse comigo para criarmos uma experiência com duração e técnicas sob medida para os seus desejos.</p>
+                            <div class="px-pack__price"><b>Sob consulta</b></div>
+                            <ul class="px-pack__facts">
+                                <li>Duração flexível</li>
+                                <li>Combinado pelo WhatsApp</li>
+                            </ul>
                             <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="lx-btn lx-btn-wa">Falar no WhatsApp</a>
                         </article>
                     @endif
@@ -168,20 +220,53 @@
             <section class="lx-section" id="exclusivo">
                 <span class="lx-kicker lx-reveal"><b>{{ $roman[$n++] }}</b> Reservado</span>
                 <h2 class="lx-title lx-reveal">Universo Exclusivo</h2>
-                <div class="lx-cards">
+                <div class="px-fan px-fan--{{ count($exclusive) }}">
                     @foreach ($exclusive as [$route, $title, $text, $icon])
-                        <article class="lx-card lx-reveal {{ $loop->index ? 'lx-d'.min($loop->index, 3) : '' }}">
-                            <span class="lx-ico" aria-hidden="true">{{ $icon }}</span>
-                            <h3>{{ $title }}</h3>
-                            <p>{{ $text }}</p>
-                            <a href="{{ route($route) }}" class="lx-btn lx-btn-ghost">Acessar</a>
-                        </article>
+                        <a href="{{ route($route) }}" class="px-cardf" data-n="{{ $roman[$loop->index] }}">
+                            <span class="px-cardf__in">
+                                @if ($route === 'vault.index')
+                                        <span class="px-viz px-viz--pk" aria-hidden="true">
+                                            <span class="px-viz__tiles"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                                            <span class="px-viz__lock">{!! $icon !!}</span>
+                                            <span class="px-viz__foot">
+                                                <span>{{ $vault['count'] ?? 0 }} {{ ($vault['count'] ?? 0) === 1 ? 'pack' : 'packs' }}</span>
+                                                @if (! empty($vault['from']))<b>a partir de {{ Money::brl((int) $vault['from']) }}</b>@endif
+                                            </span>
+                                        </span>
+                                @elseif ($route === 'shop.vip')
+                                        <span class="px-viz px-viz--vip" aria-hidden="true">
+                                            <span class="px-vipcard">
+                                                <span class="px-vipcard__row"><b>VIP</b><i></i></span>
+                                                <span class="px-vipcard__row"><span>{{ $tenant->name }}<br>Membro VIP</span><span>{{ $initials }}</span></span>
+                                            </span>
+                                            @if ($vip)
+                                                <span class="px-viz__tag">{{ Money::brl($vip->price_cents) }}{{ $vip->period_days === 30 ? '/mês' : ' a cada '.$vip->period_days.' dias' }}</span>
+                                            @endif
+                                        </span>
+                                @else
+                                        <span class="px-viz px-viz--vd" aria-hidden="true">
+                                            <span class="px-call">
+                                                <span class="px-call__live"><i></i> Sala privada</span>
+                                                <span class="px-call__av">{{ $initials }}</span>
+                                                <span class="px-call__me"></span>
+                                            </span>
+                                            <span class="px-call__bar"><i></i><i></i><i class="end"></i></span>
+                                            @if ($video)
+                                                <span class="px-viz__tag">{{ $video->minutes }} min por {{ Money::brl($video->price_cents) }}</span>
+                                            @endif
+                                        </span>
+                                @endif
+                                <h3>{{ $title }}</h3>
+                                <p>{{ $text }}</p>
+                                <span class="px-cardf__go">Acessar <span aria-hidden="true">→</span></span>
+                            </span>
+                        </a>
                     @endforeach
                 </div>
             </section>
             @break
         @case('booking')
-            <section class="lx-section lx-final" id="agendar">
+            <section class="lx-section lx-final px-final" id="agendar">
                 <span class="lx-kicker lx-reveal"><b>✦</b> Agendamento</span>
                 <h2 class="lx-title lx-reveal">Reserve o seu momento</h2>
                 <div class="lx-panel lx-reveal lx-d1">

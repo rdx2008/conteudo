@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends('layouts.estudio')
 
 @section('title', 'Minha conta · '.$tenant->name)
 

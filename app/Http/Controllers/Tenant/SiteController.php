@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Domains\Site\SiteTemplates;
 use App\Enums\Module;
+use App\Enums\VaultAccessTier;
 use App\Http\Controllers\Controller;
 use App\Models\Package;
 use App\Models\Service;
+use App\Models\VaultItem;
+use App\Models\VideoPack;
+use App\Models\VipPlan;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\View\View;
 
@@ -32,6 +36,14 @@ final class SiteController extends Controller
             'sections' => $templates->sections($tenant),
             'services' => Service::query()->where('is_active', true)->orderBy('name')->get(),
             'packages' => $packages,
+            'exclusiveStats' => [
+                'vault' => $tenant->hasModule(Module::Vault) ? [
+                    'count' => VaultItem::query()->published()->count(),
+                    'from' => VaultItem::query()->published()->where('access_tier', VaultAccessTier::Purchase)->where('price_cents', '>', 0)->min('price_cents'),
+                ] : null,
+                'vip' => $tenant->hasModule(Module::Vip) ? VipPlan::query()->active()->orderBy('price_cents')->first(['price_cents', 'period_days']) : null,
+                'video' => $tenant->hasModule(Module::Streaming) ? VideoPack::query()->active()->orderBy('price_cents')->first(['price_cents', 'minutes']) : null,
+            ],
         ]);
     }
 }

@@ -17,9 +17,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     @vite(['resources/css/luxe.css', 'resources/js/luxe.js'])
+    @stack('head')
 </head>
 <body class="lx">
     <div class="lx-grain" aria-hidden="true"></div>
     @yield('content')
+    @stack('body')
 </body>
 </html>

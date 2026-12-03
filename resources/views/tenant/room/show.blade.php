@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends('layouts.estudio')
 
 @section('title', 'Sala de vídeo · '.$tenant->name)
 

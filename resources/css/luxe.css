@@ -33,7 +33,7 @@ body.lx {
     -webkit-font-smoothing: antialiased;
 }
 .lx img { max-width: 100%; display: block; }
-.lx a { color: inherit; }
+.lx a:where(:not(.lx-btn)) { color: inherit; }
 .lx h1, .lx h2, .lx h3 { font-family: var(--serif); color: var(--gold); font-weight: 400; margin: 0 0 15px; line-height: 1.15; }
 
 /* Grão de filme por cima de tudo: tira o aspecto "digital" do preto. */

@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends('layouts.estudio')
 
 @section('title', 'Packs · '.$tenant->name)
 
@@ -25,7 +25,7 @@
                         @if ($previews[$item->id])
                             <img src="{{ $previews[$item->id] }}" alt="" class="h-full w-full object-cover" loading="lazy">
                         @else
-                            <div class="flex h-full items-center justify-center text-4xl" aria-hidden="true">🔒</div>
+                            <div class="flex h-full items-center justify-center text-4xl" aria-hidden="true"><svg class="st-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.2"/></svg></div>
                         @endif
                         @if ($item->is_pinned)
                             <span class="absolute left-3 top-3 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink">Destaque</span>

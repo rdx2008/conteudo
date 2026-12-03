@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends('layouts.estudio')
 
 @section('title', 'VIP · '.$tenant->name)
 
@@ -31,13 +31,13 @@
                     <p class="mt-1 text-3xl font-semibold tabular-nums">{{ $money($plan->price_cents) }}<span class="text-base font-normal text-ink-muted"> / {{ $plan->period_days }} dias</span></p>
                     <ul class="mt-4 space-y-1 text-sm">
                         @if ($plan->vault_access)
-                            <li>🔞 Acesso aos packs exclusivos VIP</li>
+                            <li class="st-mark">Acesso aos packs exclusivos VIP</li>
                         @endif
                         @if ($plan->credits > 0)
-                            <li>⏱ {{ $plan->credits }} {{ $plan->credits === 1 ? 'hora' : 'horas' }} de atendimento incluídas</li>
+                            <li class="st-mark">{{ $plan->credits }} {{ $plan->credits === 1 ? 'hora' : 'horas' }} de atendimento incluídas</li>
                         @endif
                         @if ($plan->service_ids)
-                            <li>💆 Créditos para: {{ collect($plan->service_ids)->map(fn ($id) => $serviceNames[$id] ?? null)->filter()->implode(', ') }}</li>
+                            <li class="st-mark">Créditos para: {{ collect($plan->service_ids)->map(fn ($id) => $serviceNames[$id] ?? null)->filter()->implode(', ') }}</li>
                         @endif
                     </ul>
                     @if ($plan->description)

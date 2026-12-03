@@ -6,7 +6,13 @@
 <title>@yield('title', 'Anúncios · '.config('app.name'))</title>
 <meta name="description" content="@yield('description', 'Encontre profissionais de massagem perto de você e agende direto pelo site de cada uma.')">
 @hasSection('canonical')<link rel="canonical" href="@yield('canonical')">@endif
-@hasSection('og_image')<meta property="og:image" content="@yield('og_image')">@endif
+@hasSection('og_image')<meta property="og:image" content="@yield('og_image')">@else<meta property="og:image" content="{{ asset('plataforma/og-anuncios.jpg') }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">@endif
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ config('app.name') }}">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="@yield('title', 'Anúncios · '.config('app.name'))">
 <meta name="theme-color" content="#0a0a0a">
 <script>(function(){try{var t=localStorage.getItem("diretorio_tema");if(t==="light"){document.documentElement.setAttribute("data-theme","light");document.querySelector('meta[name="theme-color"]').setAttribute("content","#ffffff");}}catch(e){}})();</script>

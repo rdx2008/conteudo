@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends('layouts.estudio')
 
 @section('title', $item->title.' · '.$tenant->name)
 
@@ -48,7 +48,7 @@
             <p class="mt-4 text-xs text-ink-muted">Os links das mídias valem por 30 minutos. Recarregue a página se expirarem.</p>
         @else
             <section class="mt-8 rounded-2xl border border-line bg-surface-raised p-6" aria-labelledby="liberar">
-                <h2 id="liberar" class="font-display text-2xl font-semibold">🔒 Conteúdo bloqueado</h2>
+                <h2 id="liberar" class="font-display text-2xl font-semibold"><svg class="st-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.2"/></svg> Conteúdo bloqueado</h2>
 
                 @if ($item->access_tier === VaultAccessTier::Vip)
                     <p class="mt-2 text-sm">Este pack é exclusivo para assinantes VIP.</p>

@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends('layouts.estudio')
 
 @section('title', 'Pacotes · '.$tenant->name)
 
@@ -24,10 +24,10 @@
                     <h2 class="font-display text-2xl font-semibold">{{ $package->name }}</h2>
                     <p class="mt-1 text-3xl font-semibold tabular-nums">{{ $money($package->price_cents) }}</p>
                     <ul class="mt-4 space-y-1 text-sm">
-                        <li>⏱ {{ $package->credits }} {{ $package->credits === 1 ? 'hora' : 'horas' }} de atendimento</li>
-                        <li>📅 {{ $package->validity_days > 0 ? 'Vale por '.$package->validity_days.' dias' : 'Sem prazo de validade' }}</li>
+                        <li class="st-mark">{{ $package->credits }} {{ $package->credits === 1 ? 'hora' : 'horas' }} de atendimento</li>
+                        <li class="st-mark">{{ $package->validity_days > 0 ? 'Vale por '.$package->validity_days.' dias' : 'Sem prazo de validade' }}</li>
                         @if ($package->service_ids)
-                            <li>💆 Para: {{ collect($package->service_ids)->map(fn ($id) => $serviceNames[$id] ?? null)->filter()->implode(', ') }}</li>
+                            <li class="st-mark">Para: {{ collect($package->service_ids)->map(fn ($id) => $serviceNames[$id] ?? null)->filter()->implode(', ') }}</li>
                         @endif
                     </ul>
                     @if ($package->description)

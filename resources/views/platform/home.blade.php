@@ -17,6 +17,14 @@
 <meta property="og:title" content="{{ $brand }} · Pare de perder clientes. Comece a faturar de verdade.">
 <meta property="og:description" content="Tudo o que a profissional autônoma precisa em um único painel, sem comissão sobre as vendas.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="{{ asset('plataforma/og-site.jpg') }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ config('app.name') }}: agenda online, Pix e cartão, WhatsApp automático e site próprio, sem comissão.">
+<meta property="og:site_name" content="{{ config('app.name') }}">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="{{ url()->current() }}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{{ route('platform.home') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

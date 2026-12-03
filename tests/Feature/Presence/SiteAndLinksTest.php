@@ -38,7 +38,7 @@ it('abre o site premium com os textos padrão, serviços e pacotes', function ()
         ->assertOk()
         ->assertSee('Desperte seus')
         ->assertSee('Sentidos')
-        ->assertSee('Carta de Serviços')
+        ->assertSee('Meus serviços')
         ->assertSee('Relaxante')
         ->assertSee('Imersão')
         ->assertSee('Experiência Personalizada')
@@ -66,7 +66,7 @@ it('salva textos, modelo e a ordem das seções pelo painel', function () {
 
     expect($html)->toContain('Permita-se')
         ->toContain('<title>Ana · Massagem em Moema</title>')
-        ->not->toContain('Carta de Serviços')
+        ->not->toContain('Meus serviços')
         ->and(strpos($html, 'id="experiencias"'))->toBeLessThan(strpos($html, 'id="sobre"'));
 });
 
