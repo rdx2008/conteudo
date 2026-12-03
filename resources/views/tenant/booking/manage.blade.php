@@ -64,7 +64,7 @@
         @if ($reviewUrl ?? null)
             <section class="mt-6 rounded-2xl border border-accent bg-accent/10 p-6" aria-labelledby="avaliar">
                 <h2 id="avaliar" class="font-display text-2xl font-semibold">Como foi o atendimento?</h2>
-                <p class="mt-2 text-sm">Sua avaliação ajuda outras clientes a encontrar {{ $tenant->name }} no diretório.</p>
+                <p class="mt-2 text-sm">Sua avaliação ajuda outras clientes a encontrar {{ $tenant->name }} nos anúncios.</p>
                 <a href="{{ $reviewUrl }}" class="mt-4 block w-full rounded-lg bg-accent px-4 py-3 text-center font-semibold text-accent-ink">Avaliar atendimento</a>
             </section>
         @endif

@@ -15,7 +15,7 @@
             ['ficha', 'Ficha completa da cliente', 'Contato, preferências, observações e histórico de todos os atendimentos. Você conhece a cliente como ninguém, e ela percebe.', 'quarto', '22% 40%', '12% 40%', true],
             ['site', 'Site, link na bio e domínio próprio', 'Um site com a sua marca, página de links para o Instagram, encurtador e, se quiser, o seu próprio endereço (www.seunome.com.br).', 'neon', '40% 75%'],
             ['mes', 'Relatórios que mostram o dinheiro', 'Faturamento por período, clientes que mais agendam, taxa de ocupação e de onde vem cada real. Decisão com número, não com achismo.', 'protegido', '50% 30%'],
-            ['diretorio', 'Seja encontrada no diretório', 'Seu anúncio por cidade e bairro, com fotos, valores, avaliações de clientes atendidas e botão de WhatsApp. Há destaque pago e selo de verificada.', 'rosa', '42% 50%', '0% 50%'],
+            ['diretorio', 'Seja encontrada nos anúncios', 'Seu anúncio por cidade e bairro, com fotos, valores, avaliações de clientes atendidas e botão de WhatsApp. Há destaque pago e selo de verificada.', 'rosa', '42% 50%', '0% 50%'],
         ] as $item)
             @php([$key, $title, $text, $photo, $pos] = $item)
             <article @class(['cx-p', 'is-on' => $loop->first])>

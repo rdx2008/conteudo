@@ -36,7 +36,7 @@ class BusinessStats extends StatsOverviewWidget
             Stat::make('Cadastro virou pagante', $conversion['percent'].'%')
                 ->description($conversion['converted'].' de '.$conversion['signups'].' nos últimos 90 dias'),
             Stat::make('Destaques no mês', $money($m->boostRevenueCents()))
-                ->description('receita do diretório'),
+                ->description('receita dos anúncios'),
             Stat::make('Crédito de indicação', $money($m->referralCreditCents()))
                 ->description('a abater das mensalidades'),
         ];

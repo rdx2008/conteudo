@@ -103,7 +103,7 @@ class PlatformInvoice extends Model
     public function kindLabel(): string
     {
         return match ($this->kind) {
-            self::BOOST => 'Destaque no diretório',
+            self::BOOST => 'Destaque nos anúncios',
             self::ADDON => 'Domínio próprio',
             default => 'Mensalidade',
         };

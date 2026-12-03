@@ -10,7 +10,7 @@ final class ExpireBoosts extends Command
 {
     protected $signature = 'directory:expire-boosts';
 
-    protected $description = 'Encerra os destaques pagos do diretório que já venceram';
+    protected $description = 'Encerra os destaques pagos dos anúncios que já venceram';
 
     public function handle(Boosts $boosts): int
     {

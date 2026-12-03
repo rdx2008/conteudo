@@ -39,7 +39,7 @@ final class Boosts
     public function purchase(DirectoryListing $listing, BoostPlan $plan): PlatformInvoice
     {
         if ($listing->status !== ListingStatus::Published || $listing->auto_hidden) {
-            throw ValidationException::withMessages(['boost' => 'Publique o anúncio no diretório antes de contratar destaque.']);
+            throw ValidationException::withMessages(['boost' => 'Publique o seu anúncio antes de contratar destaque.']);
         }
 
         if (! $plan->is_active) {
@@ -75,7 +75,7 @@ final class Boosts
             ]);
 
             $invoice->items()->create([
-                'description' => $plan->name.' no diretório · '.$plan->days.' dias',
+                'description' => $plan->name.' nos anúncios · '.$plan->days.' dias',
                 'amount_cents' => $plan->price_cents,
             ]);
 

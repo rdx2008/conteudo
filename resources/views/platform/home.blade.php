@@ -44,7 +44,7 @@
             <a href="#como-funciona">Como funciona</a>
             @if ($plans->isNotEmpty())<a href="#planos">Planos</a>@endif
             <a href="#perguntas">Perguntas</a>
-            <a href="{{ $directoryUrl }}">Diretório</a>
+            <a href="{{ $directoryUrl }}">Anúncios</a>
             <a href="{{ $signup }}" class="pg-btn pg-btn--gold pg-btn--sm pg-nav__cta">Quero ser profissional</a>
         </nav>
         <button type="button" class="pg-burger" data-burger aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span><span></span><span></span></button>
@@ -59,7 +59,7 @@
 <div class="pg-marquee" aria-hidden="true">
     <div class="pg-marquee__track">
         @for ($i = 0; $i < 2; $i++)
-            @foreach (['Agenda online', 'Pix e cartão', 'WhatsApp automático', 'Planos VIP', 'Pacotes de créditos', 'Conteúdo protegido', 'Site com a sua marca', 'Diretório'] as $word)
+            @foreach (['Agenda online', 'Pix e cartão', 'WhatsApp automático', 'Planos VIP', 'Pacotes de créditos', 'Conteúdo protegido', 'Site com a sua marca', 'Anúncios'] as $word)
                 <span>{{ $word }}</span><i>✦</i>
             @endforeach
         @endfor
@@ -196,7 +196,7 @@
             @foreach ([
                 ['Crie a sua conta', 'Escolha o plano, escolha o seu endereço e pronto: o painel é liberado. Cadastre serviços, horários e valores em minutos.'],
                 ['Conecte o WhatsApp e o Asaas', 'Leia o QR code para ligar os avisos e cole a sua chave Asaas para receber Pix e cartão direto na sua conta.'],
-                ['Divulgue e comece a faturar', 'Mande o link para as clientes, publique o anúncio no diretório e deixe o sistema agendar, cobrar e lembrar por você.'],
+                ['Divulgue e comece a faturar', 'Mande o link para as clientes, publique o seu anúncio e deixe o sistema agendar, cobrar e lembrar por você.'],
             ] as $i => [$title, $text])
                 <li data-reveal><span class="pg-timeline__n">{{ $i + 1 }}</span><h3>{{ $title }}</h3><p>{{ $text }}</p></li>
             @endforeach
@@ -315,7 +315,7 @@
             <a href="#recursos">Recursos</a>
             @if ($plans->isNotEmpty())<a href="#planos">Planos</a>@endif
             <a href="#perguntas">Perguntas</a>
-            <a href="{{ $directoryUrl }}">Diretório</a>
+            <a href="{{ $directoryUrl }}">Anúncios</a>
             <a href="{{ $signup }}">Quero ser profissional</a>
         </nav>
         <small>© {{ now()->year }} {{ $brand }}. Conteúdo destinado a maiores de 18 anos.</small>

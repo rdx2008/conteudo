@@ -157,7 +157,7 @@ describe('destaque pago', function () {
 
         $invoice = PlatformInvoice::query()->where('kind', PlatformInvoice::BOOST)->sole();
         $response->assertRedirect($invoice->payUrl());
-        $this->get($invoice->payUrl())->assertOk()->assertSee('Destaque no diretório');
+        $this->get($invoice->payUrl())->assertOk()->assertSee('Destaque nos anúncios');
 
         $this->actingAs($this->tenant->owner)->get(tenantUrl($this->tenant, 'painel/anuncio'))
             ->assertInertia(fn (Assert $page) => $page

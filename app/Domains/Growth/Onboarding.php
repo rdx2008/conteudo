@@ -51,7 +51,7 @@ final class Onboarding
 
         if ($tenant->hasModule(Module::Directory)) {
             $listing = DirectoryListing::query()->first();
-            $add('listing', 'Publique o anúncio no diretório', 'Cidade, foto de capa e descrição.', '/painel/anuncio', $listing?->status === ListingStatus::Published, 2);
+            $add('listing', 'Publique o seu anúncio', 'Cidade, foto de capa e descrição.', '/painel/anuncio', $listing?->status === ListingStatus::Published, 2);
             $add('photos', 'Envie pelo menos 4 fotos', 'Capa e galeria: perfis com mais fotos recebem mais contatos.', '/painel/anuncio', $listing !== null && $listing->cover_path !== null && count($listing->photos ?? []) >= 3);
             $add('verified', 'Verifique o seu perfil', 'O selo de verificada aumenta a confiança de quem visita.', '/painel/anuncio', $listing?->isVerified() === true);
         }

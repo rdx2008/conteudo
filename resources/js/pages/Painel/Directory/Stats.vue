@@ -20,7 +20,7 @@ const cards = computed(() => [
     { label: 'Visitas ao anúncio', value: t.value.views },
     { label: 'Cliques no WhatsApp', value: t.value.whatsapp },
     { label: 'Cliques em Agendar', value: t.value.booking },
-    { label: 'Agendamentos vindos do diretório', value: t.value.bookings },
+    { label: 'Agendamentos vindos dos anúncios', value: t.value.bookings },
 ]);
 
 const hourLabels = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}h`);
@@ -43,7 +43,7 @@ const vsCity = computed(() => {
             </div>
         </template>
 
-        <p v-if="!published" class="card mb-6 text-sm text-ink-muted">Seu anúncio ainda não está publicado, por isso não há visitas para contar. Publique em <Link href="/painel/anuncio" class="text-accent underline underline-offset-4">Anúncio no diretório</Link>.</p>
+        <p v-if="!published" class="card mb-6 text-sm text-ink-muted">Seu anúncio ainda não está publicado, por isso não há visitas para contar. Publique em <Link href="/painel/anuncio" class="text-accent underline underline-offset-4">Meu anúncio</Link>.</p>
 
         <section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo">
             <div v-for="c in cards" :key="c.label" class="card">

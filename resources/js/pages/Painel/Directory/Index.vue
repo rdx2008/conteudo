@@ -70,7 +70,7 @@ const setAvailable = (on) => router.post('/painel/anuncio/disponivel', { on }, {
 
 const publish = () => router.post('/painel/anuncio/publicar', {}, { preserveScroll: true });
 function unpublish() {
-    if (window.confirm('Tirar o anúncio do diretório? Ele só volta quando você publicar de novo.')) router.post('/painel/anuncio/despublicar', {}, { preserveScroll: true });
+    if (window.confirm('Tirar o anúncio do ar? Ele só volta quando você publicar de novo.')) router.post('/painel/anuncio/despublicar', {}, { preserveScroll: true });
 }
 
 const states = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
@@ -78,9 +78,9 @@ const money = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currenc
 </script>
 
 <template>
-    <Head title="Anúncio no diretório" />
+    <Head title="Meu anúncio" />
 
-    <PainelLayout title="Anúncio no diretório">
+    <PainelLayout title="Meu anúncio">
         <template #actions>
             <Link href="/painel/anuncio/desempenho" class="btn-ghost">Desempenho</Link>
             <a v-if="listing.status === 'published'" :href="listing.publicUrl" target="_blank" rel="noopener" class="btn-ghost">Ver anúncio ↗</a>
@@ -114,7 +114,7 @@ const money = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currenc
         <section class="card mb-6" aria-labelledby="destaque">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="max-w-xl">
-                    <h2 id="destaque" class="text-sm font-semibold uppercase tracking-widest text-accent">✦ Destaque no diretório</h2>
+                    <h2 id="destaque" class="text-sm font-semibold uppercase tracking-widest text-accent">✦ Destaque nos anúncios</h2>
                     <p class="mt-1 text-sm text-ink-muted">Seu anúncio sobe para o início da lista, ganha o selo Destaque e aparece primeiro nos círculos do topo da sua cidade. Destaques seguidos se somam.</p>
                 </div>
                 <p v-if="boost.active" class="rounded-full bg-success/10 px-3 py-1 text-sm font-medium text-success">✦ Em destaque até {{ boost.until }}</p>
