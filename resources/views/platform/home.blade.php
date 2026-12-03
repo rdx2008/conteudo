@@ -33,7 +33,7 @@
     <div class="pg-wrap pg-header__in">
         <a class="pg-brand" href="{{ route('platform.home') }}" aria-label="{{ $brand }}">
             @if ($hasLogo)
-                <img src="{{ asset('plataforma/logo.png') }}" alt="{{ $brand }}" height="38">
+                <img src="{{ asset('plataforma/logo.png') }}" alt="{{ $brand }}" width="360" height="113">
             @else
                 <span class="pg-brand__txt">{{ $brand }}</span><span class="pg-brand__star" aria-hidden="true">✦</span>
             @endif
@@ -304,7 +304,11 @@
 <footer class="pg-footer">
     <div class="pg-wrap pg-footer__in">
         <div>
-            <span class="pg-brand__txt pg-brand__txt--sm">{{ $brand }}</span>
+            @if ($hasLogo)
+                <span class="pg-brand"><img src="{{ asset('plataforma/logo.png') }}" alt="{{ $brand }}" width="360" height="113" loading="lazy"></span>
+            @else
+                <span class="pg-brand__txt pg-brand__txt--sm">{{ $brand }}</span>
+            @endif
             <p>Agenda, pagamentos, conteúdo e site para profissionais autônomas.</p>
         </div>
         <nav aria-label="Rodapé">
