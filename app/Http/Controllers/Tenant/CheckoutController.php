@@ -31,10 +31,10 @@ final class CheckoutController extends Controller
     ) {}
 
     /** Botão "Pagar agora" do link do agendamento. */
-    public function forBooking(string $token): RedirectResponse
+    public function forBooking(Request $request, string $token): RedirectResponse
     {
         $booking = Booking::query()->with(['customer', 'service'])->where('manage_token', $token)->firstOrFail();
-        $order = $this->checkout->orderForBooking($booking);
+        $order = $this->checkout->orderForBooking($booking, deposit: $request->boolean('deposit'));
 
         return to_route('checkout.show', ['token' => $order->token]);
     }

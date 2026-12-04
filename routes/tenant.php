@@ -24,6 +24,7 @@ use App\Http\Controllers\Painel\WaitlistController;
 use App\Http\Controllers\Painel\WhatsAppController;
 use App\Http\Controllers\Tenant\AccountController;
 use App\Http\Controllers\Tenant\AuthController;
+use App\Http\Controllers\Tenant\CalendarFeedController;
 use App\Http\Controllers\Tenant\CheckoutController;
 use App\Http\Controllers\Tenant\LinkPageController;
 use App\Http\Controllers\Tenant\PublicBookingController;
@@ -43,6 +44,12 @@ use Illuminate\Support\Facades\Route;
 | Já estão dentro do middleware "tenant": o CurrentTenant está definido.
 |
 */
+
+// Agenda da profissional no celular (.ics com link secreto).
+Route::get('/calendario/{token}.ics', CalendarFeedController::class)
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:60,1')
+    ->name('calendar.feed');
 
 // Site público: fora do ar se a profissional não estiver em dia.
 Route::middleware('tenant.available')->group(function (): void {
@@ -166,6 +173,7 @@ Route::prefix('painel')
         Route::middleware('module:'.Module::Scheduling->value)->group(function (): void {
             Route::get('/agenda', [AgendaController::class, 'index'])->name('module.scheduling');
             Route::get('/agenda/horarios-livres', [AgendaController::class, 'slots'])->name('agenda.slots');
+            Route::post('/agenda/calendario', [AgendaController::class, 'calendar'])->name('agenda.calendar');
             Route::post('/agenda', [AgendaController::class, 'store'])->name('agenda.store');
             Route::get('/agenda/{booking}', [AgendaController::class, 'show'])->name('agenda.show');
             Route::post('/agenda/{booking}/{action}', [AgendaController::class, 'action'])

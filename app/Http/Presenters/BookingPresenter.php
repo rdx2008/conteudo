@@ -82,6 +82,8 @@ final class BookingPresenter
             $booking->payment_status === PaymentStatus::Paid => PaymentStatus::Paid->label(),
             $booking->price_cents === 0 => 'Gratuito',
             $booking->credit_minutes_used >= $booking->durationMinutes() => 'Coberto por crédito',
+            $booking->paid_cents > 0 => 'Sinal de R$ '.number_format($booking->paid_cents / 100, 2, ',', '.').' pago · falta R$ '
+                .number_format(($booking->price_cents - $booking->paid_cents) / 100, 2, ',', '.'),
             default => PaymentStatus::Unpaid->label(),
         };
     }

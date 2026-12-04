@@ -28,6 +28,14 @@ final readonly class SchedulingSettings
         'cancel_min_hours' => 24,
         'retention_percent' => 40,
         'refund_credit_validity_days' => 180,
+        // Sinal opcional: a cliente escolhe se paga uma parte antes
+        'deposit_enabled' => false,
+        'deposit_percent' => 30,
+        // Fidelidade: a cada N atendimentos concluídos, crédito de presente
+        'loyalty_enabled' => false,
+        'loyalty_visits' => 10,
+        'loyalty_reward_minutes' => 60,
+        'loyalty_reward_validity_days' => 90,
     ];
 
     /** Regras de validação do formulário do painel. */
@@ -45,6 +53,12 @@ final readonly class SchedulingSettings
         'cancel_min_hours' => ['required', 'integer', 'min:0', 'max:720'],
         'retention_percent' => ['required', 'integer', 'min:0', 'max:100'],
         'refund_credit_validity_days' => ['required', 'integer', 'min:0', 'max:3650'],
+        'deposit_enabled' => ['sometimes', 'boolean'],
+        'deposit_percent' => ['sometimes', 'integer', 'min:10', 'max:90'],
+        'loyalty_enabled' => ['sometimes', 'boolean'],
+        'loyalty_visits' => ['sometimes', 'integer', 'min:2', 'max:50'],
+        'loyalty_reward_minutes' => ['sometimes', 'integer', 'min:15', 'max:600'],
+        'loyalty_reward_validity_days' => ['sometimes', 'integer', 'min:0', 'max:730'],
     ];
 
     /** @param  array<string, int|bool>  $values */
@@ -165,5 +179,40 @@ final readonly class SchedulingSettings
     public function refundCreditValidityDays(): int
     {
         return $this->int('refund_credit_validity_days');
+    }
+
+    /**
+     * Sinal opcional ligado. Com pagamento antecipado obrigatório não faz
+     * sentido: a cliente já paga tudo antes.
+     */
+    public function depositEnabled(): bool
+    {
+        return $this->bool('deposit_enabled') && ! $this->prepayRequired();
+    }
+
+    public function depositPercent(): int
+    {
+        return min(90, max(10, $this->int('deposit_percent')));
+    }
+
+    public function loyaltyEnabled(): bool
+    {
+        return $this->bool('loyalty_enabled');
+    }
+
+    public function loyaltyVisits(): int
+    {
+        return min(50, max(2, $this->int('loyalty_visits')));
+    }
+
+    public function loyaltyRewardMinutes(): int
+    {
+        return min(600, max(15, $this->int('loyalty_reward_minutes')));
+    }
+
+    /** 0 = o presente não vence. */
+    public function loyaltyRewardValidityDays(): int
+    {
+        return $this->int('loyalty_reward_validity_days');
     }
 }

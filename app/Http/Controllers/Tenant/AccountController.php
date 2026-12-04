@@ -6,6 +6,7 @@ use App\Domains\Messaging\CustomerNotifier;
 use App\Domains\Monetization\CustomerAuth;
 use App\Domains\Monetization\VipMemberships;
 use App\Domains\Privacy\CustomerPrivacy;
+use App\Domains\Scheduling\Loyalty;
 use App\Domains\Scheduling\Wallet;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
@@ -108,6 +109,7 @@ final class AccountController extends Controller
             'customer' => $customer,
             'tz' => $tz,
             'balanceMinutes' => $wallet->balance($customer),
+            'loyalty' => app(Loyalty::class)->card($customer),
             'videoMinutes' => $wallet->balance($customer, Wallet::KIND_VIDEO),
             'videoSessions' => VideoSession::query()
                 ->with('booking.service')

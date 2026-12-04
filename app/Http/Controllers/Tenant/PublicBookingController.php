@@ -82,8 +82,16 @@ final class PublicBookingController extends Controller
 
         $customer = $this->auth->current();
 
+        $policy = SchedulingSettings::for($tenant);
+
         return view('tenant.booking.index', [
             'customer' => $customer,
+            // Sinal opcional: só aparece se a profissional ligou e o
+            // pagamento online está conectado. A cliente escolhe.
+            'depositCents' => $service !== null && ! $service->is_video && $service->price_cents > 0
+                && $policy->depositEnabled() && $this->checkout->isAvailable()
+                ? min($service->price_cents, (int) round($service->price_cents * $policy->depositPercent() / 100))
+                : null,
             // Saldo que vale para este serviço (crédito pode ser restrito).
             'creditMinutes' => $customer !== null && $service !== null
                 ? $this->wallet->balance($customer, $service->is_video ? Wallet::KIND_VIDEO : Wallet::KIND_HOURS, $service->id)
@@ -120,6 +128,7 @@ final class PublicBookingController extends Controller
             ...$identity,
             'notes' => ['nullable', 'string', 'max:1000'],
             'use_credit' => ['nullable', 'boolean'],
+            'pay_now' => ['nullable', 'in:later,deposit,full'],
         ], [], [
             'name' => 'nome',
             'phone' => 'telefone',
@@ -162,6 +171,21 @@ final class PublicBookingController extends Controller
                 ->with('success', 'Horário reservado! Conclua o pagamento para garantir.');
         }
 
+        // A cliente escolheu pagar o sinal ou tudo agora (opcional).
+        $payNow = $data['pay_now'] ?? 'later';
+
+        // Sinal desligado depois que a página abriu: não trava, fica para o dia.
+        if ($payNow === 'deposit' && ! SchedulingSettings::for($this->current->getOrFail())->depositEnabled()) {
+            $payNow = 'later';
+        }
+
+        if ($payNow !== 'later' && $this->checkout->canPayBooking($booking)) {
+            $order = $this->checkout->orderForBooking($booking, deposit: $payNow === 'deposit');
+
+            return to_route('checkout.show', ['token' => $order->token])
+                ->with('success', 'Horário reservado! Falta só o pagamento.');
+        }
+
         return to_route('booking.manage', ['token' => $booking->manage_token])
             ->with('success', 'Agendamento recebido!');
     }
@@ -198,6 +222,8 @@ final class PublicBookingController extends Controller
     {
         $booking = $this->findByToken($token);
         $tz = $this->current->getOrFail()->timezone;
+        $policy = SchedulingSettings::for($this->current->getOrFail());
+        $canPay = $this->checkout->canPayBooking($booking);
 
         return view('tenant.booking.manage', [
             'tenant' => $this->current->getOrFail(),
@@ -206,8 +232,11 @@ final class PublicBookingController extends Controller
             'end' => $booking->ends_at->copy()->setTimezone($tz),
             'proposed' => $booking->proposed_starts_at?->copy()->setTimezone($tz),
             'preview' => $booking->status->occupiesSlot() ? $this->bookings->cancellationPreview($booking, byCustomer: true) : null,
-            'settings' => SchedulingSettings::for($this->current->getOrFail()),
-            'canPay' => $this->checkout->canPayBooking($booking),
+            'settings' => $policy,
+            'canPay' => $canPay,
+            'depositCents' => $canPay && $booking->paid_cents === 0 && $policy->depositEnabled()
+                ? $booking->depositCents($policy->depositPercent())
+                : null,
             'reviewUrl' => app(DirectoryListings::class)->reviewUrl($booking),
         ]);
     }

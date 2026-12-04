@@ -41,6 +41,10 @@
                 <dd class="font-medium">{{ $start->translatedFormat('l, d/m/Y') }}, {{ $start->format('H:i') }} às {{ $end->format('H:i') }}</dd>
                 <dt class="text-ink-muted">Valor</dt>
                 <dd class="font-medium tabular-nums">{{ $money($booking->price_cents) }}</dd>
+                @if ($booking->hasPartialPayment())
+                    <dt class="text-ink-muted">Sinal pago</dt>
+                    <dd class="font-medium tabular-nums text-success">{{ $money($booking->paid_cents) }} · falta {{ $money($booking->price_cents - $booking->paid_cents) }} no dia</dd>
+                @endif
                 <dt class="text-ink-muted">Nome</dt>
                 <dd>{{ $booking->customer->name }}</dd>
             </dl>
@@ -51,10 +55,23 @@
                 <p class="text-sm text-ink-muted">Aguardando pagamento até {{ $booking->payment_due_at->copy()->setTimezone($tenant->timezone)->format('d/m H:i') }}. Depois disso o horário é liberado.</p>
             @endif
 
-            @if ($canPay)
+            @if ($canPay && $depositCents)
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <form method="POST" action="{{ route('booking.pay', ['token' => $booking->manage_token]) }}">
+                        @csrf
+                        <input type="hidden" name="deposit" value="1">
+                        <button type="submit" class="w-full rounded-lg bg-accent px-4 py-3 font-semibold text-accent-ink">Pagar sinal · {{ $money($depositCents) }}</button>
+                    </form>
+                    <form method="POST" action="{{ route('booking.pay', ['token' => $booking->manage_token]) }}">
+                        @csrf
+                        <button type="submit" class="w-full rounded-lg border border-accent px-4 py-3 font-semibold text-accent">Pagar tudo · {{ $money($booking->price_cents) }}</button>
+                    </form>
+                </div>
+                <p class="text-xs text-ink-muted">Opcional: se preferir, pague tudo no dia do atendimento.</p>
+            @elseif ($canPay)
                 <form method="POST" action="{{ route('booking.pay', ['token' => $booking->manage_token]) }}">
                     @csrf
-                    <button type="submit" class="w-full rounded-lg bg-accent px-4 py-3 font-semibold text-accent-ink">Pagar agora · Pix ou cartão</button>
+                    <button type="submit" class="w-full rounded-lg bg-accent px-4 py-3 font-semibold text-accent-ink">{{ $booking->hasPartialPayment() ? 'Pagar o restante · '.$money($booking->price_cents - $booking->paid_cents) : 'Pagar agora · Pix ou cartão' }}</button>
                 </form>
             @elseif ($booking->payment_status === \App\Enums\PaymentStatus::Paid)
                 <p class="text-sm font-medium text-success">Pagamento confirmado.</p>

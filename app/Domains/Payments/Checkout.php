@@ -58,29 +58,54 @@ final class Checkout
 
     /**
      * Pedido aberto do agendamento, ou um novo com o valor que falta.
+     * Com $deposit, o pedido é só do sinal (opcional, ligado pela
+     * profissional). Pedido aberto de outro valor é cancelado antes.
      *
      * @throws CheckoutException
      */
-    public function orderForBooking(Booking $booking): Order
+    public function orderForBooking(Booking $booking, bool $deposit = false): Order
     {
         if (! $booking->status->occupiesSlot() || $booking->isCovered()) {
             throw new CheckoutException('Este agendamento não tem valor a pagar.');
         }
 
-        $existing = Order::query()
+        $remaining = $booking->price_cents - $booking->paid_cents;
+        $amount = $remaining;
+
+        if ($deposit) {
+            $settings = SchedulingSettings::for($this->current->getOrFail());
+
+            if (! $settings->depositEnabled() || $booking->paid_cents > 0) {
+                throw new CheckoutException('O sinal não está disponível para este agendamento.');
+            }
+
+            $amount = min($remaining, $booking->depositCents($settings->depositPercent()));
+        }
+
+        if ($amount <= 0) {
+            throw new CheckoutException('Este agendamento não tem valor a pagar.');
+        }
+
+        $open = Order::query()
             ->where('status', OrderStatus::Open)
             ->whereHas('items', fn ($q) => $q->where('purchasable_type', 'booking')->where('purchasable_id', $booking->id))
             ->latest('id')
-            ->first();
+            ->get();
 
-        if ($existing !== null) {
-            return $existing;
+        foreach ($open as $existing) {
+            if ($existing->total_cents === $amount) {
+                return $existing;
+            }
+
+            // Trocou de "sinal" para "tudo" (ou o contrário): a cobrança
+            // antiga sai do ar para não pagar as duas.
+            $existing->forceFill(['status' => OrderStatus::Canceled])->save();
+            $this->cancelPendingCharges($existing);
         }
 
-        $amount = $booking->price_cents - $booking->paid_cents;
         $tz = $this->current->getOrFail()->timezone;
 
-        return DB::transaction(function () use ($booking, $amount, $tz): Order {
+        return DB::transaction(function () use ($booking, $amount, $tz, $deposit): Order {
             $order = Order::query()->create([
                 'customer_id' => $booking->customer_id,
                 'status' => OrderStatus::Open,
@@ -92,12 +117,14 @@ final class Checkout
                 'purchasable_type' => 'booking',
                 'purchasable_id' => $booking->id,
                 'description' => sprintf(
-                    '%s em %s',
+                    '%s%s em %s',
+                    $deposit ? 'Sinal · ' : '',
                     $booking->service->name,
                     $booking->starts_at->copy()->setTimezone($tz)->format('d/m/Y H:i'),
                 ),
                 'quantity' => 1,
                 'amount_cents' => $amount,
+                'meta' => $deposit ? ['deposit' => true] : null,
             ]);
 
             return $order;
@@ -316,7 +343,12 @@ final class Checkout
             }
 
             if (! $orderWasClosed && $booking->status->occupiesSlot() && ! $booking->isCovered()) {
-                $this->bookings->markPaid($booking);
+                // Pagou só uma parte (sinal): soma ao que já foi pago.
+                if ($item->amount_cents < $booking->price_cents - $booking->paid_cents) {
+                    $this->bookings->registerPartialPayment($booking, $item->amount_cents);
+                } else {
+                    $this->bookings->markPaid($booking);
+                }
 
                 continue;
             }

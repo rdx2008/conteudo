@@ -64,6 +64,42 @@
             @endif
         </div>
 
+        @if ($loyalty)
+            {{-- Cartão fidelidade: um selo por atendimento concluído. --}}
+            <section class="st-loyal mt-8" aria-labelledby="fidelidade">
+                <div class="st-loyal__head">
+                    <div>
+                        <h2 id="fidelidade" class="text-sm font-semibold uppercase tracking-widest text-accent">Cartão fidelidade</h2>
+                        <p class="mt-2 font-display text-2xl font-semibold">
+                            @if ($loyalty['stamps'] >= $loyalty['visits'])
+                                Cartão completo! Seu presente sai no próximo atendimento.
+                            @else
+                                Faltam {{ $loyalty['visits'] - $loyalty['stamps'] }} {{ $loyalty['visits'] - $loyalty['stamps'] === 1 ? 'atendimento' : 'atendimentos' }}
+                            @endif
+                        </p>
+                        <p class="text-sm text-ink-muted">A cada {{ $loyalty['visits'] }} atendimentos, você ganha {{ $hours($loyalty['rewardMinutes']) }} h de crédito para usar quando quiser.</p>
+                    </div>
+                    <span class="st-loyal__count tabular-nums" aria-label="{{ $loyalty['stamps'] }} de {{ $loyalty['visits'] }} selos">{{ $loyalty['stamps'] }}<small>/{{ $loyalty['visits'] }}</small></span>
+                </div>
+                <ol class="st-loyal__grid" aria-hidden="true">
+                    @for ($i = 1; $i <= $loyalty['visits']; $i++)
+                        <li class="st-loyal__dot {{ $i <= $loyalty['stamps'] ? 'is-on' : '' }} {{ $i === $loyalty['visits'] ? 'is-gift' : '' }}">
+                            @if ($i === $loyalty['visits'])
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-3-6-3-6-.5S10 8 12 8zm0 0c2-3 6-3 6-.5S14 8 12 8z"/></svg>
+                            @elseif ($i <= $loyalty['stamps'])
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                            @else
+                                {{ $i }}
+                            @endif
+                        </li>
+                    @endfor
+                </ol>
+                @if ($loyalty['rewards'] > 0)
+                    <p class="mt-3 text-xs text-ink-muted">Você já completou {{ $loyalty['rewards'] }} {{ $loyalty['rewards'] === 1 ? 'cartão' : 'cartões' }}. O crédito aparece no seu saldo.</p>
+                @endif
+            </section>
+        @endif
+
         <section class="mt-8" aria-labelledby="proximos">
             <h2 id="proximos" class="mb-3 text-sm font-semibold uppercase tracking-widest text-accent">Próximos agendamentos</h2>
             @forelse ($upcoming as $booking)

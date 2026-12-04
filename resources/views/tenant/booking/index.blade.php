@@ -192,6 +192,26 @@
                         <textarea id="notes" name="notes" rows="3" class="w-full rounded-lg border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent">{{ old('notes') }}</textarea>
                     </div>
 
+                    @if ($depositCents)
+                        {{-- Sinal opcional: a cliente escolhe. "Pagar no atendimento" é o padrão. --}}
+                        <fieldset class="space-y-2">
+                            <legend class="text-sm font-medium">Como prefere pagar?</legend>
+                            @foreach ([
+                                ['later', 'No dia do atendimento', 'Sem pagar nada agora.'],
+                                ['deposit', 'Sinal de '.$money($depositCents).' agora', 'Garante o horário. O restante ('.$money($service->price_cents - $depositCents).') você paga no dia.'],
+                                ['full', 'Tudo agora ('.$money($service->price_cents).')', 'Pix ou cartão, e no dia é só chegar.'],
+                            ] as [$value, $label, $hint])
+                                <label class="flex items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent/10">
+                                    <input type="radio" name="pay_now" value="{{ $value }}" class="mt-1" @checked(old('pay_now', 'later') === $value)>
+                                    <span><strong class="block">{{ $label }}</strong><span class="text-ink-muted">{{ $hint }}</span></span>
+                                </label>
+                            @endforeach
+                            @if ($customer && $creditMinutes >= $service->duration_minutes)
+                                <p class="text-xs text-ink-muted">Usando os créditos, não há nada a pagar.</p>
+                            @endif
+                        </fieldset>
+                    @endif
+
                     <button type="submit" class="w-full rounded-lg bg-accent px-4 py-3 font-semibold text-accent-ink">Confirmar agendamento</button>
                     <p class="text-xs text-ink-muted">Você recebe um link para acompanhar, remarcar ou cancelar.</p>
                     @unless ($customer)

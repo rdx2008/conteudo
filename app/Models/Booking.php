@@ -157,6 +157,18 @@ class Booking extends Model
         return min($this->durationMinutes(), $this->credit_minutes_used + $money);
     }
 
+    /** Valor do sinal para o percentual dado (nunca mais que o preço). */
+    public function depositCents(int $percent): int
+    {
+        return min($this->price_cents, (int) round($this->price_cents * $percent / 100));
+    }
+
+    /** Já pagou parte (sinal), mas ainda falta o restante. */
+    public function hasPartialPayment(): bool
+    {
+        return $this->paid_cents > 0 && ! $this->isCovered();
+    }
+
     /** Pago, coberto por crédito ou gratuito. */
     public function isCovered(): bool
     {

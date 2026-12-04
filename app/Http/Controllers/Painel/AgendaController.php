@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Painel;
 
 use App\Domains\Scheduling\Availability;
 use App\Domains\Scheduling\BookingService;
+use App\Domains\Scheduling\CalendarFeed;
 use App\Domains\Scheduling\SchedulingException;
 use App\Domains\Scheduling\Wallet;
 use App\Enums\BookingSource;
@@ -92,7 +93,24 @@ final class AgendaController extends Controller
             'statusOptions' => BookingStatus::options(),
             'services' => Service::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'duration_minutes', 'price_cents']),
             'customers' => Customer::query()->orderBy('name')->limit(500)->get(['id', 'name', 'phone', 'is_blocked']),
+            'calendarUrl' => app(CalendarFeed::class)->url($this->current->getOrFail()),
         ]);
+    }
+
+    /** Agenda no celular: ativa (ou troca) o link secreto, ou desativa. */
+    public function calendar(Request $request, CalendarFeed $feed): RedirectResponse
+    {
+        $tenant = $this->current->getOrFail();
+
+        if ($request->boolean('disable')) {
+            $feed->disable($tenant);
+
+            return back()->with('success', 'Link da agenda desativado.');
+        }
+
+        $feed->enable($tenant);
+
+        return back()->with('success', 'Link da agenda pronto. Adicione no seu celular.');
     }
 
     public function show(Booking $booking): Response

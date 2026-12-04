@@ -15,7 +15,32 @@ const props = defineProps({
     statusOptions: { type: Object, required: true },
     services: { type: Array, required: true },
     customers: { type: Array, required: true },
+    calendarUrl: { type: String, default: null },
 });
+
+// Agenda no celular: link secreto (.ics) para o Google Agenda ou iPhone.
+const phoneOpen = ref(false);
+const copied = ref(false);
+const webcalUrl = computed(() => (props.calendarUrl ? props.calendarUrl.replace(/^https?:/, 'webcal:') : null));
+const googleUrl = computed(() => (webcalUrl.value ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl.value)}` : null));
+
+function calendar(disable = false) {
+    router.post('/painel/agenda/calendario', disable ? { disable: 1 } : {}, {
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => (phoneOpen.value = !disable),
+    });
+}
+
+async function copyCalendar() {
+    try {
+        await navigator.clipboard.writeText(props.calendarUrl);
+        copied.value = true;
+        setTimeout(() => (copied.value = false), 2000);
+    } catch {
+        copied.value = false;
+    }
+}
 
 const status = ref(props.filters.status ?? '');
 
@@ -99,6 +124,7 @@ function submit() {
 
     <PainelLayout title="Agenda">
         <template #actions>
+            <button type="button" class="btn-ghost" @click="phoneOpen = true">Agenda no celular</button>
             <button type="button" class="btn-primary" @click="openCreate()">+ Novo agendamento</button>
         </template>
 
@@ -173,6 +199,33 @@ function submit() {
         <p v-if="total === 0" class="mt-6 text-center text-ink-muted">Nenhum agendamento nesta semana.</p>
 
         <!-- Novo agendamento -->
+        <Modal :open="phoneOpen" title="Agenda no celular" @close="phoneOpen = false">
+            <div class="space-y-4 text-sm">
+                <p>Seus atendimentos aparecem sozinhos no calendário do celular, junto com os seus compromissos. Atualiza a cada poucos minutos.</p>
+
+                <template v-if="calendarUrl">
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        <a :href="googleUrl" target="_blank" rel="noopener" class="btn-primary text-center">Adicionar no Google Agenda</a>
+                        <a :href="webcalUrl" class="btn-ghost text-center">Adicionar no iPhone</a>
+                    </div>
+                    <div class="flex gap-2">
+                        <input :value="calendarUrl" readonly class="input min-w-0 flex-1 text-xs" aria-label="Link da agenda" @focus="$event.target.select()" />
+                        <button type="button" class="btn-ghost shrink-0" @click="copyCalendar">{{ copied ? 'Copiado' : 'Copiar' }}</button>
+                    </div>
+                    <p class="text-xs text-ink-muted">
+                        Este link é só seu: quem tiver ele vê os nomes e horários das clientes. Se mandou para alguém por engano, gere um novo.
+                    </p>
+                    <div class="flex flex-wrap justify-end gap-2">
+                        <button type="button" class="btn-ghost" @click="calendar(true)">Desativar</button>
+                        <button type="button" class="btn-ghost" @click="calendar()">Gerar link novo</button>
+                    </div>
+                </template>
+                <div v-else class="flex justify-end">
+                    <button type="button" class="btn-primary" @click="calendar()">Ativar agenda no celular</button>
+                </div>
+            </div>
+        </Modal>
+
         <Modal :open="creating" title="Novo agendamento" @close="creating = false">
             <form class="space-y-4" @submit.prevent="submit">
                 <fieldset class="space-y-3">

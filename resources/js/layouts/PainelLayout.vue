@@ -25,6 +25,38 @@ const awaiting = computed(() => page.props.painelAlerts?.awaiting ?? 0);
 const impersonatedBy = computed(() => page.props.impersonatedBy);
 const currentPath = computed(() => page.url.split('?')[0]);
 
+// Instalar o painel como aplicativo. Android/Chrome: convite do navegador.
+// iPhone: não tem convite, então mostra o passo a passo do Safari.
+const installPrompt = ref(null);
+const iosHelp = ref(false);
+const standalone = ref(false);
+const isIos = ref(false);
+const canInstall = computed(() => !standalone.value && (installPrompt.value !== null || isIos.value));
+
+function onPwaReady() {
+    installPrompt.value = window.__pwaPrompt ?? null;
+}
+
+async function installApp() {
+    if (installPrompt.value) {
+        installPrompt.value.prompt();
+        await installPrompt.value.userChoice.catch(() => null);
+        installPrompt.value = null;
+        window.__pwaPrompt = null;
+        return;
+    }
+    iosHelp.value = !iosHelp.value;
+}
+
+onMounted(() => {
+    standalone.value = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    isIos.value = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    onPwaReady();
+    window.addEventListener('pwa-ready', onPwaReady);
+    window.addEventListener('appinstalled', () => (installPrompt.value = null));
+});
+onBeforeUnmount(() => window.removeEventListener('pwa-ready', onPwaReady));
+
 const initials = computed(() =>
     (tenant.value?.name ?? user.value?.name ?? '?')
         .split(/\s+/)
@@ -294,6 +326,27 @@ const year = new Date().getFullYear();
             </Link>
 
             <div class="ml-auto flex items-center gap-1 sm:gap-2">
+                <div v-if="canInstall" class="relative">
+                    <button
+                        type="button"
+                        class="flex h-10 items-center gap-1.5 rounded-lg bg-accent/10 px-3 text-sm font-semibold text-accent hover:bg-accent hover:text-accent-ink"
+                        :aria-expanded="isIos && !installPrompt ? String(iosHelp) : undefined"
+                        @click="installApp"
+                    >
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M12 7.5v7m-3-3 3 3 3-3" /></svg>
+                        <span class="hidden sm:inline">Instalar app</span>
+                        <span class="sm:hidden">App</span>
+                    </button>
+                    <div v-if="iosHelp" class="absolute right-0 top-12 z-50 w-72 rounded-xl border border-line bg-surface-raised p-4 text-sm shadow-xl" role="dialog" aria-label="Instalar no iPhone">
+                        <p class="font-semibold">Instalar no iPhone</p>
+                        <ol class="mt-2 list-decimal space-y-1 pl-5 text-ink-muted">
+                            <li>Abra o painel no <strong class="text-ink">Safari</strong>.</li>
+                            <li>Toque em <strong class="text-ink">Compartilhar</strong> (o quadrado com a seta).</li>
+                            <li>Escolha <strong class="text-ink">Adicionar à Tela de Início</strong>.</li>
+                        </ol>
+                        <button type="button" class="mt-3 text-xs text-ink-muted underline" @click="iosHelp = false">Fechar</button>
+                    </div>
+                </div>
                 <button
                     type="button"
                     class="grid size-10 place-items-center rounded-lg text-ink-muted hover:bg-surface hover:text-accent"

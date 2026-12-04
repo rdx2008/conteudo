@@ -190,6 +190,43 @@ const intervalError = (d, j, key) => hours.errors[`week.${d}.intervals.${j}.${ke
                         </fieldset>
 
                         <fieldset class="space-y-3">
+                            <legend class="mb-2 text-sm font-medium">Sinal (opcional para a cliente)</legend>
+                            <label class="flex items-center gap-2 text-sm">
+                                <input v-model="policy.deposit_enabled" type="checkbox" class="accent-[var(--mbp-accent)]" :disabled="policy.prepay_required" />
+                                Oferecer pagar um sinal ao agendar
+                            </label>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <Field id="p-sinal" label="Valor do sinal (% do serviço)" :error="policy.errors.deposit_percent">
+                                    <input id="p-sinal" v-model.number="policy.deposit_percent" type="number" min="10" max="90" class="input" :disabled="!policy.deposit_enabled || policy.prepay_required" />
+                                </Field>
+                            </div>
+                            <p class="text-xs text-ink-muted">
+                                A cliente escolhe: pagar o sinal, pagar tudo ou pagar no dia. Ninguém é obrigado.
+                                Precisa do pagamento online conectado. Com o pagamento antecipado obrigatório ligado, o sinal não aparece.
+                            </p>
+                        </fieldset>
+
+                        <fieldset class="space-y-3">
+                            <legend class="mb-2 text-sm font-medium">Cartão fidelidade</legend>
+                            <label class="flex items-center gap-2 text-sm">
+                                <input v-model="policy.loyalty_enabled" type="checkbox" class="accent-[var(--mbp-accent)]" />
+                                Dar um presente a cada tantos atendimentos
+                            </label>
+                            <div class="grid gap-3 sm:grid-cols-3">
+                                <Field id="p-fid-visitas" label="Atendimentos para completar" :error="policy.errors.loyalty_visits">
+                                    <input id="p-fid-visitas" v-model.number="policy.loyalty_visits" type="number" min="2" max="50" class="input" :disabled="!policy.loyalty_enabled" />
+                                </Field>
+                                <Field id="p-fid-premio" label="Presente (min de crédito)" :error="policy.errors.loyalty_reward_minutes">
+                                    <input id="p-fid-premio" v-model.number="policy.loyalty_reward_minutes" type="number" min="15" max="600" step="15" class="input" :disabled="!policy.loyalty_enabled" />
+                                </Field>
+                                <Field id="p-fid-validade" label="Validade do presente (dias)" hint="0 = não vence" :error="policy.errors.loyalty_reward_validity_days">
+                                    <input id="p-fid-validade" v-model.number="policy.loyalty_reward_validity_days" type="number" min="0" max="730" class="input" :disabled="!policy.loyalty_enabled" />
+                                </Field>
+                            </div>
+                            <p class="text-xs text-ink-muted">Conta cada atendimento marcado como concluído na agenda. A cliente acompanha o cartão em Minha conta.</p>
+                        </fieldset>
+
+                        <fieldset class="space-y-3">
                             <legend class="mb-2 text-sm font-medium">Cancelamento e remarcação</legend>
                             <label class="flex items-center gap-2 text-sm">
                                 <input v-model="policy.allow_reschedule" type="checkbox" class="accent-[var(--mbp-accent)]" />

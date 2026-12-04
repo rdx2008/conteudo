@@ -199,6 +199,40 @@ final class BookingService
         });
     }
 
+    /**
+     * Parte do valor paga antes (sinal). O restante fica para o
+     * atendimento ou para um novo pagamento online.
+     */
+    public function registerPartialPayment(Booking $booking, int $amountCents, ?int $actorId = null): void
+    {
+        if ($booking->status->isFinal()) {
+            throw new SchedulingException('Este agendamento já foi encerrado.');
+        }
+
+        if ($booking->paid_cents + $amountCents >= $booking->price_cents) {
+            $this->markPaid($booking, $actorId);
+
+            return;
+        }
+
+        DB::transaction(function () use ($booking, $amountCents, $actorId): void {
+            $booking->paid_cents += $amountCents;
+            $booking->save();
+
+            $note = 'Sinal de R$ '.number_format($amountCents / 100, 2, ',', '.').' recebido';
+
+            if ($booking->status === BookingStatus::PendingPayment) {
+                $next = SchedulingSettings::for($this->tenant())->autoConfirm() ? BookingStatus::Confirmed : BookingStatus::Pending;
+                $booking->payment_due_at = null;
+                $this->transition($booking, $next, $actorId, $note);
+
+                return;
+            }
+
+            $this->log($booking, $booking->status, $booking->status, $actorId, $note);
+        });
+    }
+
     public function complete(Booking $booking, ?int $actorId = null): void
     {
         $this->assertStarted($booking);
@@ -482,6 +516,11 @@ final class BookingService
         // segurar a trava da agenda nem rodar se a transação desfizer.
         if ($to->isFinal() && $to !== BookingStatus::Completed) {
             DB::afterCommit(fn () => app(Checkout::class)->cancelForBooking($booking));
+        }
+
+        if ($to === BookingStatus::Completed) {
+            // Falha no selo não pode desfazer o "concluído": registra e segue.
+            DB::afterCommit(fn () => rescue(fn () => app(Loyalty::class)->stamp($booking)));
         }
 
         DB::afterCommit(fn () => app(BookingNotifier::class)->changed($booking, $current, $to, $byCustomer));

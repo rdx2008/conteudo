@@ -77,3 +77,17 @@
     .st-mono { font-size: 80vw; bottom: 10vh; }
 }
 @media (prefers-reduced-motion: reduce) { .st-orb { animation: none; } }
+
+/* Cartão fidelidade (Minha conta) */
+.st-loyal { position: relative; overflow: hidden; border-radius: 1rem; padding: 1.5rem; border: 1px solid color-mix(in srgb, var(--st-accent) 45%, transparent);
+    background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--st-accent) 16%, transparent), transparent 60%), rgba(255, 255, 255, .03); }
+.st-loyal__head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.st-loyal__count { font: italic 500 2.6rem/1 "Playfair Display", Georgia, serif; color: var(--st-accent); white-space: nowrap; }
+.st-loyal__count small { font-size: 1rem; opacity: .7; }
+.st-loyal__grid { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: .6rem; }
+.st-loyal__dot { aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .22); font-size: .78rem; color: rgba(255, 255, 255, .45); transition: transform .3s; }
+.st-loyal__dot.is-on { border: 0; background: var(--st-accent); color: var(--st-accent-ink); box-shadow: 0 6px 18px -8px var(--st-accent); }
+.st-loyal__dot.is-gift { border-style: solid; border-color: var(--st-accent); color: var(--st-accent); }
+.st-loyal__dot.is-gift.is-on { color: var(--st-accent-ink); animation: st-pulse 2.4s ease-in-out infinite; }
+@keyframes st-pulse { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .st-loyal__dot.is-gift.is-on { animation: none; } }

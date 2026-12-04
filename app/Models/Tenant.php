@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $suspended_at
  * @property Carbon|null $canceled_at
  * @property Carbon|null $anonymized_at
+ * @property string|null $calendar_token link secreto da agenda no celular (.ics)
  * @property-read Plan|null $plan
  * @property-read User|null $owner
  */
