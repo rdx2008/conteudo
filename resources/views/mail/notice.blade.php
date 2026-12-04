@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message :brand="$brand">
 {!! $markdownBody !!}
 
 @if ($actionUrl)
@@ -6,6 +6,4 @@
 Abrir
 </x-mail::button>
 @endif
-
-{{ config('app.name') }}
 </x-mail::message>

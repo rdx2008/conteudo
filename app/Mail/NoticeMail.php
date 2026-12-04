@@ -16,6 +16,8 @@ final class NoticeMail extends Mailable
         public readonly string $subjectLine,
         public readonly string $body,
         public readonly ?string $actionUrl = null,
+        /** Nome da profissional quando o e-mail sai em nome dela; nulo é aviso da plataforma. */
+        public readonly ?string $brand = null,
     ) {}
 
     public function envelope(): Envelope
@@ -28,6 +30,7 @@ final class NoticeMail extends Mailable
         return new Content(markdown: 'mail.notice', with: [
             'markdownBody' => self::toMarkdown($this->body, $this->actionUrl),
             'actionUrl' => $this->actionUrl,
+            'brand' => $this->brand,
         ]);
     }
 

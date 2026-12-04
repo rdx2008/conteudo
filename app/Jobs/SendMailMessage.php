@@ -40,6 +40,7 @@ final class SendMailMessage implements ShouldQueue
             subjectLine: (string) $log->subject_line,
             body: $log->body,
             actionUrl: $log->action_url,
+            brand: $log->tenant?->name,
         ));
 
         $log->forceFill(['status' => MessageStatus::Sent, 'sent_at' => CarbonImmutable::now(), 'error' => null])->save();
