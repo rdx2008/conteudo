@@ -26,6 +26,7 @@
         'packages' => $packages->isNotEmpty() || $waUrl !== null,
         'exclusive' => $exclusive !== [],
         'booking' => $scheduling,
+        'gallery' => count($gallery) >= 3,
         default => true,
     }));
 @endphp
@@ -125,6 +126,29 @@
                         @endforeach
                     </div>
                     <p class="lx-sign">{{ $tenant->name }}</p>
+                </div>
+            </div>
+        </section>
+            @break
+        @case('gallery')
+        {{-- Galeria em carrossel 3D: as fotos do "Meu anúncio" dela. --}}
+        <section class="lx-section px-gal" id="galeria" aria-labelledby="galeria-titulo" data-px-gal>
+            <span class="lx-kicker lx-reveal"><b>{{ $roman[$n++] }}</b> Galeria</span>
+            <h2 class="lx-title lx-reveal" id="galeria-titulo">Cada detalhe, <em>do meu jeito</em></h2>
+            <div class="px-gal__stage" data-gal-stage>
+                @foreach ($gallery as $photo)
+                    <figure class="px-gal__item" data-gal-item>
+                        <img src="{{ $photo }}" alt="Foto {{ $loop->iteration }} de {{ $tenant->name }}" loading="{{ $loop->index < 3 ? 'eager' : 'lazy' }}" draggable="false">
+                    </figure>
+                @endforeach
+                <span class="px-gal__glow" aria-hidden="true"></span>
+            </div>
+            <div class="px-gal__foot">
+                <div class="px-gal__bar" aria-hidden="true"><span data-gal-fill></span></div>
+                <div class="px-gal__nav">
+                    <span class="px-gal__count" aria-live="polite"><b data-gal-i>01</b> / {{ str_pad((string) count($gallery), 2, '0', STR_PAD_LEFT) }}</span>
+                    <button class="px-gal__arw" type="button" data-gal-prev aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                    <button class="px-gal__arw" type="button" data-gal-next aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
                 </div>
             </div>
         </section>
@@ -296,6 +320,15 @@
     @if ($scheduling)
         <div class="lx-float">
             <a href="{{ route('booking.index') }}" class="lx-btn lx-btn-gold">◎ Agendar</a>
+        </div>
+    @endif
+    @if (in_array('gallery', $sections, true))
+        <div class="px-lb" data-gal-lb role="dialog" aria-modal="true" aria-label="Galeria em tela cheia" hidden>
+            <img alt="" data-gal-lb-img>
+            <button class="px-gal__arw px-lb__prev" type="button" data-gal-lb-prev aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button class="px-gal__arw px-lb__next" type="button" data-gal-lb-next aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button class="px-gal__arw px-lb__x" type="button" data-gal-lb-x aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <p class="px-lb__count"><b data-gal-lb-i>1</b> de {{ count($gallery) }}</p>
         </div>
     @endif
 @endsection

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<!--
+  Protótipo (dezembro/2026). Variações da seção "Galeria" do site da
+  profissional. As fotos do site real virão do "Meu anúncio" dela (capa e
+  galeria); aqui são fotos de exemplo do banco de imagens.
+    A · Carrossel 3D           -> APLICADA no site premium (seção "Galeria")
+    B · Mosaico com cortina    -> guardada para outra ocasião
+    C · Editorial (revista)    -> guardada para outra ocasião
+  Para ver: copie para public/_prev/ e abra pelo servidor local.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Galeria · variações</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#d4af37;--gold-l:#f3e5ab;--ink:#0a0a0a;--text:#f5f1ea;--muted:rgba(245,241,234,.62);--serif:"Playfair Display",Georgia,serif;--sans:"Montserrat",system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font:400 16px/1.6 var(--sans);overflow-x:hidden}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.tag{position:sticky;top:0;z-index:300;display:flex;gap:1rem;align-items:center;padding:.7rem 1.5rem;background:var(--gold);color:#000;font:600 .85rem var(--sans)}
+.tag nav{margin-left:auto;display:flex;gap:.4rem}.tag a{padding:.15rem .8rem;border-radius:99px;background:rgba(0,0,0,.15);color:#000;text-decoration:none}
+.vv{position:relative;padding:clamp(4rem,9vw,7rem) 1.25rem;border-top:1px dashed rgba(212,175,55,.3);overflow:hidden}
+.vv-name{position:absolute;top:1rem;left:1.25rem;font:600 .7rem var(--sans);letter-spacing:.2em;text-transform:uppercase;color:rgba(212,175,55,.6)}
+.head{max-width:1180px;margin:0 auto 3rem;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.5rem}
+.kicker{margin:0;font:600 .72rem var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.h2{margin:.6rem 0 0;font:700 clamp(2.2rem,5vw,3.6rem)/1.05 var(--serif)}
+.h2 em{font-style:italic;font-weight:500;color:var(--gold)}
+.sub{margin:.8rem 0 0;max-width:42ch;color:var(--muted)}
+.count{font:italic 500 1.1rem var(--serif);color:var(--muted)}
+.count b{font-size:2.4rem;color:var(--gold);font-weight:600}
+.arrows{display:flex;gap:.6rem}
+.arw{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(255,255,255,.03);cursor:pointer;transition:background .3s,color .3s}
+.arw:hover{background:var(--gold);color:#000}
+.arw svg{width:20px;height:20px}
+
+/* ===== A · Carrossel 3D ===== */
+.cf{position:relative;height:clamp(380px,62vw,620px);perspective:1400px;max-width:1300px;margin:0 auto;touch-action:pan-y;user-select:none}
+.cf-item{position:absolute;left:50%;top:50%;width:clamp(230px,34vw,420px);aspect-ratio:3/4;margin:0;border-radius:22px;overflow:hidden;cursor:pointer;
+  transform:translate(-50%,-50%) translateX(calc(var(--o)*62%)) translateZ(calc(var(--a)*-180px)) rotateY(calc(var(--o)*-18deg)) scale(calc(1 - var(--a)*.1));
+  opacity:calc(1 - var(--a)*.3);z-index:calc(10 - var(--a));filter:brightness(calc(1 - var(--a)*.32));transition:transform .8s cubic-bezier(.22,1,.36,1),opacity .8s,filter .8s;box-shadow:0 40px 80px -30px rgba(0,0,0,.9)}
+.cf-item[hidden]{display:block;opacity:0;pointer-events:none}
+.cf-item img{width:100%;height:100%;object-fit:cover}
+.cf-item.is-on{box-shadow:0 40px 90px -30px rgba(0,0,0,.95),0 0 0 1px rgba(212,175,55,.55)}
+.cf-item.is-on::after{content:"Ver em tela cheia";position:absolute;left:50%;bottom:16px;translate:-50% 0;padding:.45rem .9rem;border-radius:99px;font:600 .7rem var(--sans);letter-spacing:.05em;background:rgba(10,10,10,.65);border:1px solid rgba(212,175,55,.5);backdrop-filter:blur(6px);opacity:0;transition:opacity .3s}
+.cf-item.is-on:hover::after{opacity:1}
+.cf-glow{position:absolute;left:50%;bottom:-6%;width:60%;height:30%;translate:-50% 0;background:radial-gradient(closest-side,rgba(212,175,55,.25),transparent);filter:blur(20px);pointer-events:none}
+.cf-bar{max-width:520px;margin:2.2rem auto 0;display:flex;align-items:center;gap:1rem}
+.cf-track{flex:1;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.cf-fill{height:100%;width:0;background:linear-gradient(90deg,var(--gold-l),var(--gold));transition:width .8s cubic-bezier(.22,1,.36,1)}
+
+/* ===== B · Mosaico com cortina ===== */
+.mz{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(140px,17vw,220px);gap:12px}
+.mz-t{position:relative;margin:0;border-radius:18px;overflow:hidden;cursor:pointer;background:#141110}
+.mz-t:nth-child(1){grid-column:span 2;grid-row:span 2}
+.mz-t:nth-child(4){grid-row:span 2}
+.mz-t:nth-child(6){grid-column:span 2}
+.mz-t img{width:100%;height:100%;object-fit:cover;transform:scale(1.18);transition:transform 1.4s cubic-bezier(.22,1,.36,1),filter .6s}
+.mz-t::before{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(135deg,#b8932e,var(--gold-l) 50%,#9c7a1f);transform-origin:right;transition:transform 1s cubic-bezier(.77,0,.18,1) var(--d,0s)}
+.mz-t.is-in::before{transform:scaleX(0)}
+.mz-t.is-in img{transform:scale(1)}
+.mz-t:hover img{transform:scale(1.06);filter:brightness(.8)}
+.mz-n{position:absolute;z-index:3;left:14px;bottom:10px;font:italic 600 1.5rem var(--serif);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6);opacity:0;translate:0 8px;transition:.4s}
+.mz-t:hover .mz-n,.mz-t:focus-visible .mz-n{opacity:1;translate:0 0}
+.mz-t::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(212,175,55,0);transition:box-shadow .4s;pointer-events:none}
+.mz-t:hover::after{box-shadow:inset 0 0 0 1px rgba(212,175,55,.8)}
+.mz-more{position:absolute;z-index:3;inset:0;display:grid;place-items:center;background:rgba(10,10,10,.6);backdrop-filter:blur(3px);font:italic 600 2.4rem var(--serif);color:var(--gold)}
+.mz-more small{display:block;font:600 .7rem var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--text);text-align:center}
+@media (max-width:720px){.mz{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:150px}.mz-t:nth-child(6){grid-column:span 2}}
+
+/* ===== C · Editorial ===== */
+.ed{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,4rem);align-items:center}
+.ed-stage{position:relative;aspect-ratio:4/5;border-radius:26px;overflow:hidden;cursor:pointer;box-shadow:0 50px 100px -40px rgba(0,0,0,.95)}
+.ed-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.08);transition:opacity 1.1s ease,transform 7s linear}
+.ed-stage img.is-on{opacity:1;transform:scale(1)}
+.ed-frame{position:absolute;inset:14px;border:1px solid rgba(212,175,55,.45);border-radius:18px;pointer-events:none}
+.ed-num{position:absolute;right:26px;bottom:18px;font:italic 600 clamp(3.5rem,8vw,6rem)/1 var(--serif);color:rgba(255,255,255,.92);text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.ed-num small{font-size:.35em;color:var(--gold)}
+.ed-side .sub{margin-bottom:2rem}
+.ed-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ed-btn{display:flex;align-items:center;gap:14px;width:100%;padding:8px;border:1px solid transparent;border-radius:16px;background:none;cursor:pointer;text-align:left;transition:background .3s,border-color .3s}
+.ed-btn:hover{background:rgba(255,255,255,.04)}
+.ed-btn[aria-current="true"]{border-color:rgba(212,175,55,.5);background:rgba(212,175,55,.07)}
+.ed-th{position:relative;flex:none;width:64px;height:64px;border-radius:12px;overflow:hidden}
+.ed-th img{width:100%;height:100%;object-fit:cover}
+.ed-ring{position:absolute;inset:0;border-radius:12px;background:conic-gradient(var(--gold) calc(var(--p,0)*1turn),transparent 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:2px;opacity:0}
+.ed-btn[aria-current="true"] .ed-ring{opacity:1}
+.ed-t{font:italic 600 1.3rem var(--serif);color:var(--muted)}
+.ed-btn[aria-current="true"] .ed-t{color:var(--gold)}
+.ed-l{display:block;font:500 .78rem var(--sans);letter-spacing:.04em;color:var(--muted)}
+@media (max-width:860px){.ed{grid-template-columns:minmax(0,1fr)}.ed-list{grid-auto-flow:column;grid-auto-columns:76px;overflow-x:auto;padding-bottom:6px}.ed-btn{padding:4px}.ed-btn>div:last-child{display:none}}
+
+/* ===== Tela cheia (comum às três) ===== */
+.lb{position:fixed;inset:0;z-index:500;display:grid;place-items:center;background:rgba(6,5,5,.94);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .35s}
+.lb.is-open{opacity:1;pointer-events:auto}
+.lb img{max-width:min(92vw,1100px);max-height:84vh;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.8);transform:scale(.96);transition:transform .4s}
+.lb.is-open img{transform:scale(1)}
+.lb .arw{position:absolute;top:50%;translate:0 -50%}
+.lb .prev{left:clamp(8px,3vw,32px)}.lb .next{right:clamp(8px,3vw,32px)}
+.lb .x{position:absolute;top:18px;right:18px}
+.lb-c{position:absolute;bottom:22px;left:50%;translate:-50% 0;font:italic 500 1rem var(--serif);color:var(--muted)}
+.lb-c b{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="tag"><span>Galeria · 3 opções (teste)</span><nav><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a></nav></div>
+
+<!-- A -->
+<section class="vv" id="a" aria-labelledby="ga">
+  <span class="vv-name">Opção A · Carrossel 3D</span>
+  <div class="head">
+    <div><p class="kicker">Galeria</p><h2 class="h2" id="ga">Cada detalhe, <em>do meu jeito</em></h2></div>
+    <div class="arrows"><span class="count" aria-live="polite"><b data-cf-i>01</b> / <span data-cf-t>09</span></span>
+      <button class="arw" type="button" data-cf-prev aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="arw" type="button" data-cf-next aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  </div>
+  <div class="cf" data-cf><div class="cf-glow"></div></div>
+  <div class="cf-bar"><div class="cf-track"><div class="cf-fill" data-cf-fill></div></div></div>
+</section>
+
+<!-- B -->
+<section class="vv" id="b" aria-labelledby="gb">
+  <span class="vv-name">Opção B · Mosaico com cortina</span>
+  <div class="head">
+    <div><p class="kicker">Galeria</p><h2 class="h2" id="gb">Cada detalhe, <em>do meu jeito</em></h2>
+      <p class="sub">As fotos se revelam conforme você rola. Toque em qualquer uma para ver em tela cheia.</p></div>
+  </div>
+  <div class="mz" data-mz></div>
+</section>
+
+<!-- C -->
+<section class="vv" id="c" aria-labelledby="gc">
+  <span class="vv-name">Opção C · Editorial (revista)</span>
+  <div class="ed">
+    <div class="ed-stage" data-ed-stage role="button" tabindex="0" aria-label="Ver foto em tela cheia"><span class="ed-frame"></span><span class="ed-num" data-ed-num>01<small>/09</small></span></div>
+    <div class="ed-side">
+      <p class="kicker">Galeria</p><h2 class="h2" id="gc">Cada detalhe, <em>do meu jeito</em></h2>
+      <p class="sub">A foto troca sozinha. Escolha uma na lista para parar nela.</p>
+      <ol class="ed-list" data-ed-list></ol>
+    </div>
+  </div>
+</section>
+
+<div class="lb" data-lb role="dialog" aria-modal="true" aria-label="Galeria em tela cheia" hidden>
+  <img alt="" data-lb-img>
+  <button class="arw prev" type="button" data-lb-prev aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="arw next" type="button" data-lb-next aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="arw x" type="button" data-lb-x aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <p class="lb-c"><b data-lb-i>1</b> de <span data-lb-t>9</span></p>
+</div>
+
+<script>
+(function () {
+  var photos = ['retrato','sorriso','neon','quarto','vermelho','protegido','rosa','mascara','pelucia'].map(function (n) { return '/plataforma/img/' + n + '.webp'; });
+  var N = photos.length, pad = function (n) { return String(n).padStart(2, '0'); };
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Tela cheia */
+  var lb = document.querySelector('[data-lb]'), lbImg = lb.querySelector('[data-lb-img]'), lbI = 0, lastFocus = null;
+  lb.querySelector('[data-lb-t]').textContent = N;
+  function lbShow(i) { lbI = (i + N) % N; lbImg.src = photos[lbI]; lb.querySelector('[data-lb-i]').textContent = lbI + 1; }
+  function lbOpen(i) { lastFocus = document.activeElement; lb.hidden = false; lbShow(i); requestAnimationFrame(function () { lb.classList.add('is-open'); }); lb.querySelector('[data-lb-x]').focus(); document.body.style.overflow = 'hidden'; }
+  function lbClose() { lb.classList.remove('is-open'); document.body.style.overflow = ''; setTimeout(function () { lb.hidden = true; }, 350); if (lastFocus) lastFocus.focus(); }
+  lb.querySelector('[data-lb-prev]').onclick = function () { lbShow(lbI - 1); };
+  lb.querySelector('[data-lb-next]').onclick = function () { lbShow(lbI + 1); };
+  lb.querySelector('[data-lb-x]').onclick = lbClose;
+  lb.addEventListener('click', function (e) { if (e.target === lb) lbClose(); });
+  document.addEventListener('keydown', function (e) { if (lb.hidden) return; if (e.key === 'Escape') lbClose(); if (e.key === 'ArrowLeft') lbShow(lbI - 1); if (e.key === 'ArrowRight') lbShow(lbI + 1); });
+  var sx = 0; lb.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) lbShow(lbI + (dx < 0 ? 1 : -1)); });
+
+  /* A · Carrossel 3D */
+  var cf = document.querySelector('[data-cf]'), cur = 0, timer = null;
+  document.querySelector('[data-cf-t]').textContent = pad(N);
+  var items = photos.map(function (src, i) {
+    var f = document.createElement('figure'); f.className = 'cf-item'; f.tabIndex = -1;
+    f.innerHTML = '<img src="' + src + '" alt="Foto ' + (i + 1) + ' da galeria" loading="lazy" draggable="false">';
+    f.onclick = function () { i === cur ? lbOpen(i) : go(i); };
+    cf.appendChild(f); return f;
+  });
+  function go(i) {
+    cur = (i + N) % N;
+    items.forEach(function (el, k) {
+      var o = k - cur; if (o > N / 2) o -= N; if (o < -N / 2) o += N;
+      var a = Math.abs(o); el.style.setProperty('--o', Math.max(-3, Math.min(3, o))); el.style.setProperty('--a', Math.min(a, 3));
+      el.hidden = a > 2; el.classList.toggle('is-on', a === 0);
+    });
+    document.querySelector('[data-cf-i]').textContent = pad(cur + 1);
+    document.querySelector('[data-cf-fill]').style.width = ((cur + 1) / N * 100) + '%';
+  }
+  function auto() { clearInterval(timer); if (!reduce) timer = setInterval(function () { go(cur + 1); }, 3800); }
+  document.querySelector('[data-cf-prev]').onclick = function () { go(cur - 1); auto(); };
+  document.querySelector('[data-cf-next]').onclick = function () { go(cur + 1); auto(); };
+  cf.addEventListener('mouseenter', function () { clearInterval(timer); }); cf.addEventListener('mouseleave', auto);
+  var dx0 = null; cf.addEventListener('pointerdown', function (e) { dx0 = e.clientX; });
+  window.addEventListener('pointerup', function (e) { if (dx0 === null) return; var d = e.clientX - dx0; dx0 = null; if (Math.abs(d) > 40) { go(cur + (d < 0 ? 1 : -1)); auto(); } });
+  go(0); auto();
+
+  /* B · Mosaico com cortina */
+  var mz = document.querySelector('[data-mz]'), shown = 7;
+  photos.slice(0, shown).forEach(function (src, i) {
+    var t = document.createElement('button'); t.type = 'button'; t.className = 'mz-t'; t.style.setProperty('--d', (i % 4) * 0.12 + 's');
+    t.setAttribute('aria-label', 'Ver foto ' + (i + 1) + ' em tela cheia');
+    t.innerHTML = '<img src="' + src + '" alt="" loading="lazy"><span class="mz-n">' + pad(i + 1) + '</span>' +
+      (i === shown - 1 && N > shown ? '<span class="mz-more">+' + (N - shown) + '<small>ver todas</small></span>' : '');
+    t.onclick = function () { lbOpen(i); };
+    mz.appendChild(t);
+  });
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }); }, { threshold: .25 });
+  mz.querySelectorAll('.mz-t').forEach(function (t) { reduce ? t.classList.add('is-in') : io.observe(t); });
+
+  /* C · Editorial */
+  var stage = document.querySelector('[data-ed-stage]'), list = document.querySelector('[data-ed-list]'), ec = 0, eT = null, eStart = 0, DUR = 5000, paused = false;
+  var imgs = photos.map(function (src, i) { var im = document.createElement('img'); im.src = src; im.alt = ''; im.loading = i ? 'lazy' : 'eager'; stage.insertBefore(im, stage.firstChild); return im; });
+  var btns = photos.map(function (src, i) {
+    var li = document.createElement('li');
+    li.innerHTML = '<button class="ed-btn" type="button" aria-label="Foto ' + (i + 1) + '"><span class="ed-th"><img src="' + src + '" alt="" loading="lazy"><span class="ed-ring"></span></span><div><span class="ed-t">' + pad(i + 1) + '</span><span class="ed-l">' + (i === 0 ? 'Capa' : 'Foto ' + (i + 1)) + '</span></div></button>';
+    var b = li.firstChild; b.onclick = function () { paused = true; edGo(i); }; list.appendChild(li); return b;
+  });
+  function edGo(i) {
+    ec = (i + N) % N; eStart = performance.now();
+    imgs.forEach(function (im, k) { im.classList.toggle('is-on', k === ec); });
+    btns.forEach(function (b, k) { b.setAttribute('aria-current', String(k === ec)); b.querySelector('.ed-ring').style.setProperty('--p', 0); });
+    document.querySelector('[data-ed-num]').innerHTML = pad(ec + 1) + '<small>/' + pad(N) + '</small>';
+  }
+  function tick(now) {
+    if (!paused && !reduce) {
+      var p = Math.min(1, (now - eStart) / DUR); btns[ec].querySelector('.ed-ring').style.setProperty('--p', p);
+      if (p >= 1) edGo(ec + 1);
+    }
+    requestAnimationFrame(tick);
+  }
+  stage.onclick = function () { lbOpen(ec); };
+  stage.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lbOpen(ec); } };
+  edGo(0); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

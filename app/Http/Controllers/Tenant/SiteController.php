@@ -6,6 +6,7 @@ use App\Domains\Site\SiteTemplates;
 use App\Enums\Module;
 use App\Enums\VaultAccessTier;
 use App\Http\Controllers\Controller;
+use App\Models\DirectoryListing;
 use App\Models\Package;
 use App\Models\Service;
 use App\Models\VaultItem;
@@ -36,6 +37,8 @@ final class SiteController extends Controller
             'sections' => $templates->sections($tenant),
             'services' => Service::query()->where('is_active', true)->orderBy('name')->get(),
             'packages' => $packages,
+            // Galeria: as fotos que ela mesma sobe em "Meu anúncio".
+            'gallery' => DirectoryListing::query()->first()?->allPhotoUrls() ?? [],
             'exclusiveStats' => [
                 'vault' => $tenant->hasModule(Module::Vault) ? [
                     'count' => VaultItem::query()->published()->count(),

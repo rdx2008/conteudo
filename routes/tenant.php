@@ -27,6 +27,7 @@ use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\CalendarFeedController;
 use App\Http\Controllers\Tenant\CheckoutController;
 use App\Http\Controllers\Tenant\LinkPageController;
+use App\Http\Controllers\Tenant\PasswordResetController;
 use App\Http\Controllers\Tenant\PublicBookingController;
 use App\Http\Controllers\Tenant\RoomController;
 use App\Http\Controllers\Tenant\ShopController;
@@ -145,6 +146,12 @@ Route::middleware('tenant.available')->group(function (): void {
 Route::middleware('guest')->group(function (): void {
     Route::get('/entrar', [AuthController::class, 'show'])->name('login');
     Route::post('/entrar', [AuthController::class, 'store'])->middleware('throttle:login')->name('login.store');
+
+    // Esqueci minha senha (link por e-mail, só para a equipe deste site).
+    Route::get('/esqueci-a-senha', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/esqueci-a-senha', [PasswordResetController::class, 'send'])->middleware('throttle:login')->name('password.email');
+    Route::get('/nova-senha/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/nova-senha', [PasswordResetController::class, 'update'])->middleware('throttle:login')->name('password.update');
 });
 
 Route::post('/sair', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');

@@ -29,6 +29,7 @@ final class SiteTemplates
      */
     public const SECTIONS = [
         'about' => 'Sobre',
+        'gallery' => 'Galeria de fotos (as fotos do Meu anúncio)',
         'services' => 'Carta de serviços',
         'quote' => 'Frase em destaque',
         'packages' => 'Pacotes e experiência personalizada',
@@ -99,12 +100,7 @@ final class SiteTemplates
         $order = is_array($saved['sections'] ?? null) ? array_values(array_filter($saved['sections'], 'is_string')) : [];
         $hidden = is_array($saved['hidden_sections'] ?? null) ? $saved['hidden_sections'] : [];
 
-        $order = array_values(array_unique(array_merge(
-            array_intersect($order, array_keys(self::SECTIONS)),
-            array_keys(self::SECTIONS),
-        )));
-
-        return array_values(array_diff($order, $hidden));
+        return array_values(array_diff(self::completeOrder($order), $hidden));
     }
 
     /**
@@ -117,13 +113,37 @@ final class SiteTemplates
         $saved = $this->saved($tenant);
         $order = is_array($saved['sections'] ?? null) ? $saved['sections'] : [];
         $hidden = is_array($saved['hidden_sections'] ?? null) ? $saved['hidden_sections'] : [];
-        $order = array_values(array_unique(array_merge(array_intersect($order, array_keys(self::SECTIONS)), array_keys(self::SECTIONS))));
+        $order = self::completeOrder(array_values(array_filter($order, 'is_string')));
 
         return array_map(fn (string $key): array => [
             'key' => $key,
             'label' => self::SECTIONS[$key],
             'visible' => ! in_array($key, $hidden, true),
         ], $order);
+    }
+
+    /**
+     * Ordem salva + seções novas. Uma seção que não existia quando a
+     * profissional salvou a ordem entra logo depois da vizinha de cima no
+     * padrão (a galeria aparece depois do "Sobre", não no fim da página).
+     *
+     * @param  list<string>  $saved
+     * @return list<string>
+     */
+    private static function completeOrder(array $saved): array
+    {
+        $order = array_values(array_unique(array_intersect($saved, array_keys(self::SECTIONS))));
+        $previous = null;
+
+        foreach (array_keys(self::SECTIONS) as $key) {
+            if (! in_array($key, $order, true)) {
+                $at = $previous === null ? 0 : (int) array_search($previous, $order, true) + 1;
+                array_splice($order, $at, 0, [$key]);
+            }
+            $previous = $key;
+        }
+
+        return $order;
     }
 
     /**

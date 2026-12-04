@@ -33,6 +33,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\TenantFactory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -43,6 +44,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 */
 
 beforeEach(function () {
+    // A anonimização apaga pastas do tenant: nunca no disco de verdade.
+    Storage::fake('public');
+    Storage::fake('local');
     $this->travelTo(local('2026-12-01 10:00'));
     Queue::fake();
 

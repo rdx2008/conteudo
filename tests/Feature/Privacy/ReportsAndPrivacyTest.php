@@ -16,6 +16,7 @@ use App\Models\Order;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
@@ -23,6 +24,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 */
 
 beforeEach(function () {
+    // A anonimização apaga pastas do tenant: nunca no disco de verdade.
+    Storage::fake('public');
+    Storage::fake('local');
     $this->travelTo(local('2026-12-15 10:00'));
     $this->owner = User::factory()->create(['email' => 'ana@exemplo.test']);
     $this->tenant = agendaTenant(slug: 'ana');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Directory\DirectoryListings;
 use App\Domains\Links\ShortLinks;
 use App\Domains\Site\SiteTemplates;
 use App\Enums\Module;
@@ -240,9 +241,35 @@ it('abre o editor da bio e do site no painel', function () {
     $this->actingAs($this->tenant->owner)
         ->get(tenantUrl($this->tenant, 'painel/site'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Painel/Site/Index')->where('template', 'premium')->has('sections', 6));
+        ->assertInertia(fn (Assert $page) => $page->component('Painel/Site/Index')->where('template', 'premium')->has('sections', 7));
 });
 
 it('mostra os planos na home da plataforma', function () {
     $this->get(hostUrl('platform'))->assertOk()->assertSee($this->plan->name)->assertSee('Quero ser profissional');
+});
+
+it('mostra a galeria com as fotos do anúncio, logo depois do Sobre', function () {
+    $listing = app(DirectoryListings::class)->forTenant($this->tenant);
+    $listing->forceFill(['cover_path' => 'anuncios/1/capa.webp', 'photos' => ['anuncios/1/a.webp', 'anuncios/1/b.webp']])->save();
+
+    $html = $this->get(tenantUrl($this->tenant))->assertOk()
+        ->assertSee('id="galeria"', false)
+        ->assertSee('anuncios/1/capa.webp')
+        ->assertSee('/ 03', false)
+        ->getContent();
+
+    expect(strpos($html, 'id="sobre"'))->toBeLessThan(strpos($html, 'id="galeria"'));
+});
+
+it('sem pelo menos 3 fotos no anúncio, a galeria não aparece', function () {
+    $listing = app(DirectoryListings::class)->forTenant($this->tenant);
+    $listing->forceFill(['cover_path' => 'anuncios/1/capa.webp', 'photos' => ['anuncios/1/a.webp']])->save();
+
+    $this->get(tenantUrl($this->tenant))->assertOk()->assertDontSee('id="galeria"', false);
+});
+
+it('quem salvou a ordem antes da galeria ganha ela depois do Sobre', function () {
+    app(SiteTemplates::class)->save($this->tenant, ['sections' => ['packages', 'about', 'services', 'quote', 'exclusive', 'booking']]);
+
+    expect(array_slice(app(SiteTemplates::class)->sections($this->tenant->fresh()), 0, 3))->toBe(['packages', 'about', 'gallery']);
 });
