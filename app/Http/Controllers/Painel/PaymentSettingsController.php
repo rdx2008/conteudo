@@ -62,6 +62,7 @@ final class PaymentSettingsController extends Controller
                 'lastErrorAt' => $settings->last_error_at?->copy()->setTimezone($tz)->format('d/m/Y H:i'),
                 'pixEnabled' => $settings->exists ? $settings->pix_enabled : true,
                 'cardEnabled' => $settings->exists ? $settings->card_enabled : true,
+                'foreignPayers' => $settings->exists && $settings->foreign_payers,
                 'discreetBilling' => $settings->exists ? $settings->discreet_billing : true,
                 'billingLabel' => $settings->billing_label ?? '',
                 'defaultBillingLabel' => TenantPaymentSettings::DEFAULT_BILLING_LABEL,
@@ -94,11 +95,13 @@ final class PaymentSettingsController extends Controller
         $data = $request->validate([
             'pix_enabled' => ['required', 'boolean'],
             'card_enabled' => ['required', 'boolean'],
+            'foreign_payers' => ['sometimes', 'boolean'],
         ]);
 
         $this->payments->updateMethods([
             'pix_enabled' => (bool) $data['pix_enabled'],
             'card_enabled' => (bool) $data['card_enabled'],
+            'foreign_payers' => (bool) ($data['foreign_payers'] ?? false),
         ]);
 
         return back()->with('success', 'Formas de pagamento salvas.');

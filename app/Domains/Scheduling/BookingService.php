@@ -57,7 +57,10 @@ final class BookingService
         $end = $start->addMinutes($service->duration_minutes);
 
         if ($customer->is_blocked) {
-            throw new SchedulingException('Este cliente está bloqueado para novos agendamentos.');
+            // No site, mensagem neutra: não confirma quem está bloqueado.
+            throw new SchedulingException($source === BookingSource::Site
+                ? 'Não foi possível concluir o agendamento. Fale com a profissional.'
+                : 'Este cliente está bloqueado para novos agendamentos.');
         }
 
         if (! $service->is_active && $source === BookingSource::Site) {
@@ -179,11 +182,15 @@ final class BookingService
 
     public function markPaid(Booking $booking, ?int $actorId = null): void
     {
-        if ($booking->status->isFinal()) {
-            throw new SchedulingException('Este agendamento já foi encerrado.');
-        }
-
         DB::transaction(function () use ($booking, $actorId): void {
+            // Relê com trava: o pagamento não pode correr junto com a
+            // expiração (o horário expiraria com o dinheiro já recebido).
+            $this->relock($booking);
+
+            if ($booking->status->isFinal()) {
+                throw new SchedulingException('Este agendamento já foi encerrado.');
+            }
+
             $booking->payment_status = PaymentStatus::Paid;
             $booking->paid_cents = $booking->price_cents;
             $booking->payment_due_at = null;
@@ -206,17 +213,20 @@ final class BookingService
      */
     public function registerPartialPayment(Booking $booking, int $amountCents, ?int $actorId = null): void
     {
-        if ($booking->status->isFinal()) {
-            throw new SchedulingException('Este agendamento já foi encerrado.');
-        }
-
-        if ($booking->paid_cents + $amountCents >= $booking->price_cents) {
-            $this->markPaid($booking, $actorId);
-
-            return;
-        }
-
         DB::transaction(function () use ($booking, $amountCents, $actorId): void {
+            // Dois sinais ao mesmo tempo não podem perder um dos valores.
+            $this->relock($booking);
+
+            if ($booking->status->isFinal()) {
+                throw new SchedulingException('Este agendamento já foi encerrado.');
+            }
+
+            if ($booking->paid_cents + $amountCents >= $booking->price_cents) {
+                $this->markPaid($booking, $actorId);
+
+                return;
+            }
+
             $booking->paid_cents += $amountCents;
             $booking->save();
 
@@ -288,6 +298,8 @@ final class BookingService
 
             $booking->starts_at = $start;
             $booking->ends_at = $end;
+            // Horário novo, lembrete novo.
+            $booking->reminder_sent_at = null;
             $booking->proposed_starts_at = null;
             $booking->confirmed_by_client_at = CarbonImmutable::now()->utc();
             $this->transition($booking, BookingStatus::Confirmed, null, 'Cliente aceitou o novo horário');
@@ -368,6 +380,8 @@ final class BookingService
 
             $booking->starts_at = $start;
             $booking->ends_at = $end;
+            // Horário novo, lembrete novo.
+            $booking->reminder_sent_at = null;
 
             if ($byCustomer) {
                 $booking->reschedule_count++;
@@ -400,11 +414,22 @@ final class BookingService
             ->where('payment_due_at', '<=', CarbonImmutable::now()->utc())
             ->get()
             ->each(function (Booking $booking) use (&$count): void {
-                DB::transaction(function () use ($booking): void {
+                $expired = DB::transaction(function () use ($booking): bool {
+                    // Relê com trava: um pagamento pode ter chegado agora.
+                    $this->relock($booking);
+
+                    if ($booking->status !== BookingStatus::PendingPayment
+                        || $booking->payment_due_at === null
+                        || $booking->payment_due_at->isFuture()) {
+                        return false;
+                    }
+
                     $note = $this->settle($booking, 0, 'Prazo de pagamento vencido');
                     $this->transition($booking, BookingStatus::Expired, null, $this->join('Prazo de pagamento vencido', null, $note));
+
+                    return true;
                 });
-                $count++;
+                $count += $expired ? 1 : 0;
             });
 
         return $count;
@@ -522,7 +547,10 @@ final class BookingService
         if ($to === BookingStatus::Completed) {
             // Falha no selo não pode desfazer o "concluído": registra e segue.
             DB::afterCommit(fn () => rescue(fn () => app(Loyalty::class)->stamp($booking)));
-            DB::afterCommit(fn () => rescue(fn () => app(SafetyCheckIns::class)->bookingCompleted($this->current->getOrFail(), $booking)));
+        }
+
+        if ($to->isFinal()) {
+            DB::afterCommit(fn () => rescue(fn () => app(SafetyCheckIns::class)->bookingClosed($this->current->getOrFail(), $booking)));
         }
 
         DB::afterCommit(fn () => app(BookingNotifier::class)->changed($booking, $current, $to, $byCustomer));
@@ -577,6 +605,13 @@ final class BookingService
      * tentando o mesmo horário ficam em fila; o segundo vê o conflito.
      * (No SQLite dos testes o lock é ignorado; a transação já serializa.)
      */
+    /** Trava a linha do agendamento e recarrega o estado atual dela. */
+    private function relock(Booking $booking): void
+    {
+        Booking::query()->whereKey($booking->id)->lockForUpdate()->first();
+        $booking->refresh();
+    }
+
     private function lockAgenda(Tenant $tenant): void
     {
         Tenant::query()->whereKey($tenant->id)->lockForUpdate()->first();

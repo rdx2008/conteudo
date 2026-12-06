@@ -82,7 +82,9 @@ class Customer extends Model
             ['name' => $name, 'phone' => $phone],
         );
 
-        if ($customer->whatsapp_consent_at === null && $customer->whatsapp_opt_out_at === null) {
+        // Só no cadastro novo: o formulário é aberto e quem digita um e-mail
+        // que já existe não fala pelo dono dele.
+        if ($customer->wasRecentlyCreated && $customer->whatsapp_consent_at === null && $customer->whatsapp_opt_out_at === null) {
             $customer->forceFill(['whatsapp_consent_at' => now(), 'whatsapp_consent_source' => $source])->save();
         }
 

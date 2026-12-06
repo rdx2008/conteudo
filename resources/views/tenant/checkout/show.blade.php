@@ -11,6 +11,7 @@
     $paid = $order->status === OrderStatus::Paid;
     $payable = $order->isPayable();
     $en = \App\Http\Middleware\SetPublicLocale::current() === 'en';
+    $foreignChecked = null;
 @endphp
 
 @section('content')
@@ -95,20 +96,30 @@
                 <h2 class="font-display text-2xl font-semibold">{{ $pix ? __('Outra forma de pagamento') : __('Forma de pagamento') }}</h2>
 
                 @if ($needsCpf)
-                    <div class="space-y-1">
+                    @php($foreignOn = $foreignPayers && in_array(PaymentMethod::CreditCard, $methods, true))
+                    @php($foreignChecked = $foreignOn && (old('foreign') !== null ? (bool) old('foreign') : $en))
+                    @if ($foreignOn)
+                        <label class="flex items-start gap-2 text-sm">
+                            <input type="checkbox" name="foreign" value="1" data-foreign @checked($foreignChecked) class="mt-1 accent-[var(--accent,currentColor)]">
+                            <span>{{ __('Sou estrangeiro e não tenho CPF') }}
+                                <span class="block text-xs text-ink-muted">{{ __('Você paga com cartão internacional na página segura do Asaas.') }}</span>
+                            </span>
+                        </label>
+                    @endif
+                    <div class="space-y-1" data-cpf-box @if ($foreignChecked) hidden @endif>
                         <label for="cpf" class="text-sm font-medium">CPF</label>
-                        <input id="cpf" name="cpf" inputmode="numeric" autocomplete="off" value="{{ old('cpf') }}" required maxlength="14" placeholder="000.000.000-00"
+                        <input id="cpf" name="cpf" inputmode="numeric" autocomplete="off" value="{{ old('cpf') }}" @if (! $foreignChecked) required @endif maxlength="14" placeholder="000.000.000-00"
                                class="w-full rounded-lg border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent" aria-describedby="cpf-dica">
                         <p id="cpf-dica" class="text-xs text-ink-muted">{{ __('Exigido pelo banco para gerar a cobrança.') }}</p>
                     </div>
                 @else
-                    <p class="text-sm text-ink-muted">CPF {{ $maskedCpf }}</p>
+                    <p class="text-sm text-ink-muted">{{ __('CPF já informado.') }}</p>
                 @endif
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     @foreach ($methods as $method)
                         @if (! ($pix && $method === PaymentMethod::Pix))
-                            <button type="submit" name="method" value="{{ $method->value }}" class="rounded-lg {{ $loop->first && ! $pix ? 'bg-accent text-accent-ink' : 'border border-line' }} px-4 py-3 font-semibold">
+                            <button type="submit" name="method" value="{{ $method->value }}" @if ($method === PaymentMethod::Pix) data-pix-btn @if ($foreignChecked ?? false) hidden @endif @endif class="rounded-lg {{ $loop->first && ! $pix ? 'bg-accent text-accent-ink' : 'border border-line' }} px-4 py-3 font-semibold">
                                 {{ $method === PaymentMethod::Pix ? __('Gerar Pix') : __('Pagar com cartão') }}
                             </button>
                         @endif
@@ -121,6 +132,25 @@
             </form>
         @endif
     </main>
+
+    @if ($foreignChecked !== null)
+        <script>
+            (() => {
+                // Estrangeiro sem CPF: esconde o CPF e o Pix, fica só o cartão.
+                const box = document.querySelector('[data-foreign]');
+                if (!box) return;
+                const cpf = document.querySelector('[data-cpf-box]');
+                const input = document.getElementById('cpf');
+                const sync = () => {
+                    cpf.hidden = box.checked;
+                    input.required = !box.checked;
+                    document.querySelectorAll('[data-pix-btn]').forEach((b) => (b.hidden = box.checked));
+                };
+                box.addEventListener('change', sync);
+                sync();
+            })();
+        </script>
+    @endif
 
     @if (! $paid && $payable && $pix)
         <script>

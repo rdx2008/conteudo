@@ -25,7 +25,11 @@ function connect() {
     });
 }
 
-const methods = useForm({ pix_enabled: props.account.pixEnabled, card_enabled: props.account.cardEnabled });
+const methods = useForm({
+    pix_enabled: props.account.pixEnabled,
+    card_enabled: props.account.cardEnabled,
+    foreign_payers: props.account.foreignPayers,
+});
 
 function saveMethods() {
     methods.put('/painel/pagamentos/metodos', { preserveScroll: true, onSuccess: () => methods.defaults() });
@@ -171,6 +175,13 @@ const orderTone = { open: 'warning', paid: 'success', canceled: 'neutral' };
                         <label class="flex items-center gap-2 text-sm">
                             <input v-model="methods.card_enabled" type="checkbox" class="accent-[var(--mbp-accent)]" />
                             Cartão de crédito (página segura do Asaas)
+                        </label>
+                        <label class="flex items-start gap-2 text-sm" :class="{ 'opacity-50': !methods.card_enabled }">
+                            <input v-model="methods.foreign_payers" type="checkbox" class="mt-1 accent-[var(--mbp-accent)]" :disabled="!methods.card_enabled" />
+                            <span>
+                                Aceitar estrangeiro sem CPF (no cartão)
+                                <span class="block text-xs text-ink-muted">Antes, peça ao Asaas para liberar "Pagadores estrangeiros" na sua conta. Sem a liberação, o cliente é orientado a pagar no atendimento.</span>
+                            </span>
                         </label>
                         <p v-if="!methods.pix_enabled && !methods.card_enabled" class="text-xs text-danger">Com as duas desligadas, o site não cobra online.</p>
                         <button type="submit" class="btn-primary w-full" :disabled="methods.processing || !methods.isDirty">Salvar</button>

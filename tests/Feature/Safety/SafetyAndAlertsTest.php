@@ -21,6 +21,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Database\Factories\TenantFactory;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 
 /*
@@ -167,6 +168,46 @@ describe('contato de confiança', function () {
         expect(SafetyCheck::query()->sole()->ok_at)->not->toBeNull();
     });
 
+    it('não comparecimento encerra o acompanhamento sem alerta falso', function () {
+        safetyOn();
+        $this->travelTo(local('2026-12-03 10:01'));
+        $this->artisan('safety:tick');
+
+        $this->travelTo(local('2026-12-03 10:20'));
+        app(BookingService::class)->noShow(Booking::query()->sole(), $this->owner->id);
+
+        $this->travelTo(local('2026-12-03 11:31'));
+        $this->artisan('safety:tick');
+
+        expect(SafetyCheck::query()->sole()->ok_at)->not->toBeNull()
+            ->and(logsFor('safety.alert.contact'))->toHaveCount(0);
+    });
+
+    it('depois do pedido de ajuda não manda lembrete nem segundo alerta', function () {
+        safetyOn();
+        $this->travelTo(local('2026-12-03 10:20'));
+        $this->artisan('safety:tick');
+        $check = SafetyCheck::query()->sole();
+        $this->post(tenantUrl($this->tenant, 'seguranca/'.$check->token.'/ajuda'));
+
+        $this->travelTo(local('2026-12-03 11:01'));
+        $this->artisan('safety:tick');
+        $this->travelTo(local('2026-12-03 11:31'));
+        $this->artisan('safety:tick');
+
+        expect(logsFor('safety.help.contact'))->toHaveCount(1)
+            ->and(logsFor('safety.reminder.professional'))->toHaveCount(0)
+            ->and(logsFor('safety.alert.contact'))->toHaveCount(0);
+    });
+
+    it('remarcar libera um lembrete novo para o horário novo', function () {
+        $this->booking->forceFill(['reminder_sent_at' => now()])->save();
+
+        app(BookingService::class)->reschedule($this->booking, local('2026-12-04 15:00'), $this->owner->id, false);
+
+        expect($this->booking->refresh()->reminder_sent_at)->toBeNull();
+    });
+
     it('link inválido ou vencido dá 404', function () {
         safetyOn();
         $this->travelTo(local('2026-12-03 10:01'));
@@ -233,6 +274,17 @@ describe('me avise quando estiver disponível', function () {
             ->and($alerts->subscribe($this->listing, '123'))->toBe('invalid');
 
         expect(logsFor('directory.alert.confirm'))->toHaveCount(1);
+    });
+
+    it('limita as mensagens de confirmação por número, somando os anúncios', function () {
+        $key = 'directory-alert-confirm:5515998765432';
+        foreach (range(1, AvailabilityAlerts::MAX_CONFIRMATIONS_PER_DAY) as $_) {
+            RateLimiter::hit($key, 86400);
+        }
+
+        expect(app(AvailabilityAlerts::class)->subscribe($this->listing, '15998765432'))->toBe('sent');
+        expect(logsFor('directory.alert.confirm'))->toHaveCount(0);
+        RateLimiter::clear($key);
     });
 
     it('avisa só quem confirmou quando ela liga "Disponível agora", no máximo a cada 12 h', function () {

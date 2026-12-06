@@ -163,7 +163,7 @@ final class PlatformBilling
                 $tenant->forceFill(['asaas_customer_id' => $id])->save();
             }
 
-            $due = $invoice->due_date->isPast() ? CarbonImmutable::today() : CarbonImmutable::instance($invoice->due_date);
+            $due = $invoice->due_date->isPast() ? CarbonImmutable::today((string) config('platform.default_timezone')) : CarbonImmutable::instance($invoice->due_date);
 
             $charge = $client->createCharge(
                 customerId: (string) $tenant->asaas_customer_id,

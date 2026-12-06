@@ -10,6 +10,7 @@ use App\Models\DirectoryAlert;
 use App\Models\DirectoryListing;
 use App\Support\Phone;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -28,6 +29,12 @@ final class AvailabilityAlerts
 
     /** Quantos anúncios um mesmo número pode acompanhar. */
     public const MAX_PER_PHONE = 20;
+
+    /** Pedidos ainda não confirmados por número (todos os anúncios). */
+    public const MAX_UNCONFIRMED_PER_PHONE = 3;
+
+    /** Mensagens de confirmação por número a cada 24 h (todos os anúncios). */
+    public const MAX_CONFIRMATIONS_PER_DAY = 3;
 
     public function __construct(private readonly Messenger $messenger) {}
 
@@ -51,15 +58,30 @@ final class AvailabilityAlerts
             return 'already';
         }
 
-        if ($alert === null && DirectoryAlert::query()->where('phone', $number)->count() >= self::MAX_PER_PHONE) {
-            return 'limit';
+        if ($alert === null) {
+            $total = DirectoryAlert::query()->where('phone', $number)->count();
+            $pending = DirectoryAlert::query()->where('phone', $number)->whereNull('confirmed_at')->count();
+
+            if ($total >= self::MAX_PER_PHONE || $pending >= self::MAX_UNCONFIRMED_PER_PHONE) {
+                return 'limit';
+            }
         }
 
-        // Pedido repetido em pouco tempo: não reenvia a confirmação (evita usar
+        // Pedido repetido: só reenvia a confirmação depois de 24 h (evita usar
         // o formulário para mandar mensagens a um número qualquer).
-        if ($alert !== null && $alert->updated_at?->gt(CarbonImmutable::now()->subMinutes(10))) {
+        if ($alert !== null && $alert->updated_at?->gt(CarbonImmutable::now()->subDay())) {
             return 'sent';
         }
+
+        // Teto por número, somando todos os anúncios: protege quem recebe e
+        // o WhatsApp da plataforma. Por número, não por IP.
+        $key = 'directory-alert-confirm:'.$number;
+
+        if (RateLimiter::tooManyAttempts($key, self::MAX_CONFIRMATIONS_PER_DAY)) {
+            return 'sent';
+        }
+
+        RateLimiter::hit($key, 86400);
 
         $alert ??= new DirectoryAlert(['directory_listing_id' => $listing->id, 'phone' => $number, 'token' => Str::random(40)]);
         $alert->touch();

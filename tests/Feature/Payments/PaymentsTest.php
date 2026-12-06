@@ -267,6 +267,53 @@ describe('agendamento pré-pago de ponta a ponta', function () {
         expect(Payment::query()->count())->toBe(0);
     });
 
+    it('estrangeiro sem CPF paga no cartão como pagador estrangeiro do Asaas', function () {
+        fakeAsaas();
+        connectAsaas(['foreign_payers' => true]);
+        bookOnSite();
+        $order = Order::query()->sole();
+
+        $this->get(tenantUrl($this->tenant, 'checkout/'.$order->token))
+            ->assertOk()
+            ->assertSee('Sou estrangeiro e não tenho CPF');
+
+        $this->post(tenantUrl($this->tenant, 'checkout/'.$order->token), ['method' => 'credit_card', 'foreign' => '1'])
+            ->assertRedirect('https://sandbox.asaas.com/i/credit_card');
+
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/customers')
+            && $r['foreignCustomer'] === true
+            && ! isset($r['cpfCnpj']));
+    });
+
+    it('sem CPF não gera Pix nem cobra quando ela não aceita estrangeiro', function () {
+        fakeAsaas();
+        connectAsaas(['foreign_payers' => true]);
+        bookOnSite();
+        $order = Order::query()->sole();
+
+        $this->post(tenantUrl($this->tenant, 'checkout/'.$order->token), ['method' => 'pix', 'foreign' => '1'])
+            ->assertSessionHasErrors(['payment' => 'Sem CPF, o pagamento online é só no cartão.']);
+
+        TenantPaymentSettings::query()->update(['foreign_payers' => false]);
+
+        $this->get(tenantUrl($this->tenant, 'checkout/'.$order->token))->assertDontSee('Sou estrangeiro');
+        $this->post(tenantUrl($this->tenant, 'checkout/'.$order->token), ['method' => 'credit_card', 'foreign' => '1'])
+            ->assertSessionHasErrors('payment');
+
+        expect(Payment::query()->count())->toBe(0);
+        Http::assertNotSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/customers'));
+    });
+
+    it('avisa com calma quando a conta Asaas não liberou pagador estrangeiro', function () {
+        fakeAsaas(['POST /customers' => Http::response(['errors' => [['code' => 'invalid_cpfCnpj', 'description' => 'O CPF/CNPJ informado é inválido.']]], 400)]);
+        connectAsaas(['foreign_payers' => true]);
+        bookOnSite();
+        $order = Order::query()->sole();
+
+        $this->post(tenantUrl($this->tenant, 'checkout/'.$order->token), ['method' => 'credit_card', 'foreign' => '1'])
+            ->assertSessionHasErrors(['payment' => 'Pagamento online sem CPF não está disponível. Fale com a profissional para pagar no atendimento.']);
+    });
+
     it('expira o pedido junto com o agendamento e apaga a cobrança no Asaas', function () {
         fakeAsaas();
         connectAsaas();

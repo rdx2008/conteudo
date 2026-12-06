@@ -116,7 +116,7 @@ final class AsaasClient
     }
 
     /**
-     * @param  array{name: string, cpfCnpj: string, email?: string|null, mobilePhone?: string|null, externalReference?: string}  $data
+     * @param  array{name: string, cpfCnpj: string|null, foreignCustomer?: bool|null, email?: string|null, mobilePhone?: string|null, externalReference?: string}  $data
      */
     public function createCustomer(array $data): string
     {

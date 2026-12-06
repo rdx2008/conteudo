@@ -94,12 +94,27 @@ final class DirectoryListings
             $listing->slug = $this->uniqueSlug($data['title'], $listing->id);
         }
 
+        if ($listing->isDirty(['title', 'description', 'tagline', 'prices', 'specs'])) {
+            $this->backToReview($listing);
+        }
+
         $listing->save();
         $listing->types()->sync($data['types'] ?? []);
 
         // Bairro novo: busca o centro dele para o mapa, em segundo plano.
         if ($neighborhood !== null && $neighborhood->lat === null && $neighborhood->geocoded_at === null) {
             GeocodePlace::dispatch($neighborhood->id);
+        }
+    }
+
+    /**
+     * Com moderação ligada, texto ou mídia nova em anúncio já aprovado volta
+     * para análise: a aprovação vale para o que a agência viu.
+     */
+    private function backToReview(DirectoryListing $listing): void
+    {
+        if ((bool) config('platform.directory_moderation') && $listing->status === ListingStatus::Published) {
+            $listing->status = ListingStatus::Pending;
         }
     }
 
@@ -152,7 +167,9 @@ final class DirectoryListings
     {
         $path = $this->media->storeImage($file, 'anuncios/'.$listing->tenant_id, 1400);
         $previous = $listing->cover_path;
-        $listing->forceFill(['cover_path' => $path])->save();
+        $listing->forceFill(['cover_path' => $path]);
+        $this->backToReview($listing);
+        $listing->save();
         $this->media->delete($previous);
     }
 
@@ -165,7 +182,9 @@ final class DirectoryListings
         }
 
         $photos[] = $this->media->storeImage($file, 'anuncios/'.$listing->tenant_id, 1400);
-        $listing->forceFill(['photos' => $photos])->save();
+        $listing->forceFill(['photos' => $photos]);
+        $this->backToReview($listing);
+        $listing->save();
     }
 
     public function removePhoto(DirectoryListing $listing, int $index): void
@@ -188,7 +207,9 @@ final class DirectoryListings
         }
 
         $videos[] = $this->media->storeVideo($file, 'anuncios/'.$listing->tenant_id);
-        $listing->forceFill(['videos' => $videos])->save();
+        $listing->forceFill(['videos' => $videos]);
+        $this->backToReview($listing);
+        $listing->save();
     }
 
     public function removeVideo(DirectoryListing $listing, int $index): void

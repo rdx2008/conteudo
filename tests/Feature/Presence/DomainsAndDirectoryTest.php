@@ -239,6 +239,27 @@ it('só publica com capa e cidade, e com moderação o anúncio espera a agênci
     $this->get(hostUrl('directory'))->assertSee('Ana Massagens')->assertSee('Moema, São Paulo');
 });
 
+it('com moderação, texto ou foto nova em anúncio aprovado volta para análise', function () {
+    config(['platform.directory_moderation' => true]);
+    $listing = publishedListing($this->tenant);
+    expect($listing->status)->toBe(ListingStatus::Published);
+
+    app(CurrentTenant::class)->set($this->tenant);
+    $service = app(DirectoryListings::class);
+
+    // Só ligar "disponível" não mexe no conteúdo: segue publicado.
+    $service->setAvailable($listing, true);
+    expect($listing->refresh()->status)->toBe(ListingStatus::Published);
+
+    $service->addPhoto($listing, UploadedFile::fake()->image('nova.jpg'));
+    expect($listing->refresh()->status)->toBe(ListingStatus::Pending);
+
+    $service->approve($listing);
+    $service->save($listing->refresh(), ['title' => 'Outro título', 'city' => 'São Paulo', 'state' => 'SP']);
+    expect($listing->refresh()->status)->toBe(ListingStatus::Pending);
+    app(CurrentTenant::class)->set(null);
+});
+
 it('filtra por cidade e tipo e pagina de 24 em 24', function () {
     publishedListing($this->tenant, ['Tântrica']);
     $bia = TenantFactory::provisioned(plan: $this->plan, slug: 'bia');

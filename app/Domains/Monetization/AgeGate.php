@@ -36,7 +36,7 @@ final class AgeGate
 
     public static function isAdult(CarbonInterface $birthdate): bool
     {
-        return CarbonImmutable::instance($birthdate)->addYears(self::MIN_AGE)->lte(CarbonImmutable::today());
+        return CarbonImmutable::instance($birthdate)->addYears(self::MIN_AGE)->lte(CarbonImmutable::today((string) config('platform.default_timezone')));
     }
 
     public function confirm(CarbonInterface $birthdate): void

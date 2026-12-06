@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $webhook_token
  * @property bool $pix_enabled
  * @property bool $card_enabled
+ * @property bool $foreign_payers estrangeiro sem CPF paga com cartão
  * @property bool $discreet_billing descrição neutra na cobrança (padrão: ligada)
  * @property string|null $billing_label texto neutro escolhido por ela
  * @property Carbon|null $validated_at
@@ -43,6 +44,7 @@ class TenantPaymentSettings extends Model
         'webhook_token',
         'pix_enabled',
         'card_enabled',
+        'foreign_payers',
         'discreet_billing',
         'billing_label',
         'validated_at',
@@ -60,6 +62,7 @@ class TenantPaymentSettings extends Model
             'environment' => AsaasEnvironment::class,
             'pix_enabled' => 'boolean',
             'card_enabled' => 'boolean',
+            'foreign_payers' => 'boolean',
             'discreet_billing' => 'boolean',
             'validated_at' => 'datetime',
             'last_error_at' => 'datetime',

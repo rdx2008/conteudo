@@ -91,7 +91,7 @@ describe('criação', function () {
         $this->customer->update(['is_blocked' => true, 'block_reason' => 'Faltas']);
 
         siteBooking();
-    })->throws(SchedulingException::class, 'bloqueado');
+    })->throws(SchedulingException::class, 'Não foi possível concluir o agendamento');
 
     it('recusa crédito insuficiente e não deixa agendamento órfão', function () {
         $this->wallet->grant($this->customer, 30, null, 'manual');

@@ -62,17 +62,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (CheckoutException $e, Request $request) {
             if ($request->expectsJson() && ! $request->header('X-Inertia')) {
-                return response()->json(['code' => 'checkout', 'message' => $e->getMessage()], 422);
+                return response()->json(['code' => 'checkout', 'message' => __($e->getMessage())], 422);
             }
 
-            return back()->withInput()->withErrors(['payment' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['payment' => __($e->getMessage())]);
         });
 
         $exceptions->render(function (SchedulingException $e, Request $request) {
             if ($request->expectsJson() && ! $request->header('X-Inertia')) {
-                return response()->json(['code' => 'scheduling_rule', 'message' => $e->getMessage()], 422);
+                return response()->json(['code' => 'scheduling_rule', 'message' => __($e->getMessage())], 422);
             }
 
-            return back()->withInput()->withErrors(['booking' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['booking' => __($e->getMessage())]);
         });
     })->create();

@@ -56,6 +56,7 @@ final class CheckoutController extends Controller
             'pix' => $pix,
             'methods' => $this->checkout->isAvailable() ? $this->checkout->enabledMethods() : [],
             'needsCpf' => ! Cpf::isValid($order->customer->getAttribute('document')),
+            'foreignPayers' => $this->checkout->acceptsForeignPayers(),
             'maskedCpf' => Cpf::mask((string) $order->customer->getAttribute('document')),
             'bookingToken' => $booking?->manage_token,
             // Só o pré-pagamento obrigatório libera o horário no prazo.
@@ -71,9 +72,15 @@ final class CheckoutController extends Controller
         $data = $request->validate([
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'cpf' => ['nullable', 'string', 'max:20'],
+            'foreign' => ['sometimes', 'boolean'],
         ]);
 
-        $payment = $this->checkout->start($order, PaymentMethod::from($data['method']), $data['cpf'] ?? null);
+        $payment = $this->checkout->start(
+            $order,
+            PaymentMethod::from($data['method']),
+            $data['cpf'] ?? null,
+            (bool) ($data['foreign'] ?? false),
+        );
 
         if ($payment->method === PaymentMethod::CreditCard && $payment->invoice_url !== null) {
             return redirect()->away($payment->invoice_url);

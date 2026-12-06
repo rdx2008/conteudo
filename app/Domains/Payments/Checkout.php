@@ -186,7 +186,7 @@ final class Checkout
      *
      * @throws CheckoutException
      */
-    public function start(Order $order, PaymentMethod $method, ?string $cpf = null): Payment
+    public function start(Order $order, PaymentMethod $method, ?string $cpf = null, bool $foreign = false): Payment
     {
         if (! $order->isPayable()) {
             throw new CheckoutException('Este pedido não está mais aberto para pagamento.');
@@ -208,11 +208,24 @@ final class Checkout
         }
 
         $customer = $order->customer;
-        $this->rememberCpf($customer, $cpf);
+        // Estrangeiro sem CPF: só no cartão e só com a opção ligada por ela.
+        $foreign = $foreign && ($cpf === null || $cpf === '') && ! Cpf::isValid($customer->document);
+
+        if ($foreign) {
+            if (! $this->acceptsForeignPayers()) {
+                throw new CheckoutException('Pagamento online sem CPF não está disponível. Fale com a profissional para pagar no atendimento.');
+            }
+
+            if ($method !== PaymentMethod::CreditCard) {
+                throw new CheckoutException('Sem CPF, o pagamento online é só no cartão.');
+            }
+        } else {
+            $this->rememberCpf($customer, $cpf);
+        }
 
         try {
             $client = $this->payments->client();
-            $customerId = $this->asaasCustomer($customer);
+            $customerId = $this->asaasCustomer($customer, $foreign);
             $tz = $this->current->getOrFail()->timezone;
 
             $charge = $client->createCharge(
@@ -233,9 +246,12 @@ final class Checkout
         } catch (AsaasException $e) {
             $this->payments->reportFailure($e);
 
-            throw new CheckoutException($e->isAuthError()
-                ? 'O pagamento online está indisponível no momento. Fale com a profissional.'
-                : $e->getMessage());
+            throw new CheckoutException(match (true) {
+                $e->isAuthError() => 'O pagamento online está indisponível no momento. Fale com a profissional.',
+                // Conta sem a liberação de pagador estrangeiro no Asaas.
+                $foreign => 'Pagamento online sem CPF não está disponível. Fale com a profissional para pagar no atendimento.',
+                default => $e->getMessage(),
+            });
         }
 
         return $order->payments()->create([
@@ -280,6 +296,9 @@ final class Checkout
                 'raw' => $raw !== [] ? $raw : $locked->raw,
             ])->save();
 
+            // O pedido também: Pix e cartão pagos juntos não podem liberar o
+            // mesmo pacote ou agendamento duas vezes.
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             $wasOpen = $order->status === OrderStatus::Open;
 
             if ($wasOpen) {
@@ -339,7 +358,7 @@ final class Checkout
                 continue;
             }
 
-            $booking = Booking::query()->with(['customer', 'service'])->find($item->purchasable_id);
+            $booking = Booking::query()->with(['customer', 'service'])->lockForUpdate()->find($item->purchasable_id);
 
             if ($booking === null) {
                 continue;
@@ -438,7 +457,7 @@ final class Checkout
     }
 
     /** Cliente na conta Asaas da profissional, criado uma vez e lembrado. */
-    private function asaasCustomer(Customer $customer): string
+    private function asaasCustomer(Customer $customer, bool $foreign = false): string
     {
         $existing = $customer->getAttribute('asaas_customer_id');
 
@@ -448,7 +467,10 @@ final class Checkout
 
         $id = $this->payments->client()->createCustomer([
             'name' => $customer->name,
-            'cpfCnpj' => (string) $customer->document,
+            // Pagador estrangeiro do Asaas: sem CPF, o cartão pede os dados
+            // do titular na página segura deles.
+            'cpfCnpj' => $foreign ? null : (string) $customer->document,
+            'foreignCustomer' => $foreign ? true : null,
             'email' => $customer->email,
             'mobilePhone' => $customer->phone !== null ? Cpf::digits($customer->phone) : null,
             'externalReference' => 'customer:'.$customer->id,
@@ -457,6 +479,14 @@ final class Checkout
         $customer->forceFill(['asaas_customer_id' => $id])->save();
 
         return $id;
+    }
+
+    /** Ela aceita cliente estrangeiro sem CPF (cartão na página do Asaas)? */
+    public function acceptsForeignPayers(): bool
+    {
+        $settings = $this->payments->settings();
+
+        return $settings->exists && $settings->foreign_payers && $settings->card_enabled;
     }
 
     /** Agendamento ainda pode receber pagamento online? Para os botões. */

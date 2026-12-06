@@ -83,7 +83,7 @@ final class TenantPayments
         ])->save();
     }
 
-    /** @param  array{pix_enabled: bool, card_enabled: bool}  $methods */
+    /** @param  array{pix_enabled: bool, card_enabled: bool, foreign_payers: bool}  $methods */
     public function updateMethods(array $methods): TenantPaymentSettings
     {
         $settings = $this->settings();

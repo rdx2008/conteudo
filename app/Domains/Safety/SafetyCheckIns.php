@@ -59,6 +59,9 @@ final class SafetyCheckIns
             ->with(['booking.customer', 'booking.service'])
             ->whereNull('ok_at')
             ->whereNull('alerted_at')
+            // Depois do "Preciso de ajuda" o contato já foi avisado: sem
+            // lembrete nem segundo alerta de "não confirmou".
+            ->whereNull('help_at')
             ->orderBy('due_at')
             ->each(function (SafetyCheck $check) use ($tenant, $settings, $now, &$done): void {
                 if ($check->due_at->lte($now)) {
@@ -112,8 +115,12 @@ final class SafetyCheckIns
         $this->toContact($tenant, SafetySettings::for($tenant), $check, 'safety.help.contact', force: true);
     }
 
-    /** Atendimento marcado como concluído no painel: ela está bem. */
-    public function bookingCompleted(Tenant $tenant, Booking $booking): void
+    /**
+     * Atendimento encerrado no painel (concluído, não compareceu, cancelado):
+     * ela está mexendo no painel, então está bem. Sem isso o contato
+     * receberia um alerta falso no fim da folga.
+     */
+    public function bookingClosed(Tenant $tenant, Booking $booking): void
     {
         $check = SafetyCheck::query()->where('booking_id', $booking->id)->first();
 

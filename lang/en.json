@@ -396,5 +396,16 @@
     "{1} :count pack|[0,*] :count packs": "{1} :count pack|[0,*] :count packs",
     "{1} hora|[2,*] horas": "{1} hour|[2,*] hours",
     "Área da profissional": "Provider login",
-    "às": "at"
+    "às": "at",
+    "Sou estrangeiro e não tenho CPF": "I'm a foreign visitor and don't have a CPF",
+    "Você paga com cartão internacional na página segura do Asaas.": "You pay with an international card on Asaas's secure page.",
+    "Pagamento online sem CPF não está disponível. Fale com a profissional para pagar no atendimento.": "Online payment without a CPF isn't available. Contact the professional to pay at the appointment.",
+    "Sem CPF, o pagamento online é só no cartão.": "Without a CPF, online payment is by card only.",
+    "Informe um CPF válido para gerar a cobrança.": "Enter a valid CPF to create the charge, or tick the foreign visitor option.",
+    "CPF inválido. Confira os números.": "Invalid CPF. Please check the numbers.",
+    "O pagamento online está indisponível no momento. Fale com a profissional.": "Online payment is unavailable right now. Please contact the professional.",
+    "Este pedido não está mais aberto para pagamento.": "This order is no longer open for payment.",
+    "Esta forma de pagamento não está disponível. Fale com a profissional.": "This payment method isn't available. Please contact the professional.",
+    "CPF já informado.": "CPF already on file.",
+    "Não foi possível concluir o agendamento. Fale com a profissional.": "We couldn't complete the booking. Please contact the professional."
 }
