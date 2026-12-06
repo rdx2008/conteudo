@@ -14,6 +14,7 @@ use App\Domains\Scheduling\Wallet;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetPublicLocale;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Service;
@@ -60,13 +61,14 @@ final class PublicBookingController extends Controller
         $today = CarbonImmutable::now($tz)->startOfDay();
         $maxDays = min(self::DAYS_SHOWN, SchedulingSettings::for($tenant)->maxAdvanceDays() + 1);
         $days = [];
+        $en = SetPublicLocale::current() === 'en';
 
         for ($i = 0; $i < $maxDays; $i++) {
             $day = $today->addDays($i);
             $days[] = [
                 'date' => $day->toDateString(),
                 'weekday' => $day->translatedFormat('D'),
-                'label' => $day->format('d/m'),
+                'label' => $day->format($en ? 'M j' : 'd/m'),
             ];
         }
 
@@ -101,7 +103,7 @@ final class PublicBookingController extends Controller
             'service' => $service,
             'days' => $days,
             'date' => $date,
-            'dateLabel' => $date !== null ? CarbonImmutable::createFromFormat('!Y-m-d', $date, $tz)?->translatedFormat('l, d \d\e F') : null,
+            'dateLabel' => $date !== null ? CarbonImmutable::createFromFormat('!Y-m-d', $date, $tz)?->translatedFormat($en ? 'l, F j' : 'l, d \d\e F') : null,
             'slots' => $slots,
             'time' => $time,
         ]);

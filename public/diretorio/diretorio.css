@@ -521,3 +521,29 @@ body { overflow-x: clip; }
 .nav a.nav__map { white-space: nowrap; font-size: .86rem; font-weight: 600; color: var(--accent-text); text-decoration: none; }
 .nav a.nav__map:hover { color: var(--accent); }
 @media (max-width: 720px) { .nav a.nav__map { display: none; } }
+
+/* "Me avise quando estiver disponível" */
+.notify { margin-top: .9rem; border-top: 1px solid var(--line); padding-top: .8rem; }
+.notify summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; list-style: none; font-weight: 600; font-size: .92rem; color: var(--accent-text); }
+.notify summary::-webkit-details-marker { display: none; }
+.notify summary::after { content: "+"; margin-left: auto; font-size: 1.1rem; line-height: 1; opacity: .7; }
+.notify[open] summary::after { content: "–"; }
+.notify__form { display: flex; gap: .5rem; margin-top: .7rem; }
+.notify__form input { flex: 1; min-width: 0; padding: .7rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: inherit; font: inherit; }
+.notify__form input:focus { outline: none; border-color: var(--accent); }
+.notify__form .btn { padding: .7rem 1rem; }
+.notify__note { margin: .55rem 0 0; font-size: .78rem; opacity: .65; }
+.notify__ok { margin: .7rem 0 0; padding: .7rem .8rem; border-radius: 10px; background: rgba(37,211,102,.12); font-size: .88rem; }
+.alert-page { text-align: center; max-width: 520px; margin-inline: auto; }
+.alert-page__icon { font-size: 2.4rem; margin-bottom: .5rem; }
+.alert-page form { display: grid; gap: .6rem; margin-top: 1.2rem; }
+.alert-page .btn { justify-content: center; }
+.alert-page > .btn { margin-top: 1.2rem; display: inline-flex; }
+
+/* PT | EN */
+.lang-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; font: 600 .72rem/1 var(--sans, inherit); letter-spacing: .08em; }
+.lang-switch a { padding: .38rem .55rem; border-radius: 999px; color: inherit; opacity: .6; text-decoration: none; }
+.lang-switch a:hover { opacity: 1; }
+.lang-switch a[aria-current="true"] { background: var(--accent); color: var(--on-accent); opacity: 1; }
+.menu-mobile__lang { margin: .6rem 0 .2rem; align-self: flex-start; }
+@media (max-width: 720px) { .topbar__lang { display: none; } }

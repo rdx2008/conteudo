@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureTenantMember;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyTenant;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetPublicLocale;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.member' => EnsureTenantMember::class,
             'module' => EnsureModuleActive::class,
             'customer' => EnsureCustomer::class,
+            'locale' => SetPublicLocale::class,
         ]);
 
         // Webhooks de gateway chegam sem sessão: autenticados pelo token

@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\TenantPaymentSettings;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,9 @@ final class PaymentSettingsController extends Controller
                 'lastErrorAt' => $settings->last_error_at?->copy()->setTimezone($tz)->format('d/m/Y H:i'),
                 'pixEnabled' => $settings->exists ? $settings->pix_enabled : true,
                 'cardEnabled' => $settings->exists ? $settings->card_enabled : true,
+                'discreetBilling' => $settings->exists ? $settings->discreet_billing : true,
+                'billingLabel' => $settings->billing_label ?? '',
+                'defaultBillingLabel' => TenantPaymentSettings::DEFAULT_BILLING_LABEL,
             ],
             'orders' => $orders,
             'openOrders' => Order::query()->where('status', OrderStatus::Open)->count(),
@@ -98,6 +102,22 @@ final class PaymentSettingsController extends Controller
         ]);
 
         return back()->with('success', 'Formas de pagamento salvas.');
+    }
+
+    /** Cobrança discreta: o que o cliente vê no Pix e na fatura. */
+    public function discretion(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'discreet_billing' => ['required', 'boolean'],
+            'billing_label' => ['nullable', 'string', 'max:40', 'regex:/^[\pL\pN .,&\-]*$/u'],
+        ], [], ['billing_label' => 'texto da cobrança']);
+
+        $this->payments->updateDiscretion(
+            (bool) $data['discreet_billing'],
+            filled($data['billing_label'] ?? null) ? trim((string) $data['billing_label']) : null,
+        );
+
+        return back()->with('success', 'Cobrança discreta salva.');
     }
 
     public function disconnect(): RedirectResponse

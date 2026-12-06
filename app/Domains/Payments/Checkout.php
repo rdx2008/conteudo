@@ -220,7 +220,10 @@ final class Checkout
                 billingType: $method->asaasBillingType(),
                 amountCents: $order->total_cents,
                 dueDate: CarbonImmutable::now($tz)->toDateString(),
-                description: $order->items()->pluck('description')->implode(' · '),
+                description: $this->payments->settings()->chargeDescription(
+                    (string) $order->number,
+                    $order->items()->pluck('description')->implode(' · '),
+                ),
                 externalReference: 'order:'.$order->id,
             );
 

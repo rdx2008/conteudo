@@ -63,6 +63,12 @@ Schedule::command('privacy:retention')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Contato de confiança: começo do atendimento, lembrete e alerta.
+Schedule::command('safety:tick')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Monitoramento (Fase 9): sinal de vida conferido por /ops/saude.
 Schedule::command('ops:heartbeat')->everyMinute();
 

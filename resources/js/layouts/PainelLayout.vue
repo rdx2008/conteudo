@@ -100,7 +100,10 @@ const groups = computed(() => {
         },
         {
             label: 'Conta',
-            items: [{ key: 'assinatura', label: 'Assinatura', url: '/painel/assinatura', active: true }],
+            items: [
+                { key: 'seguranca', label: 'Segurança', url: '/painel/seguranca', active: true },
+                { key: 'assinatura', label: 'Assinatura', url: '/painel/assinatura', active: true },
+            ],
         },
     ];
 });

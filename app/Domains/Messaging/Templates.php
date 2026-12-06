@@ -237,6 +237,90 @@ Vale por 30 minutos. Se não foi você que pediu, ignore esta mensagem.',
             'subject' => 'Mensalidade paga: {nome}',
             'body' => '💰 Mensalidade {numero} de {nome} paga ({valor}).',
         ],
+        // Contato de confiança (WhatsApp da agência). Textos fixos: é segurança.
+        'safety.started.contact' => [
+            'label' => 'Atendimento começou (contato de confiança)',
+            'audience' => 'contact',
+            'editable' => false,
+            'subject' => 'Atendimento de {profissional} começou',
+            'body' => '🛡️ Olá, {contato}! *{profissional}* começou um atendimento agora.
+
+🕐 {inicio} às {fim}
+👤 Cliente: {cliente}
+{local}
+
+Se ela não avisar que terminou até *{prazo}*, você recebe um alerta aqui.',
+        ],
+        'safety.ok.contact' => [
+            'label' => 'Terminou e está bem (contato de confiança)',
+            'audience' => 'contact',
+            'editable' => false,
+            'subject' => '{profissional} está bem',
+            'body' => '✅ {profissional} avisou que terminou o atendimento das {inicio} e está tudo bem.',
+        ],
+        'safety.alert.contact' => [
+            'label' => 'Não confirmou (contato de confiança)',
+            'audience' => 'contact',
+            'editable' => false,
+            'subject' => 'ALERTA: {profissional} não confirmou',
+            'body' => '🚨 *ALERTA*
+
+{profissional} não avisou que terminou o atendimento das {inicio} às {fim}.
+
+👤 Cliente: {cliente}
+{local}
+
+Tente falar com ela agora. Se não conseguir, procure ajuda (Polícia: 190).',
+        ],
+        'safety.help.contact' => [
+            'label' => 'Pediu ajuda (contato de confiança)',
+            'audience' => 'contact',
+            'editable' => false,
+            'subject' => 'URGENTE: {profissional} pediu ajuda',
+            'body' => '🆘 *URGENTE*
+
+{profissional} tocou em *Preciso de ajuda* durante o atendimento das {inicio}.
+
+👤 Cliente: {cliente}
+{local}
+
+Ligue para ela agora. Se não conseguir, ligue 190.',
+        ],
+        'safety.link.professional' => [
+            'label' => 'Link de segurança do atendimento (para você)',
+            'audience' => 'professional',
+            'editable' => false,
+            'subject' => 'Seu atendimento começou',
+            'body' => '🛡️ Atendimento das {inicio} com {cliente} começou. {contato} está acompanhando.
+
+Quando terminar, ou se precisar de ajuda, toque aqui:
+{link}',
+        ],
+        'safety.reminder.professional' => [
+            'label' => 'Lembrete para confirmar que está bem (para você)',
+            'audience' => 'professional',
+            'editable' => false,
+            'subject' => 'Está tudo bem?',
+            'body' => '⏰ O atendimento das {inicio} já deveria ter terminado. Está tudo bem?
+
+Confirme até {prazo} para {contato} não receber um alerta:
+{link}',
+        ],
+        // Anúncios: "me avise quando estiver disponível" (WhatsApp da agência).
+        'directory.alert.confirm' => [
+            'label' => 'Confirmar aviso de disponibilidade',
+            'audience' => 'customer',
+            'editable' => false,
+            'subject' => 'Confirme o aviso',
+            'body' => "🔔 Você pediu para ser avisado quando *{anuncio}* estiver disponível.\n\nPara confirmar, toque no link:\n{link}\n\nSe não foi você, ignore esta mensagem.",
+        ],
+        'directory.alert.available' => [
+            'label' => 'Ela está disponível agora',
+            'audience' => 'customer',
+            'editable' => false,
+            'subject' => '{anuncio} está disponível',
+            'body' => "🟢 *{anuncio}* está disponível agora.\n\nVeja o perfil e chame:\n{link}\n\nPara parar estes avisos: {saida}",
+        ],
         'whatsapp.test' => [
             'label' => 'Mensagem de teste',
             'audience' => 'professional',

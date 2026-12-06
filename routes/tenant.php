@@ -14,6 +14,7 @@ use App\Http\Controllers\Painel\LinksController;
 use App\Http\Controllers\Painel\PackageController;
 use App\Http\Controllers\Painel\PaymentSettingsController;
 use App\Http\Controllers\Painel\ReportController;
+use App\Http\Controllers\Painel\SafetyController;
 use App\Http\Controllers\Painel\ServiceController;
 use App\Http\Controllers\Painel\SiteController as PainelSiteController;
 use App\Http\Controllers\Painel\SubscriptionController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Tenant\LinkPageController;
 use App\Http\Controllers\Tenant\PasswordResetController;
 use App\Http\Controllers\Tenant\PublicBookingController;
 use App\Http\Controllers\Tenant\RoomController;
+use App\Http\Controllers\Tenant\SafetyLinkController;
 use App\Http\Controllers\Tenant\ShopController;
 use App\Http\Controllers\Tenant\SiteController;
 use App\Http\Controllers\Tenant\SitemapController;
@@ -52,8 +54,19 @@ Route::get('/calendario/{token}.ics', CalendarFeedController::class)
     ->middleware('throttle:60,1')
     ->name('calendar.feed');
 
+// Contato de confiança: link do atendimento que chega no WhatsApp dela.
+// Fica no ar mesmo com o site suspenso: é segurança.
+Route::prefix('seguranca/{token}')
+    ->where(['token' => '[A-Za-z0-9]{48}'])
+    ->middleware('throttle:30,1')
+    ->group(function (): void {
+        Route::get('/', [SafetyLinkController::class, 'show'])->name('safety.show');
+        Route::post('/ok', [SafetyLinkController::class, 'ok'])->name('safety.ok');
+        Route::post('/ajuda', [SafetyLinkController::class, 'help'])->name('safety.help');
+    });
+
 // Site público: fora do ar se a profissional não estiver em dia.
-Route::middleware('tenant.available')->group(function (): void {
+Route::middleware(['tenant.available', 'locale'])->group(function (): void {
     Route::get('/', SiteController::class)->name('tenant.site');
     Route::get('/sitemap.xml', SitemapController::class)->name('tenant.sitemap');
 
@@ -171,6 +184,10 @@ Route::prefix('painel')
     ->group(function (): void {
         Route::get('/', DashboardController::class)->name('dashboard');
 
+        // Segurança: fora do bloqueio por módulo e da suspensão.
+        Route::get('/seguranca', [SafetyController::class, 'index'])->name('safety.index');
+        Route::put('/seguranca', [SafetyController::class, 'update'])->name('safety.update');
+
         // Assinatura: fora do bloqueio por módulo, para a suspensa poder pagar.
         Route::get('/assinatura', [SubscriptionController::class, 'index'])->name('subscription.index');
         Route::post('/assinatura/cancelar', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
@@ -226,6 +243,7 @@ Route::prefix('painel')
                 ->middleware('throttle:checkout')
                 ->name('payments.connect');
             Route::put('/pagamentos/metodos', [PaymentSettingsController::class, 'methods'])->name('payments.methods');
+            Route::put('/pagamentos/discricao', [PaymentSettingsController::class, 'discretion'])->name('payments.discretion');
             Route::delete('/pagamentos/conta', [PaymentSettingsController::class, 'disconnect'])->name('payments.disconnect');
 
             // WhatsApp e avisos (escopo T14 e T15).

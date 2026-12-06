@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $webhook_token
  * @property bool $pix_enabled
  * @property bool $card_enabled
+ * @property bool $discreet_billing descrição neutra na cobrança (padrão: ligada)
+ * @property string|null $billing_label texto neutro escolhido por ela
  * @property Carbon|null $validated_at
  * @property Carbon|null $last_error_at
  * @property string|null $last_error
@@ -41,6 +43,8 @@ class TenantPaymentSettings extends Model
         'webhook_token',
         'pix_enabled',
         'card_enabled',
+        'discreet_billing',
+        'billing_label',
         'validated_at',
         'last_error_at',
         'last_error',
@@ -56,9 +60,29 @@ class TenantPaymentSettings extends Model
             'environment' => AsaasEnvironment::class,
             'pix_enabled' => 'boolean',
             'card_enabled' => 'boolean',
+            'discreet_billing' => 'boolean',
             'validated_at' => 'datetime',
             'last_error_at' => 'datetime',
         ];
+    }
+
+    public const DEFAULT_BILLING_LABEL = 'Serviços de bem-estar';
+
+    /**
+     * Texto da cobrança que o cliente vê no Pix, na fatura e no comprovante.
+     * Discreta: só o texto neutro e o número do pedido, sem nome de serviço.
+     */
+    public function chargeDescription(string $orderNumber, string $items): string
+    {
+        $discreet = $this->exists ? $this->discreet_billing : true;
+
+        if (! $discreet) {
+            return $items;
+        }
+
+        $label = trim((string) $this->billing_label);
+
+        return sprintf('%s · Pedido %s', $label !== '' ? $label : self::DEFAULT_BILLING_LABEL, $orderNumber);
     }
 
     public function isConnected(): bool

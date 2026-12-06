@@ -18,6 +18,7 @@ const props = defineProps({
     today: { type: Array, required: true },
     upcoming: { type: Array, required: true },
     onboarding: { type: Object, required: true },
+    safetyUrl: { type: String, default: null },
 });
 
 const page = usePage();
@@ -90,6 +91,11 @@ const presence = computed(() => props.metrics?.presence);
     <Head title="Visão geral" />
 
     <PainelLayout title="Visão geral">
+        <!-- ── Contato de confiança: atendimento em andamento ── -->
+        <div v-if="safetyUrl" class="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-accent/50 bg-accent/10 p-4" role="status">
+            <span class="text-sm"><strong>Atendimento em andamento.</strong> Seu contato de confiança está acompanhando.</span>
+            <a :href="safetyUrl" class="btn-primary ml-auto">Terminei ou preciso de ajuda</a>
+        </div>
         <!-- ── Primeiros passos: some quando o perfil está completo ── -->
         <section v-if="onboarding.next.length" class="card mb-6" aria-labelledby="passos">
             <div class="flex flex-wrap items-center justify-between gap-4">

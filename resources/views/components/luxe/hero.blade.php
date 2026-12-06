@@ -5,7 +5,7 @@
 --}}
 @props(['image', 'title', 'video' => null, 'eyebrow' => null, 'highlight' => null, 'lead' => null, 'next' => 'conteudo'])
 
-<section class="lx-hero" style="--hero-img: url('{{ $image }}')" aria-label="Apresentação">
+<section class="lx-hero" style="--hero-img: url('{{ $image }}')" aria-label="{{ __('Apresentação') }}">
     @if ($video)
         <video class="lx-hero-video" autoplay loop muted playsinline preload="metadata" poster="{{ $image }}" aria-hidden="true">
             <source src="{{ $video }}" type="video/mp4">
@@ -25,5 +25,5 @@
         <div class="lx-actions">{{ $slot }}</div>
     </div>
 
-    <a href="#{{ $next }}" class="lx-scroll">Descubra</a>
+    <a href="#{{ $next }}" class="lx-scroll">{{ __('Descubra') }}</a>
 </section>

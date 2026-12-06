@@ -6,6 +6,7 @@
 // tem filtros e carrega de 20 em 20. Com o mapa afastado, os bairros de
 // uma cidade viram um ponto só.
 (function () {
+    var tr = function (s) { return (window.I18N && window.I18N[s]) || s; };
     var el = document.querySelector('[data-map]');
     var raw = document.getElementById('mapa-dados');
     if (!el || !raw || !window.L) return;
@@ -43,9 +44,9 @@
     }
     // Faixas arredondadas: distância exata ajudaria a descobrir endereço.
     function band(d) {
-        if (d < 2) return 'até 2 km';
-        if (d < 5) return 'até 5 km';
-        if (d < 10) return 'até 10 km';
+        if (d < 2) return tr('até 2 km');
+        if (d < 5) return tr('até 5 km');
+        if (d < 10) return tr('até 10 km');
         if (d < 50) return '~' + Math.round(d / 5) * 5 + ' km';
         return '+50 km';
     }
@@ -104,7 +105,7 @@
             var g = groups[k];
             var size = g.n >= 100 ? 58 : g.n >= 10 ? 50 : 44;
             var icon = L.divIcon({ className: '', html: '<span class="mp-pin' + (g.now ? ' is-now' : '') + (g.city ? ' is-city' : '') + '" data-pin="' + (g.city ? '' : g.i) + '" style="width:' + size + 'px;height:' + size + 'px">' + g.n + '</span>', iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
-            var m = L.marker([g.lat, g.lng], { icon: icon, title: g.name + ': ' + g.n + (g.n === 1 ? ' profissional' : ' profissionais'), keyboard: true });
+            var m = L.marker([g.lat, g.lng], { icon: icon, title: g.name + ': ' + g.n + ' ' + (g.n === 1 ? tr('profissional') : tr('profissionais')), keyboard: true });
             m.on('click', function () {
                 // Cidade: aproxima. Bairro: aproxima nele e a lista mostra só quem está ali.
                 map.flyTo([g.lat, g.lng], g.city ? 12 : 14, { duration: 0.6 });
@@ -117,14 +118,14 @@
         var x = r.x;
         return '<li class="mp-item" data-place="' + r.i + '"><a href="' + esc(x.url) + '">' +
             (x.cover ? '<img src="' + esc(x.cover) + '" alt="" loading="lazy">' : '<span class="ph"></span>') +
-            '<div><h3>' + esc(x.title) + (x.verified ? '<svg class="mp-ok" viewBox="0 0 20 20" width="15" height="15" aria-label="Verificada" role="img"><path d="M10 1l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2L10 19l-2.4-1.8-3 .2-.9-2.9L1.3 12.7l1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2z" fill="currentColor"/></svg>' : '') + '</h3>' +
+            '<div><h3>' + esc(x.title) + (x.verified ? '<svg class="mp-ok" viewBox="0 0 20 20" width="15" height="15" aria-label="' + tr('Verificada') + '" role="img"><path d="M10 1l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2L10 19l-2.4-1.8-3 .2-.9-2.9L1.3 12.7l1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2z" fill="currentColor"/></svg>' : '') + '</h3>' +
             '<p class="mp-place">' + esc(r.p.name) + ' · ' + esc(r.p.city) + '</p>' +
             (x.types ? '<p class="mp-types">' + esc(x.types) + '</p>' : '') +
             '<div class="mp-foot">' +
             (r.d !== null ? '<span class="mp-dist">' + band(r.d) + '</span>' : '') +
-            (x.available ? '<span class="mp-now-tag">Disponível agora</span>' : '') +
+            (x.available ? '<span class="mp-now-tag">' + tr('Disponível agora') + '</span>' : '') +
             (x.rating ? '<span>★ ' + esc(x.rating) + '</span>' : '') +
-            (x.price ? '<span class="mp-price"><small>a partir de</small>' + esc(x.price) + '</span>' : '') +
+            (x.price ? '<span class="mp-price"><small>' + tr('a partir de') + '</small>' + esc(x.price) + '</span>' : '') +
             '</div></div></a></li>';
     }
 
@@ -138,11 +139,11 @@
         var sorted = sortRows(inArea);
         var page = sorted.slice(0, shown);
 
-        count.innerHTML = '<b>' + sorted.length + '</b> ' + (sorted.length === 1 ? 'profissional' : 'profissionais') +
-            (val('area') ? ' nesta área do mapa' : '') + (all.length !== sorted.length ? ' · ' + all.length + ' com estes filtros' : '');
-        list.innerHTML = page.map(card).join('') || '<li class="mp-msg">Ninguém com estes filtros' + (val('area') ? ' nesta área. Afaste o mapa ou desmarque “Só o que aparece no mapa”.' : '. Tente limpar alguns filtros.') + '</li>';
+        count.innerHTML = '<b>' + sorted.length + '</b> ' + (sorted.length === 1 ? tr('profissional') : tr('profissionais')) +
+            (val('area') ? ' ' + tr('nesta área do mapa') : '') + (all.length !== sorted.length ? ' · ' + all.length + ' ' + tr('com estes filtros') : '');
+        list.innerHTML = page.map(card).join('') || '<li class="mp-msg">' + (val('area') ? tr('Ninguém com estes filtros nesta área. Afaste o mapa ou desmarque “Só o que aparece no mapa”.') : tr('Ninguém com estes filtros. Tente limpar alguns filtros.')) + '</li>';
         more.hidden = sorted.length <= shown;
-        more.textContent = 'Mostrar mais (' + (sorted.length - shown) + ')';
+        more.textContent = tr('Mostrar mais') + ' (' + (sorted.length - shown) + ')';
 
         list.querySelectorAll('.mp-item').forEach(function (li) {
             var i = li.getAttribute('data-place');
@@ -181,18 +182,18 @@
 
     // Distância e "Mais perto" só fazem sentido com a localização.
     radius.disabled = true;
-    radius.title = 'Use a sua localização para filtrar por distância';
+    radius.title = tr('Use a sua localização para filtrar por distância');
     form.elements.sort.querySelector('[value="distance"]').disabled = true;
 
     var btn = document.querySelector('[data-locate]');
     btn.addEventListener('click', function () {
-        if (!navigator.geolocation) { say('Seu navegador não informa a localização. Navegue pelo mapa ou use a busca.'); return; }
+        if (!navigator.geolocation) { say(tr('Seu navegador não informa a localização. Navegue pelo mapa ou use a busca.')); return; }
         btn.setAttribute('aria-busy', 'true');
         navigator.geolocation.getCurrentPosition(function (pos) {
             btn.removeAttribute('aria-busy');
             me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
             if (meMarker) meMarker.remove();
-            meMarker = L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', html: '<span class="mp-me"></span>', iconSize: [18, 18], iconAnchor: [9, 9] }), title: 'Você está aqui', interactive: false }).addTo(map);
+            meMarker = L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', html: '<span class="mp-me"></span>', iconSize: [18, 18], iconAnchor: [9, 9] }), title: tr('Você está aqui'), interactive: false }).addTo(map);
             radius.disabled = false;
             radius.title = '';
             form.elements.sort.querySelector('[value="distance"]').disabled = false;
@@ -202,7 +203,7 @@
             render(true);
         }, function () {
             btn.removeAttribute('aria-busy');
-            say('Não foi possível usar a sua localização. Você pode permitir nas configurações do navegador, navegar pelo mapa ou buscar pelo bairro.');
+            say(tr('Não foi possível usar a sua localização. Você pode permitir nas configurações do navegador, navegar pelo mapa ou buscar pelo bairro.'));
         }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
     });
 

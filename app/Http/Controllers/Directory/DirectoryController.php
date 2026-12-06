@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Directory;
 
+use App\Domains\Directory\AvailabilityAlerts;
 use App\Domains\Directory\DirectoryListings;
 use App\Domains\Directory\DirectoryReviews;
 use App\Domains\Directory\ListingHours;
@@ -9,6 +10,7 @@ use App\Domains\Directory\Seo;
 use App\Domains\Growth\ListingStats;
 use App\Http\Controllers\Controller;
 use App\Models\City;
+use App\Models\DirectoryAlert;
 use App\Models\DirectoryListing;
 use App\Models\DirectoryReview;
 use App\Models\MassageType;
@@ -201,6 +203,54 @@ final class DirectoryController extends Controller
         ]);
     }
 
+    /** "Me avise quando ela estiver disponível": manda o link de confirmação. */
+    public function alertStore(Request $request, string $slug, AvailabilityAlerts $alerts): RedirectResponse
+    {
+        $listing = DirectoryListing::query()->visible()->where('slug', $slug)->firstOrFail();
+        $data = $request->validate(['phone' => ['required', 'string', 'max:20']], [], ['phone' => 'WhatsApp']);
+
+        $result = $alerts->subscribe($listing, $data['phone']);
+
+        if ($result === 'invalid') {
+            return back()->withErrors(['phone' => __('Informe um WhatsApp com DDD, por exemplo (11) 98765-4321.')], 'alert')->withInput();
+        }
+
+        return back()->with('alert_status', $result);
+    }
+
+    public function alertConfirmForm(string $token): View
+    {
+        $alert = DirectoryAlert::query()->with('listing')->where('token', $token)->firstOrFail();
+
+        return view('directory.alert', [
+            'state' => $alert->confirmed_at !== null ? 'confirmed' : 'confirm',
+            'alert' => $alert,
+            'listing' => $alert->listing,
+        ]);
+    }
+
+    public function alertConfirm(string $token, AvailabilityAlerts $alerts): View
+    {
+        $alert = $alerts->confirm($token);
+        abort_if($alert === null, 404);
+
+        return view('directory.alert', ['state' => 'confirmed', 'alert' => $alert, 'listing' => $alert->listing]);
+    }
+
+    public function alertStop(string $token): View
+    {
+        $alert = DirectoryAlert::query()->with('listing')->where('token', $token)->first();
+
+        return view('directory.alert', ['state' => $alert === null ? 'gone' : 'ask', 'alert' => $alert, 'listing' => $alert?->listing]);
+    }
+
+    public function alertStopAll(Request $request, string $token, AvailabilityAlerts $alerts): View
+    {
+        $alert = $alerts->stop($token, $request->boolean('all'));
+
+        return view('directory.alert', ['state' => 'stopped', 'alert' => null, 'listing' => $alert?->listing, 'all' => $request->boolean('all')]);
+    }
+
     /** /ir/agendar/{slug}: conta o clique e manda para o agendamento com UTM. */
     public function book(string $slug): RedirectResponse
     {
@@ -250,7 +300,7 @@ final class DirectoryController extends Controller
         $this->reviews->submit($listing, $booking, (int) $data['rating'], $data['comment'] ?? null);
 
         return redirect()->route('directory.show', $listing->slug)
-            ->with('success', 'Obrigado! Sua avaliação vai aparecer depois da conferência da equipe.');
+            ->with('success', __('Obrigado! Sua avaliação vai aparecer depois da conferência da equipe.'));
     }
 
     private function listing(Request $request, ?City $city, ?Neighborhood $hood = null, ?MassageType $kind = null): View
@@ -385,6 +435,10 @@ final class DirectoryController extends Controller
             $crumbs = [['name' => 'Início', 'url' => route('directory.home')], ['name' => $city->name, 'url' => $canonical]];
         }
 
+        if (app()->getLocale() === 'en') {
+            [$title, $description, $heading] = $this->englishSeo($city, $hood, $kind);
+        }
+
         $schemas = $this->seo->cityPageSchemas($listings->items(), $crumbs);
 
         if ($indexable && $about['count'] > 0) {
@@ -392,6 +446,34 @@ final class DirectoryController extends Controller
         }
 
         return compact('title', 'description', 'heading', 'canonical', 'indexable', 'about', 'schemas');
+    }
+
+    /**
+     * Título, descrição e chamada em inglês (turistas). O texto longo de
+     * SEO e as perguntas frequentes continuam só em português.
+     *
+     * @return array{0: string, 1: string, 2: array{pre: string, em: string, post: string}}
+     */
+    private function englishSeo(?City $city, ?Neighborhood $hood, ?MassageType $kind): array
+    {
+        $what = $kind !== null ? $kind->name.' massage' : 'Massage therapists';
+        $uf = $city?->state;
+
+        if ($city === null) {
+            return [
+                'Massage therapist listings · '.config('app.name'),
+                'Find massage therapists near you: photos, prices, hours and reviews.',
+                ['pre' => 'Find your ', 'em' => 'experience', 'post' => ''],
+            ];
+        }
+
+        $where = $hood !== null ? "{$hood->name}, {$city->name}" : "{$city->name}, {$uf}";
+
+        return [
+            "{$what} in {$where} · Listings",
+            "{$what} in {$where}: photos, prices, hours and reviews. Book directly with the therapist.",
+            ['pre' => "{$what} in ", 'em' => $hood->name ?? $city->name, 'post' => $hood !== null ? ', '.$city->name : ", {$uf}"],
+        ];
     }
 
     /**

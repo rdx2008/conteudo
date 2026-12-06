@@ -19,6 +19,30 @@ Route::get('/ir/whatsapp/{slug}', [DirectoryController::class, 'whatsapp'])
     ->middleware('throttle:shortener')
     ->name('whatsapp');
 
+// "Me avise quando ela estiver disponível": confirma pelo WhatsApp antes de valer.
+Route::post('/anuncio/{slug}/avisar', [DirectoryController::class, 'alertStore'])
+    ->where('slug', '[a-z0-9-]+')
+    ->middleware('throttle:public-booking')
+    ->name('alerts.store');
+// Confirmar e parar pedem um toque no botão (POST): a prévia de link do
+// WhatsApp abre o GET sozinha e não pode confirmar por ninguém.
+Route::get('/avisos/confirmar/{token}', [DirectoryController::class, 'alertConfirmForm'])
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:shortener')
+    ->name('alerts.confirm');
+Route::post('/avisos/confirmar/{token}', [DirectoryController::class, 'alertConfirm'])
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:shortener')
+    ->name('alerts.confirm.store');
+Route::get('/avisos/parar/{token}', [DirectoryController::class, 'alertStop'])
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:shortener')
+    ->name('alerts.stop');
+Route::post('/avisos/parar/{token}', [DirectoryController::class, 'alertStopAll'])
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:shortener')
+    ->name('alerts.stop.all');
+
 // Avaliação: só com o link do atendimento concluído (token da reserva).
 Route::get('/anuncio/{slug}/avaliar/{token}', [DirectoryController::class, 'reviewForm'])
     ->where(['slug' => '[a-z0-9-]+', 'token' => '[A-Za-z0-9]{20,64}'])

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Painel;
 
 use App\Domains\Dashboard\DashboardMetrics;
 use App\Domains\Growth\Onboarding;
+use App\Domains\Safety\SafetyCheckIns;
 use App\Enums\BookingStatus;
 use App\Enums\Module;
 use App\Enums\PaymentStatus;
@@ -71,6 +72,7 @@ final class DashboardController extends Controller
             ],
             'metrics' => $hasAgenda ? $metrics->build($tenant) : null,
             'onboarding' => $onboarding->for($tenant),
+            'safetyUrl' => ($open = app(SafetyCheckIns::class)->current()) !== null ? SafetyCheckIns::url($tenant, $open) : null,
             'today' => $today->map(fn (Booking $b): array => BookingPresenter::summary($b, $tz))->all(),
             'upcoming' => $upcoming->map(fn (Booking $b): array => BookingPresenter::summary($b, $tz))->all(),
         ]);

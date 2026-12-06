@@ -92,6 +92,15 @@ final class TenantPayments
         return $settings;
     }
 
+    /** Cobrança discreta: texto neutro no lugar do nome do serviço. */
+    public function updateDiscretion(bool $discreet, ?string $label): TenantPaymentSettings
+    {
+        $settings = $this->settings();
+        $settings->fill(['discreet_billing' => $discreet, 'billing_label' => $label])->save();
+
+        return $settings;
+    }
+
     /**
      * Cliente da API com a chave dela. Só existe com a conta conectada.
      *

@@ -4,6 +4,7 @@ namespace App\Domains\Scheduling;
 
 use App\Domains\Messaging\BookingNotifier;
 use App\Domains\Payments\Checkout;
+use App\Domains\Safety\SafetyCheckIns;
 use App\Domains\Video\VideoSessions;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
@@ -521,6 +522,7 @@ final class BookingService
         if ($to === BookingStatus::Completed) {
             // Falha no selo não pode desfazer o "concluído": registra e segue.
             DB::afterCommit(fn () => rescue(fn () => app(Loyalty::class)->stamp($booking)));
+            DB::afterCommit(fn () => rescue(fn () => app(SafetyCheckIns::class)->bookingCompleted($this->current->getOrFail(), $booking)));
         }
 
         DB::afterCommit(fn () => app(BookingNotifier::class)->changed($booking, $current, $to, $byCustomer));

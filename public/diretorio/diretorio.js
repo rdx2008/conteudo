@@ -1,3 +1,5 @@
+var tr = function (s) { return (window.I18N && window.I18N[s]) || s; };
+
 (function () {
     // Tema claro/escuro: lembra a escolha neste aparelho.
     var botao = document.querySelector('[data-theme-toggle]');
@@ -114,12 +116,12 @@
         var slug = b.getAttribute('data-fav');
         var on = inicial.indexOf(slug) !== -1;
         b.setAttribute('aria-pressed', String(on));
-        if (b.hasAttribute('data-fav-label')) b.textContent = on ? 'Salvo' : 'Salvar';
+        if (b.hasAttribute('data-fav-label')) b.textContent = on ? tr('Salvo') : tr('Salvar');
         b.addEventListener('click', function (e) {
             e.preventDefault();
             var agora = alternar(slug);
             b.setAttribute('aria-pressed', String(agora));
-            if (b.hasAttribute('data-fav-label')) b.textContent = agora ? 'Salvo' : 'Salvar';
+            if (b.hasAttribute('data-fav-label')) b.textContent = agora ? tr('Salvo') : tr('Salvar');
         });
     });
 
@@ -131,8 +133,8 @@
                 navigator.share({ title: document.title, url: location.href }).catch(function () {});
             } else if (navigator.clipboard) {
                 navigator.clipboard.writeText(location.href).then(function () {
-                    share.textContent = 'Link copiado';
-                    setTimeout(function () { share.textContent = 'Compartilhar'; }, 2000);
+                    share.textContent = tr('Link copiado');
+                    setTimeout(function () { share.textContent = tr('Compartilhar'); }, 2000);
                 });
             }
         });

@@ -7,6 +7,7 @@ use App\Domains\Site\PublicMedia;
 use App\Enums\BookingStatus;
 use App\Enums\ListingStatus;
 use App\Jobs\GeocodePlace;
+use App\Jobs\NotifyListingAvailable;
 use App\Models\Booking;
 use App\Models\City;
 use App\Models\DirectoryListing;
@@ -218,6 +219,10 @@ final class DirectoryListings
         $listing->forceFill([
             'available_until' => $available ? CarbonImmutable::now()->addHours(DirectoryListing::AVAILABLE_HOURS) : null,
         ])->save();
+
+        if ($available) {
+            NotifyListingAvailable::dispatch($listing->id)->afterCommit();
+        }
     }
 
     /**

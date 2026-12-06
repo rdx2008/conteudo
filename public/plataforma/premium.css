@@ -206,3 +206,15 @@ a.px-svc:hover .px-svc__go { background: var(--gold); color: #000; transform: tr
 .px-lb__count{position:absolute;bottom:22px;left:50%;translate:-50% 0;margin:0;font:italic 500 1rem var(--serif);color:var(--muted)}
 .px-lb__count b{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.px-gal__item,.px-gal__bar span,.px-lb{transition:none}}
+
+/* Troca de idioma PT | EN no cabeçalho */
+.lx-header .lx-nav { margin-left: auto; }
+.lang-switch { display: inline-flex; align-items: center; gap: 6px; flex: none; font: 500 .68rem var(--sans); letter-spacing: .18em; text-transform: uppercase; }
+.lang-switch a { color: rgba(255, 255, 255, .5); text-decoration: none; transition: color .2s; }
+.lang-switch a + a { padding-left: 6px; border-left: 1px solid rgba(212, 175, 55, .3); }
+.lang-switch a:hover { color: var(--gold-light); }
+.lang-switch a[aria-current] { color: var(--gold); }
+.lx-header .lx-lang { margin-left: 28px; }
+@media (max-width: 900px) {
+    .lx-header .lx-lang { margin-left: auto; margin-right: 18px; }
+}

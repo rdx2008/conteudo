@@ -31,6 +31,12 @@ function saveMethods() {
     methods.put('/painel/pagamentos/metodos', { preserveScroll: true, onSuccess: () => methods.defaults() });
 }
 
+const discretion = useForm({ discreet_billing: props.account.discreetBilling, billing_label: props.account.billingLabel });
+
+function saveDiscretion() {
+    discretion.put('/painel/pagamentos/discricao', { preserveScroll: true, onSuccess: () => discretion.defaults() });
+}
+
 function disconnect() {
     if (window.confirm('Desconectar a conta Asaas? O site para de cobrar online até você conectar de novo.')) {
         router.delete('/painel/pagamentos/conta', { preserveScroll: true });
@@ -168,6 +174,29 @@ const orderTone = { open: 'warning', paid: 'success', canceled: 'neutral' };
                         </label>
                         <p v-if="!methods.pix_enabled && !methods.card_enabled" class="text-xs text-danger">Com as duas desligadas, o site não cobra online.</p>
                         <button type="submit" class="btn-primary w-full" :disabled="methods.processing || !methods.isDirty">Salvar</button>
+                    </form>
+                </section>
+
+                <section class="card" aria-labelledby="discreta">
+                    <h2 id="discreta" class="mb-1 text-sm font-semibold uppercase tracking-widest text-accent">Cobrança discreta</h2>
+                    <p class="mb-3 text-xs text-ink-muted">O que o cliente vê no Pix, no comprovante e na página de pagamento.</p>
+                    <form class="space-y-3" @submit.prevent="saveDiscretion">
+                        <label class="flex items-start gap-2 text-sm">
+                            <input v-model="discretion.discreet_billing" type="checkbox" class="mt-1 accent-[var(--mbp-accent)]" />
+                            <span>Não mostrar o nome do serviço na cobrança</span>
+                        </label>
+                        <Field v-if="discretion.discreet_billing" id="pg-texto" label="Texto da cobrança" :error="discretion.errors.billing_label">
+                            <input id="pg-texto" v-model="discretion.billing_label" type="text" maxlength="40" class="input" :placeholder="account.defaultBillingLabel" />
+                        </Field>
+                        <p class="rounded-lg bg-surface p-3 text-xs">
+                            O cliente vê:
+                            <strong class="block pt-1 text-sm">{{ discretion.discreet_billing ? `${discretion.billing_label || account.defaultBillingLabel} · Pedido 7KQ2M9XA` : 'Massagem relaxante em 12/12/2026 15:00' }}</strong>
+                        </p>
+                        <p class="text-xs text-ink-muted">
+                            Na fatura do cartão aparece o nome da sua conta Asaas. Para ficar discreto também lá, use um nome comercial neutro no Asaas
+                            (Minha conta › Dados comerciais).
+                        </p>
+                        <button type="submit" class="btn-primary w-full" :disabled="discretion.processing || !discretion.isDirty">Salvar</button>
                     </form>
                 </section>
 
