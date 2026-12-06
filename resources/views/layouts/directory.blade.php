@@ -38,6 +38,7 @@
         </form>
 
         <nav class="nav" aria-label="Principal">
+            <a class="nav__map" href="{{ route('directory.map') }}">Perto de mim</a>
             <a class="nav__cta" href="{{ $platformUrl }}/seja-profissional">Anunciar</a>
         </nav>
 
@@ -56,6 +57,7 @@
             <input id="busca-m" name="q" type="search" placeholder="Buscar por cidade" style="width:100%;padding:.6rem 1rem;border-radius:999px;border:0;font:inherit">
         </form>
         <a href="{{ route('directory.home') }}">Todas as cidades</a>
+        <a href="{{ route('directory.map') }}">Perto de mim</a>
         <a href="{{ $platformUrl }}/seja-profissional">Anunciar</a>
     </div>
 </header>

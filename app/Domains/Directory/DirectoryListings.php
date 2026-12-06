@@ -6,6 +6,7 @@ use App\Domains\Platform\Audit;
 use App\Domains\Site\PublicMedia;
 use App\Enums\BookingStatus;
 use App\Enums\ListingStatus;
+use App\Jobs\GeocodePlace;
 use App\Models\Booking;
 use App\Models\City;
 use App\Models\DirectoryListing;
@@ -94,6 +95,11 @@ final class DirectoryListings
 
         $listing->save();
         $listing->types()->sync($data['types'] ?? []);
+
+        // Bairro novo: busca o centro dele para o mapa, em segundo plano.
+        if ($neighborhood !== null && $neighborhood->lat === null && $neighborhood->geocoded_at === null) {
+            GeocodePlace::dispatch($neighborhood->id);
+        }
     }
 
     /** Publica, ou manda para análise quando a agência modera. */
@@ -192,6 +198,17 @@ final class DirectoryListings
             $this->media->delete($videos[$index]);
             unset($videos[$index]);
             $listing->forceFill(['videos' => $videos === [] ? null : array_values($videos)])->save();
+        }
+    }
+
+    /** Aparecer (ou não) na busca pelo mapa. Só o centro do bairro aparece. */
+    public function setShowOnMap(DirectoryListing $listing, bool $show): void
+    {
+        $listing->forceFill(['show_on_map' => $show])->save();
+        $listing->loadMissing('neighborhood');
+
+        if ($show && $listing->neighborhood !== null && $listing->neighborhood->lat === null) {
+            GeocodePlace::dispatch($listing->neighborhood->id);
         }
     }
 

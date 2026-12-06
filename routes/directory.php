@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 
 // Portal de anúncios da rede (escopo P9).
 Route::get('/', [DirectoryController::class, 'index'])->name('home');
+// Perto de mim: mapa com as profissionais que escolheram aparecer (centro do bairro).
+Route::get('/perto-de-mim', [DirectoryController::class, 'map'])->name('map');
 Route::get('/buscar', [DirectoryController::class, 'search'])->middleware('throttle:shortener')->name('search');
 Route::get('/anuncio/{slug}', [DirectoryController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('show');
 

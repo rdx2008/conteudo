@@ -49,6 +49,69 @@ final class DirectoryController extends Controller
     }
 
     /**
+     * Perto de mim. Segurança da profissional: só quem ligou "Aparecer no
+     * mapa", e o ponto é o CENTRO do bairro (ou da cidade), nunca o
+     * endereço. Quem é do mesmo bairro fica junto num ponto só. A
+     * localização do cliente é usada só no navegador dele.
+     */
+    public function map(): View
+    {
+        $listings = DirectoryListing::query()->visible()
+            ->where('show_on_map', true)
+            ->with(['city', 'neighborhood', 'types'])
+            ->get();
+
+        $places = [];
+
+        foreach ($listings as $a) {
+            $hood = $a->neighborhood;
+            $useHood = $hood !== null && $hood->lat !== null && $hood->lng !== null;
+            $lat = $useHood ? $hood->lat : $a->city?->lat;
+            $lng = $useHood ? $hood->lng : $a->city?->lng;
+
+            if ($lat === null || $lng === null || $a->city === null) {
+                continue;
+            }
+
+            $key = $useHood ? 'n'.$hood->id : 'c'.$a->city->id;
+            $places[$key] ??= [
+                'name' => $useHood ? $hood->name : 'Centro de '.$a->city->name,
+                'city' => $a->city->label(),
+                'cityId' => $a->city->id,
+                // Centro da cidade: com o mapa afastado, os bairros viram um ponto só.
+                'cityLat' => $a->city->lat !== null ? round($a->city->lat, 4) : round($lat, 4),
+                'cityLng' => $a->city->lng !== null ? round($a->city->lng, 4) : round($lng, 4),
+                'lat' => round($lat, 4),
+                'lng' => round($lng, 4),
+                'items' => [],
+            ];
+            $places[$key]['items'][] = [
+                'title' => $a->title,
+                'url' => route('directory.show', $a->slug),
+                'cover' => $a->coverUrl(),
+                'types' => $a->types->pluck('name')->take(3)->implode(' · '),
+                'typeIds' => $a->types->pluck('id')->all(),
+                'price' => $a->price_from_cents !== null ? DirectoryListing::money($a->price_from_cents) : null,
+                'priceCents' => $a->price_from_cents,
+                'rating' => $a->rating_count > 0 ? number_format($a->rating(), 1, ',', '') : null,
+                'ratingValue' => $a->rating_count > 0 ? round($a->rating(), 2) : 0,
+                'ratingCount' => $a->rating_count,
+                'locations' => $a->service_locations ?? [],
+                'verified' => $a->isVerified(),
+                'available' => $a->isAvailableNow(),
+                'boosted' => $a->isBoosted(),
+            ];
+        }
+
+        return view('directory.map', [
+            'places' => array_values($places),
+            'types' => MassageType::query()->orderBy('name')->get(['id', 'name']),
+            'locations' => DirectoryListing::LOCATIONS,
+            'priceRanges' => DirectoryListing::PRICE_RANGES,
+        ]);
+    }
+
+    /**
      * /sorocaba-sp, /sorocaba-sp/centro (bairro) e /sorocaba-sp/tipo/nuru.
      * ?bairro= e ?tipo= antigos viram o endereço limpo.
      */

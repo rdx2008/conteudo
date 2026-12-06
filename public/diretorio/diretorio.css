@@ -517,3 +517,7 @@ body { overflow-x: clip; }
     .logo-lux img { height: 26px; }
     .hero-search button { padding: 0 1rem; }
 }
+.nav { display: flex; align-items: center; gap: .9rem; }
+.nav a.nav__map { white-space: nowrap; font-size: .86rem; font-weight: 600; color: var(--accent-text); text-decoration: none; }
+.nav a.nav__map:hover { color: var(--accent); }
+@media (max-width: 720px) { .nav a.nav__map { display: none; } }

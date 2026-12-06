@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $description
  * @property string|null $cover_path
  * @property list<string>|null $photos
+ * @property bool $show_on_map aparece na busca pelo mapa (só no centro do bairro)
  * @property ListingStatus $status
  * @property bool $auto_hidden
  * @property string|null $rejection_reason
@@ -124,6 +125,7 @@ class DirectoryListing extends Model
             'videos' => 'array',
             'verified_at' => 'datetime',
             'available_until' => 'datetime',
+            'show_on_map' => 'boolean',
             'boosted_until' => 'datetime',
             'rating_count' => 'integer',
             'whatsapp_clicks' => 'integer',

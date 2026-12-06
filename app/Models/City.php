@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -13,10 +14,19 @@ use Illuminate\Support\Str;
  * @property string $name
  * @property string $state
  * @property string $slug
+ * @property float|null $lat centro do lugar (nunca endereço de alguém)
+ * @property float|null $lng
+ * @property Carbon|null $geocoded_at
  */
 class City extends Model
 {
     protected $fillable = ['name', 'state', 'slug'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['lat' => 'float', 'lng' => 'float', 'geocoded_at' => 'datetime'];
+    }
 
     public static function findOrCreateByName(string $name, string $state): self
     {

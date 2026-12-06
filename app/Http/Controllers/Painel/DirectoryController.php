@@ -75,6 +75,7 @@ final class DirectoryController extends Controller
                 'verified' => $listing->isVerified(),
                 'availableUntil' => $listing->isAvailableNow() ? $listing->available_until?->timezone($this->current->getOrFail()->timezone)->format('H:i') : null,
                 'whatsappClicks' => $listing->whatsapp_clicks,
+                'showOnMap' => $listing->show_on_map,
                 'rating' => $listing->rating(),
                 'ratingCount' => $listing->rating_count,
                 'servicePrices' => $listing->prices === null ? $this->listings->priceTable($listing) : [],
@@ -192,6 +193,17 @@ final class DirectoryController extends Controller
         return back()->with('success', $on
             ? sprintf('Você aparece como disponível pelas próximas %d horas.', DirectoryListing::AVAILABLE_HOURS)
             : 'Disponibilidade encerrada.');
+    }
+
+    /** "Aparecer no mapa" (Perto de mim). Só o centro do bairro aparece. */
+    public function map(Request $request): RedirectResponse
+    {
+        $on = $request->boolean('on');
+        $this->listings->setShowOnMap($this->listing(), $on);
+
+        return back()->with('success', $on
+            ? 'Você aparece no mapa "Perto de mim", só pelo bairro.'
+            : 'Você saiu do mapa.');
     }
 
     /** Desempenho do anúncio: visitas, contatos, horários de pico e agendamentos. */

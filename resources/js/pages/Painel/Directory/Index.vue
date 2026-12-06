@@ -67,6 +67,7 @@ function buyBoost(plan) {
 }
 
 const setAvailable = (on) => router.post('/painel/anuncio/disponivel', { on }, { preserveScroll: true });
+const setMap = (on) => router.post('/painel/anuncio/mapa', { on }, { preserveScroll: true });
 
 const publish = () => router.post('/painel/anuncio/publicar', {}, { preserveScroll: true });
 function unpublish() {
@@ -105,6 +106,25 @@ const money = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currenc
                     <button type="button" class="btn-ghost py-1.5" @click="setAvailable(false)">Encerrar</button>
                 </template>
                 <button v-else type="button" class="btn-ghost py-1.5" :title="`Mostra o selo Disponível agora por ${availableHours} horas`" @click="setAvailable(true)">Estou disponível agora</button>
+            </div>
+
+            <div class="flex w-full flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-3">
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold">Aparecer no mapa "Perto de mim"</p>
+                    <p class="text-xs text-ink-muted">
+                        Clientes veem quem está perto. Por segurança, mostramos só o <strong>centro do seu bairro</strong> e a distância em faixas (até 2 km, até 5 km…), nunca o seu endereço.
+                        <template v-if="!listing.neighborhood"> Informe o bairro abaixo para aparecer no bairro certo; sem ele, aparece no centro da cidade.</template>
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    :class="listing.showOnMap ? 'btn-ghost' : 'btn-primary'"
+                    class="py-1.5"
+                    :aria-pressed="listing.showOnMap"
+                    @click="setMap(!listing.showOnMap)"
+                >
+                    {{ listing.showOnMap ? 'Sair do mapa' : 'Aparecer no mapa' }}
+                </button>
             </div>
 
             <p v-if="listing.rejectionReason" class="w-full text-sm text-danger">Motivo da recusa: {{ listing.rejectionReason }}</p>

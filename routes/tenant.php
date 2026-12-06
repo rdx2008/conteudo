@@ -328,6 +328,7 @@ Route::prefix('painel')
             Route::post('/anuncio/videos', [PainelDirectoryController::class, 'addVideo'])->middleware('throttle:uploads')->name('directory.videos.store');
             Route::delete('/anuncio/videos/{index}', [PainelDirectoryController::class, 'removeVideo'])->whereNumber('index')->name('directory.videos.destroy');
             Route::post('/anuncio/disponivel', [PainelDirectoryController::class, 'available'])->name('directory.available');
+            Route::post('/anuncio/mapa', [PainelDirectoryController::class, 'map'])->name('directory.map');
             Route::get('/anuncio/desempenho', [PainelDirectoryController::class, 'performance'])->name('directory.performance');
             Route::post('/anuncio/verificacao', [PainelDirectoryController::class, 'verify'])->middleware('throttle:uploads')->name('directory.verify');
             Route::post('/anuncio/destaque', [PainelDirectoryController::class, 'boost'])->middleware('throttle:checkout')->name('directory.boost');
