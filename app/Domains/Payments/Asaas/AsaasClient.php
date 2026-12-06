@@ -115,6 +115,15 @@ final class AsaasClient
         $this->delete('/webhooks/'.rawurlencode($id));
     }
 
+    /** Id do cliente com este CPF na conta dela, se já existir. */
+    public function findCustomerByCpf(string $cpf): ?string
+    {
+        $data = $this->get('/customers?'.http_build_query(['cpfCnpj' => $cpf, 'limit' => 1]))['data'] ?? [];
+        $first = is_array($data) ? ($data[0] ?? null) : null;
+
+        return is_array($first) && isset($first['id']) ? (string) $first['id'] : null;
+    }
+
     /**
      * @param  array{name: string, cpfCnpj: string|null, foreignCustomer?: bool|null, email?: string|null, mobilePhone?: string|null, externalReference?: string}  $data
      */

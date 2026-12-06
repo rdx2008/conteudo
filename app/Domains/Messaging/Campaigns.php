@@ -234,8 +234,8 @@ final class Campaigns
             'cliente' => Str::before(trim($customer->name), ' ') ?: $customer->name,
             'profissional' => $tenant->name,
             'link' => $tenant->url('/agendar'),
-            // A cliente entra na conta dela e desliga o WhatsApp em um toque.
-            'saida' => $this->auth->loginUrl($customer, '/conta', 60 * 24 * 30),
+            // Página de um toque para parar as mensagens, sem entrar na conta.
+            'saida' => $this->auth->optOutUrl($customer),
         ];
     }
 }

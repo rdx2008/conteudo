@@ -9,6 +9,7 @@ use App\Domains\Directory\ListingHours;
 use App\Domains\Directory\Seo;
 use App\Domains\Growth\ListingStats;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AgeVerified;
 use App\Models\City;
 use App\Models\DirectoryAlert;
 use App\Models\DirectoryListing;
@@ -252,13 +253,16 @@ final class DirectoryController extends Controller
     }
 
     /** /ir/agendar/{slug}: conta o clique e manda para o agendamento com UTM. */
-    public function book(string $slug): RedirectResponse
+    public function book(Request $request, string $slug): RedirectResponse
     {
         $listing = DirectoryListing::query()->visible()->with('tenant')->where('slug', $slug)->firstOrFail();
         $listing->incrementQuietly('booking_clicks');
         $this->stats->record($listing, ListingStats::BOOKING);
 
-        return redirect()->away($listing->tenant->url('/agendar').'?'.$this->utm($listing), 302);
+        // Idade já confirmada aqui: o site dela não pede a selfie de novo.
+        $hop = AgeVerified::verified($request) ? '&av='.rawurlencode(AgeVerified::hopToken()) : '';
+
+        return redirect()->away($listing->tenant->url('/agendar').'?'.$this->utm($listing).$hop, 302);
     }
 
     /** /ir/whatsapp/{slug}: conta o clique e abre a conversa com a mensagem pronta. */

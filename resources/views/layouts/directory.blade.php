@@ -25,6 +25,9 @@
 @stack('head')
 </head>
 <body>
+@isset($ageGate)
+    @include('age.popup', $ageGate)
+@endisset
 <a class="skip" href="#conteudo">{{ __('Pular para o conteúdo') }}</a>
 
 @php($platformUrl = (app()->isProduction() ? 'https' : request()->getScheme()).'://'.config('platform.hosts.platform').(request()->getPort() && ! in_array(request()->getPort(), [80, 443], true) ? ':'.request()->getPort() : ''))

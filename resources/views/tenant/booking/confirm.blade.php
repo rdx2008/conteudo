@@ -33,8 +33,6 @@
                 <dd class="font-medium">{{ $booking->service->name }}</dd>
                 <dt class="text-ink-muted">{{ __('Quando') }}</dt>
                 <dd class="font-medium">{{ $start->translatedFormat($en ? 'l, M j, Y' : 'l, d/m/Y') }} {{ __('às') }} {{ $start->format('H:i') }}</dd>
-                <dt class="text-ink-muted">{{ __('Nome') }}</dt>
-                <dd>{{ $booking->customer->name }}</dd>
             </dl>
 
             @if ($booking->confirmed_by_client_at !== null && $waiting)

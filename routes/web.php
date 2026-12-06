@@ -23,7 +23,7 @@ Route::domain(config('platform.hosts.platform'))
     ->group(base_path('routes/platform.php'));
 
 Route::domain(config('platform.hosts.directory'))
-    ->middleware('locale')
+    ->middleware(['locale', 'age'])
     ->name('directory.')
     ->group(base_path('routes/directory.php'));
 

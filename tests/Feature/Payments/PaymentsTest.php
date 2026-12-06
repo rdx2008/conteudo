@@ -18,6 +18,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -52,6 +53,7 @@ function fakeAsaas(array $overrides = []): void
         'GET /webhooks' => Http::response(['data' => []]),
         'POST /webhooks' => Http::response(['id' => 'wh_123']),
         'DELETE /webhooks/*' => Http::response(['deleted' => true]),
+        'GET /customers' => Http::response(['data' => []]),
         'POST /customers' => Http::response(['id' => 'cus_123']),
         'POST /payments' => fn (HttpRequest $r) => Http::response([
             'id' => 'pay_'.strtolower($r['billingType']),
@@ -214,7 +216,8 @@ describe('agendamento pré-pago de ponta a ponta', function () {
             ->and(Payment::query()->sole()->status)->toBe(ChargeStatus::Paid)
             ->and($booking->paid_cents)->toBe(15000)
             ->and($booking->status)->toBe(BookingStatus::Pending) // aguarda aprovação
-            ->and(Customer::query()->sole()->getAttribute('asaas_customer_id'))->toBe('cus_123');
+            // O CPF foi só para o Asaas: a plataforma não guarda.
+            ->and(Schema::hasColumn('tenant_customers', 'document'))->toBeFalse();
 
         $this->getJson(tenantUrl($this->tenant, 'checkout/'.$order->token.'/status'))->assertJson(['paid' => true]);
     });
@@ -265,6 +268,22 @@ describe('agendamento pré-pago de ponta a ponta', function () {
             ->assertSessionHasErrors(['payment' => 'CPF inválido. Confira os números.']);
 
         expect(Payment::query()->count())->toBe(0);
+    });
+
+    it('pede o CPF a cada cobrança nova e reaproveita o cliente que já existe no Asaas', function () {
+        fakeAsaas(['GET /customers' => Http::response(['data' => [['id' => 'cus_antigo']]])]);
+        connectAsaas();
+        bookOnSite();
+        $order = Order::query()->sole();
+
+        $this->post(tenantUrl($this->tenant, 'checkout/'.$order->token), ['method' => 'credit_card'])
+            ->assertSessionHasErrors(['payment' => 'Informe um CPF válido para gerar a cobrança.']);
+
+        $this->post(tenantUrl($this->tenant, 'checkout/'.$order->token), ['method' => 'credit_card', 'cpf' => VALID_CPF]);
+
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), '/customers?') && str_contains($r->url(), 'cpfCnpj='.VALID_CPF));
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/payments') && $r['customer'] === 'cus_antigo');
+        Http::assertNotSent(fn (HttpRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/customers'));
     });
 
     it('estrangeiro sem CPF paga no cartão como pagador estrangeiro do Asaas', function () {

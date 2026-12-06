@@ -280,8 +280,10 @@ it('conta a visita e o clique em Agendar, que leva ao site com UTM', function ()
     $listing = publishedListing($this->tenant);
 
     $this->get(hostUrl('directory', 'anuncio/'.$listing->slug))->assertOk()->assertSee('Atendimento discreto.');
-    $this->get(hostUrl('directory', 'ir/agendar/'.$listing->slug))
-        ->assertRedirect($this->tenant->url('/agendar').'?utm_source=diretorio&utm_medium=anuncio&utm_campaign='.$listing->slug);
+    // Com a idade já confirmada nos anúncios, leva junto o token para o
+    // site dela não pedir a selfie de novo.
+    $location = $this->get(hostUrl('directory', 'ir/agendar/'.$listing->slug))->assertRedirect()->headers->get('Location');
+    expect($location)->toStartWith($this->tenant->url('/agendar').'?utm_source=diretorio&utm_medium=anuncio&utm_campaign='.$listing->slug.'&av=');
 
     $listing->refresh();
     expect($listing->views)->toBe(1)->and($listing->booking_clicks)->toBe(1);

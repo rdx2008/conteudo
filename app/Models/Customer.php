@@ -27,8 +27,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $birthdate
  * @property CarbonInterface|null $age_verified_at
  * @property string|null $age_terms_version
- * @property string|null $document
- * @property string|null $asaas_customer_id
  * @property CarbonInterface|null $whatsapp_consent_at
  * @property string|null $whatsapp_consent_source
  * @property CarbonInterface|null $whatsapp_opt_out_at
@@ -49,7 +47,6 @@ class Customer extends Model
         'name',
         'email',
         'phone',
-        'document',
         'notes',
         'is_blocked',
         'block_reason',

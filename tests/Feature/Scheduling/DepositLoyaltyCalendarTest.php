@@ -38,6 +38,7 @@ function depositAsaas(): void
         $path = preg_replace('#^https://api(-sandbox)?\.asaas\.com/v3#', '', strtok($request->url(), '?'));
 
         return match (true) {
+            $request->method() === 'GET' && $path === '/customers' => Http::response(['data' => []]),
             $request->method() === 'POST' && $path === '/customers' => Http::response(['id' => 'cus_1']),
             $request->method() === 'POST' && $path === '/payments' => Http::response(['id' => 'pay_pix', 'status' => 'PENDING', 'value' => $request['value']]),
             str_ends_with($path, '/pixQrCode') => Http::response(['encodedImage' => base64_encode('png'), 'payload' => '000201pix']),

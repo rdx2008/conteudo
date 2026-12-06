@@ -10,7 +10,6 @@ use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Order;
-use App\Support\Cpf;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -55,9 +54,7 @@ final class CheckoutController extends Controller
             'items' => $order->items,
             'pix' => $pix,
             'methods' => $this->checkout->isAvailable() ? $this->checkout->enabledMethods() : [],
-            'needsCpf' => ! Cpf::isValid($order->customer->getAttribute('document')),
             'foreignPayers' => $this->checkout->acceptsForeignPayers(),
-            'maskedCpf' => Cpf::mask((string) $order->customer->getAttribute('document')),
             'bookingToken' => $booking?->manage_token,
             // Só o pré-pagamento obrigatório libera o horário no prazo.
             'releasesSlot' => $booking?->status === BookingStatus::PendingPayment,

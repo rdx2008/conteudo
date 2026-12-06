@@ -69,7 +69,7 @@ function paidSale(Customer $customer, string $type, string $description, int $ce
 
 function enterAccount(Customer $customer): void
 {
-    test()->get(app(CustomerAuth::class)->loginUrl($customer))->assertRedirect('/conta');
+    test()->post(app(CustomerAuth::class)->loginUrl($customer))->assertRedirect('/conta');
 }
 
 /* ── Relatórios ──────────────────────────────────────────── */

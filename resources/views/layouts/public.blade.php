@@ -20,6 +20,9 @@
     @endif
 </head>
 <body class="min-h-screen bg-surface text-ink antialiased">
+@isset($ageGate)
+    @include('age.popup', $ageGate)
+@endisset
     @yield('content')
 </body>
 </html>

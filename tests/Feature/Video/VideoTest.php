@@ -138,7 +138,7 @@ describe('agendamento', function () {
             'name' => 'Carla', 'email' => 'carla@exemplo.com', 'phone' => '11999990000',
         ])->assertSessionHasErrors('booking');
 
-        $this->get(app(CustomerAuth::class)->loginUrl($this->customer));
+        $this->post(app(CustomerAuth::class)->loginUrl($this->customer));
         $this->post(tenantUrl($this->tenant, 'agendar'), [
             'service_id' => $this->video->id, 'date' => '2026-12-03', 'time' => '10:00',
         ])->assertSessionHasNoErrors();
@@ -267,7 +267,7 @@ describe('sala', function () {
         $this->get($url)->assertRedirect(tenantUrl($this->tenant, 'conta/entrar'));
 
         $other = Customer::factory()->create();
-        $this->get(app(CustomerAuth::class)->loginUrl($other));
+        $this->post(app(CustomerAuth::class)->loginUrl($other));
         $this->get($url)->assertRedirect(tenantUrl($this->tenant, 'conta/entrar'));
         $this->postJson($url.'/entrar')->assertForbidden();
     });
@@ -275,7 +275,7 @@ describe('sala', function () {
     it('antes do horário mostra quando abre; na hora, entrega o JWT da sala', function () {
         $session = videoSession();
         $url = tenantUrl($this->tenant, 'sala/'.$session->id);
-        $this->get(app(CustomerAuth::class)->loginUrl($this->customer));
+        $this->post(app(CustomerAuth::class)->loginUrl($this->customer));
 
         $this->get($url)->assertOk()->assertSee('A sala abre')->assertSee('13:55')->assertDontSee('external_api.js');
 

@@ -19,6 +19,7 @@
         <meta name="description" content="@yield('description')">
     @endif
     <meta name="theme-color" content="#0d0d0d">
+    @stack('head')
     @if ($studioI18n)
         <x-lang-alternates />
     @endif
@@ -30,6 +31,9 @@
     <style>:root { --st-accent: {{ $studioAccent }}; --st-accent-ink: {{ \App\Support\Studio::accentInk($studioAccent) }}; }</style>
 </head>
 <body class="st">
+@isset($ageGate)
+    @include('age.popup', $ageGate)
+@endisset
     <div class="st-sky" aria-hidden="true">
         <span class="st-orb st-orb--a"></span><span class="st-orb st-orb--b"></span>
         <span class="st-mono">{{ $studioInitials }}</span>

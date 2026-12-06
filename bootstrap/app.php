@@ -2,6 +2,7 @@
 
 use App\Domains\Payments\CheckoutException;
 use App\Domains\Scheduling\SchedulingException;
+use App\Http\Middleware\AgeVerified;
 use App\Http\Middleware\EnsureCustomer;
 use App\Http\Middleware\EnsureModuleActive;
 use App\Http\Middleware\EnsureTenantIsAvailable;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'module' => EnsureModuleActive::class,
             'customer' => EnsureCustomer::class,
             'locale' => SetPublicLocale::class,
+            'age' => AgeVerified::class,
         ]);
 
         // Webhooks de gateway chegam sem sessão: autenticados pelo token

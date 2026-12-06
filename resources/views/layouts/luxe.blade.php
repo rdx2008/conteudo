@@ -24,6 +24,9 @@
     @stack('head')
 </head>
 <body class="lx">
+@isset($ageGate)
+    @include('age.popup', $ageGate)
+@endisset
     <div class="lx-grain" aria-hidden="true"></div>
     @yield('content')
     @stack('body')

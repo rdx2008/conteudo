@@ -47,8 +47,6 @@
                     <dt class="text-ink-muted">{{ __('Sinal pago') }}</dt>
                     <dd class="font-medium tabular-nums text-success">{{ $money($booking->paid_cents) }} · {{ __('falta :valor no dia', ['valor' => $money($booking->price_cents - $booking->paid_cents)]) }}</dd>
                 @endif
-                <dt class="text-ink-muted">{{ __('Nome') }}</dt>
-                <dd>{{ $booking->customer->name }}</dd>
             </dl>
 
             @if ($booking->status === BookingStatus::Pending)

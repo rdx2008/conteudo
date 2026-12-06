@@ -209,7 +209,8 @@ final class Checkout
 
         $customer = $order->customer;
         // Estrangeiro sem CPF: só no cartão e só com a opção ligada por ela.
-        $foreign = $foreign && ($cpf === null || $cpf === '') && ! Cpf::isValid($customer->document);
+        $foreign = $foreign && ($cpf === null || $cpf === '');
+        $digits = null;
 
         if ($foreign) {
             if (! $this->acceptsForeignPayers()) {
@@ -220,12 +221,12 @@ final class Checkout
                 throw new CheckoutException('Sem CPF, o pagamento online é só no cartão.');
             }
         } else {
-            $this->rememberCpf($customer, $cpf);
+            $digits = $this->validCpf($cpf);
         }
 
         try {
             $client = $this->payments->client();
-            $customerId = $this->asaasCustomer($customer, $foreign);
+            $customerId = $this->asaasCustomer($customer, $digits);
             $tz = $this->current->getOrFail()->timezone;
 
             $charge = $client->createCharge(
@@ -434,51 +435,49 @@ final class Checkout
         }
     }
 
-    private function rememberCpf(Customer $customer, ?string $cpf): void
+    /**
+     * CPF digitado na hora de pagar. Vai só para o Asaas, que exige o
+     * documento na cobrança: a plataforma não guarda.
+     */
+    private function validCpf(?string $cpf): string
     {
-        if ($cpf === null || $cpf === '') {
-            if (! Cpf::isValid($customer->document)) {
-                throw new CheckoutException('Informe um CPF válido para gerar a cobrança.');
-            }
-
-            return;
+        if ($cpf === null || trim($cpf) === '') {
+            throw new CheckoutException('Informe um CPF válido para gerar a cobrança.');
         }
 
         if (! Cpf::isValid($cpf)) {
             throw new CheckoutException('CPF inválido. Confira os números.');
         }
 
-        $digits = Cpf::digits($cpf);
-
-        if ($customer->document !== $digits) {
-            // CPF novo: o cliente no Asaas é recriado com o documento certo.
-            $customer->forceFill(['document' => $digits, 'asaas_customer_id' => null])->save();
-        }
+        return Cpf::digits($cpf);
     }
 
-    /** Cliente na conta Asaas da profissional, criado uma vez e lembrado. */
-    private function asaasCustomer(Customer $customer, bool $foreign = false): string
+    /**
+     * Cliente na conta Asaas dela. Com CPF, reaproveita o cadastro que já
+     * existe lá com o mesmo documento; sem CPF (estrangeiro), cria um
+     * pagador estrangeiro, e o cartão pede os dados do titular na página
+     * segura do Asaas.
+     */
+    private function asaasCustomer(Customer $customer, ?string $cpf): string
     {
-        $existing = $customer->getAttribute('asaas_customer_id');
+        $client = $this->payments->client();
 
-        if (is_string($existing) && $existing !== '') {
-            return $existing;
+        if ($cpf !== null) {
+            $existing = $client->findCustomerByCpf($cpf);
+
+            if ($existing !== null) {
+                return $existing;
+            }
         }
 
-        $id = $this->payments->client()->createCustomer([
+        return $client->createCustomer([
             'name' => $customer->name,
-            // Pagador estrangeiro do Asaas: sem CPF, o cartão pede os dados
-            // do titular na página segura deles.
-            'cpfCnpj' => $foreign ? null : (string) $customer->document,
-            'foreignCustomer' => $foreign ? true : null,
+            'cpfCnpj' => $cpf,
+            'foreignCustomer' => $cpf === null ? true : null,
             'email' => $customer->email,
             'mobilePhone' => $customer->phone !== null ? Cpf::digits($customer->phone) : null,
             'externalReference' => 'customer:'.$customer->id,
         ]);
-
-        $customer->forceFill(['asaas_customer_id' => $id])->save();
-
-        return $id;
     }
 
     /** Ela aceita cliente estrangeiro sem CPF (cartão na página do Asaas)? */

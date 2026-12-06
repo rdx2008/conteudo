@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\AgeGateController;
 use App\Http\Controllers\Directory\DirectoryController;
 use Illuminate\Support\Facades\Route;
+
+// Verificação de maior idade (resultado da selfie feita no celular).
+Route::post('/verificar-idade', AgeGateController::class)->middleware('throttle:30,1')->name('age.verify');
 
 // Portal de anúncios da rede (escopo P9).
 Route::get('/', [DirectoryController::class, 'index'])->name('home');

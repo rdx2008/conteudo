@@ -159,7 +159,8 @@ describe('campanhas e reativação', function () {
             ->and($logs[0]->channel->value)->toBe('whatsapp')
             ->and($logs[0]->body)->toContain('Oi, Bia!')
             ->and($logs[0]->body)->toContain('Para não receber mais avisos')
-            ->and($logs[0]->body)->toContain('/conta/acesso')
+            ->and($logs[0]->body)->toContain('/conta/mensagens/')
+            ->and($logs[0]->body)->not->toContain('/conta/acesso')
             ->and($logs[0]->fallback_email)->toBeNull();
 
         expect(app(Campaigns::class)->results($campaign))->toBe(['queued' => 2, 'sent' => 0, 'failed' => 0]);

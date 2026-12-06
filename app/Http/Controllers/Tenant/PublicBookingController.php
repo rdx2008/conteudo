@@ -161,6 +161,12 @@ final class PublicBookingController extends Controller
             notes: $data['notes'] ?? null,
         );
 
+        // Cliente novo já fica com a conta aberta neste aparelho: volta e
+        // remarca sem pedir link. E-mail que já existia não entra sozinho.
+        if ($logged === null && $customer->wasRecentlyCreated) {
+            $this->auth->login($customer);
+        }
+
         if ($request->session()->pull('booking_origin') === 'diretorio') {
             $booking->forceFill(['origin' => 'diretorio'])->save();
         }

@@ -60,17 +60,59 @@ final class AccountController extends Controller
         return back()->with('success', 'Se este e-mail tiver cadastro, enviamos um link de acesso pelo WhatsApp e por e-mail. Ele vale por 30 minutos.');
     }
 
-    /** Link mágico: assinatura validada pelo middleware "signed:relative". */
-    public function access(Request $request, Customer $customer): RedirectResponse
+    /**
+     * Link mágico (assinatura validada pelo "signed:relative"). Abrir não
+     * gasta o link: a prévia automática do WhatsApp e do e-mail também abre.
+     * A página entra sozinha num instante (POST), sem nada para digitar.
+     */
+    public function access(Request $request, Customer $customer): View|RedirectResponse
     {
         abort_if($customer->is_blocked, 403);
 
-        $this->auth->login($customer);
+        if ($this->auth->current()?->is($customer) === true) {
+            return redirect($this->target($request));
+        }
 
+        return view('tenant.account.access', [
+            'tenant' => $this->current->getOrFail(),
+            'action' => $request->getRequestUri(),
+        ]);
+    }
+
+    public function accessConfirm(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_if($customer->is_blocked, 403);
+
+        if ($this->auth->current()?->is($customer) !== true) {
+            if (! $this->auth->consume($customer, (string) $request->query('n', ''))) {
+                return to_route('account.login')->withErrors(['email' => 'Este link já foi usado ou venceu. Peça um novo abaixo, chega na hora.']);
+            }
+
+            $this->auth->login($customer);
+        }
+
+        return redirect($this->target($request));
+    }
+
+    /** Parar as mensagens: abre sem login, desliga com um toque. */
+    public function optOut(Customer $customer): View
+    {
+        return view('tenant.account.optout', ['tenant' => $this->current->getOrFail(), 'done' => false]);
+    }
+
+    public function optOutConfirm(Customer $customer, CustomerPrivacy $privacy): View
+    {
+        $privacy->setWhatsApp($customer, false);
+
+        return view('tenant.account.optout', ['tenant' => $this->current->getOrFail(), 'done' => true]);
+    }
+
+    /** Só caminho interno: nada de redirecionar para outro site. */
+    private function target(Request $request): string
+    {
         $to = (string) $request->query('para', '/conta');
 
-        // Só caminho interno: nada de redirecionar para outro site.
-        return redirect(str_starts_with($to, '/') && ! str_starts_with($to, '//') ? $to : '/conta');
+        return str_starts_with($to, '/') && ! str_starts_with($to, '//') ? $to : '/conta';
     }
 
     public function index(Wallet $wallet, VipMemberships $vip): View

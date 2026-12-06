@@ -95,7 +95,6 @@
                 @csrf
                 <h2 class="font-display text-2xl font-semibold">{{ $pix ? __('Outra forma de pagamento') : __('Forma de pagamento') }}</h2>
 
-                @if ($needsCpf)
                     @php($foreignOn = $foreignPayers && in_array(PaymentMethod::CreditCard, $methods, true))
                     @php($foreignChecked = $foreignOn && (old('foreign') !== null ? (bool) old('foreign') : $en))
                     @if ($foreignOn)
@@ -110,11 +109,8 @@
                         <label for="cpf" class="text-sm font-medium">CPF</label>
                         <input id="cpf" name="cpf" inputmode="numeric" autocomplete="off" value="{{ old('cpf') }}" @if (! $foreignChecked) required @endif maxlength="14" placeholder="000.000.000-00"
                                class="w-full rounded-lg border border-line bg-surface px-3 py-2.5 outline-none focus:border-accent" aria-describedby="cpf-dica">
-                        <p id="cpf-dica" class="text-xs text-ink-muted">{{ __('Exigido pelo banco para gerar a cobrança.') }}</p>
+                        <p id="cpf-dica" class="text-xs text-ink-muted">{{ __('Exigido pelo banco para gerar a cobrança. Não fica guardado aqui.') }}</p>
                     </div>
-                @else
-                    <p class="text-sm text-ink-muted">{{ __('CPF já informado.') }}</p>
-                @endif
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     @foreach ($methods as $method)

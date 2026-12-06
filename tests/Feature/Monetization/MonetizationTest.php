@@ -103,7 +103,7 @@ function site(string $path = '/'): string
 function loginAsCustomer(Customer $customer): void
 {
     $url = app(CustomerAuth::class)->loginUrl($customer);
-    test()->get($url)->assertRedirect('/conta');
+    test()->post($url)->assertRedirect('/conta');
 }
 
 function passAgeGate(): void
@@ -209,10 +209,16 @@ describe('área do cliente', function () {
 
         $this->get(str_replace('para=%2Fconta', 'para=%2Fpacotes', $url))->assertForbidden();
 
-        $this->get($url)->assertRedirect('/conta');
+        // Abrir (ou a prévia do WhatsApp) não gasta o link nem entra.
+        $this->get($url)->assertOk()->assertSee('Entrando na sua conta');
+        $this->get(site('conta'))->assertRedirect(site('conta/entrar'));
+
+        $this->post($url)->assertRedirect('/conta');
         $this->get(site('conta'))->assertOk()->assertSee('Olá, Carla');
 
+        // Uso único: depois de sair, o mesmo link não abre a conta de novo.
         $this->post(site('conta/sair'));
+        $this->post($url)->assertRedirect(site('conta/entrar'));
         $this->get(site('conta'))->assertRedirect(site('conta/entrar'));
 
         $this->travel(31)->minutes();
@@ -226,6 +232,7 @@ describe('área do cliente', function () {
         $url = app(CustomerAuth::class)->loginUrl($stranger);
 
         $this->get($url)->assertNotFound();
+        $this->post($url)->assertNotFound();
     });
 
     it('agenda pelo site usando os créditos, logado', function () {

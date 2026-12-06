@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Scheduling\SchedulingSettings;
+use App\Http\Middleware\AgeVerified;
 use App\Models\Tenant;
 use App\Models\WorkingHour;
 use App\Support\Tenancy\CurrentTenant;
@@ -11,6 +12,11 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(function () {
+        // Idade já confirmada por selfie: os testes de cada página não
+        // passam pela verificação (ela tem os próprios testes).
+        $this->withCookie(AgeVerified::COOKIE, (string) CarbonImmutable::create(2100)->getTimestamp());
+    })
     ->in('Feature');
 
 pest()->extend(TestCase::class)->in('Unit');

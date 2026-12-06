@@ -2,6 +2,7 @@
 
 use App\Domains\Site\SiteTemplates;
 use App\Enums\Module;
+use App\Http\Controllers\AgeGateController;
 use App\Http\Controllers\Painel\AgendaController;
 use App\Http\Controllers\Painel\AvailabilityController;
 use App\Http\Controllers\Painel\CampaignController;
@@ -66,7 +67,10 @@ Route::prefix('seguranca/{token}')
     });
 
 // Site público: fora do ar se a profissional não estiver em dia.
-Route::middleware(['tenant.available', 'locale'])->group(function (): void {
+Route::middleware(['tenant.available', 'locale', 'age'])->group(function (): void {
+    // Verificação de maior idade (resultado da selfie feita no celular).
+    Route::post('/verificar-idade', AgeGateController::class)->middleware('throttle:30,1')->name('age.verify');
+
     Route::get('/', SiteController::class)->name('tenant.site');
     Route::get('/sitemap.xml', SitemapController::class)->name('tenant.sitemap');
 
@@ -113,6 +117,9 @@ Route::middleware(['tenant.available', 'locale'])->group(function (): void {
     Route::get('/conta/entrar', [AccountController::class, 'login'])->name('account.login');
     Route::post('/conta/entrar', [AccountController::class, 'sendLink'])->middleware('throttle:customer-login')->name('account.login.send');
     Route::get('/conta/acesso/{customer}', [AccountController::class, 'access'])->middleware('signed:relative')->name('account.access');
+    Route::post('/conta/acesso/{customer}', [AccountController::class, 'accessConfirm'])->middleware(['signed:relative', 'throttle:customer-login'])->name('account.access.confirm');
+    Route::get('/conta/mensagens/{customer}', [AccountController::class, 'optOut'])->middleware('signed:relative')->name('account.optout');
+    Route::post('/conta/mensagens/{customer}', [AccountController::class, 'optOutConfirm'])->middleware('signed:relative')->name('account.optout.confirm');
     Route::middleware('customer')->group(function (): void {
         Route::get('/conta', [AccountController::class, 'index'])->name('account.index');
         Route::post('/conta/sair', [AccountController::class, 'logout'])->name('account.logout');
