@@ -547,3 +547,12 @@ body { overflow-x: clip; }
 .lang-switch a[aria-current="true"] { background: var(--accent); color: var(--on-accent); opacity: 1; }
 .menu-mobile__lang { margin: .6rem 0 .2rem; align-self: flex-start; }
 @media (max-width: 720px) { .topbar__lang { display: none; } }
+
+/* ============ Sugestões de cidade ============ */
+.city-suggest { position: relative; }
+.suggest { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: .35rem; list-style: none; text-align: left; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); max-height: 320px; overflow-y: auto; }
+.suggest [role="option"] { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .65rem .8rem; border-radius: 10px; cursor: pointer; color: var(--heading); font-size: .95rem; }
+.suggest [role="option"] small { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.suggest [role="option"]:hover, .suggest [aria-selected="true"] { background: rgba(var(--accent-rgb), .14); }
+.suggest__empty { padding: .65rem .8rem; color: var(--muted); font-size: .9rem; }
+.hero-search.city-suggest .suggest { top: calc(100% + 8px); }

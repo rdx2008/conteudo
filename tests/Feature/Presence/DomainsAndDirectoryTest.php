@@ -260,6 +260,34 @@ it('com moderação, texto ou foto nova em anúncio aprovado volta para análise
     app(CurrentTenant::class)->set(null);
 });
 
+it('sugere cidades com anúncio enquanto digita, sem acento e sem maiúscula', function () {
+    publishedListing($this->tenant);
+    $bia = TenantFactory::provisioned(plan: $this->plan, slug: 'bia');
+    $listing = publishedListing($bia);
+    $listing->city()->associate(City::findOrCreateByName('Curitiba', 'PR'))->save();
+    City::findOrCreateByName('Santos', 'SP'); // sem anúncio: não aparece
+
+    $this->getJson(hostUrl('directory', 'cidades?q=SAO'))->assertOk()
+        ->assertExactJson([['name' => 'São Paulo', 'state' => 'SP', 'url' => hostUrl('directory', 'sao-paulo-sp'), 'total' => 1]]);
+    $this->getJson(hostUrl('directory', 'cidades?q=paulo'))->assertJsonPath('0.name', 'São Paulo');
+    $this->getJson(hostUrl('directory', 'cidades?q=cur'))->assertJsonPath('0.name', 'Curitiba');
+    $this->getJson(hostUrl('directory', 'cidades?q=santos'))->assertExactJson([]);
+    $this->getJson(hostUrl('directory', 'cidades?q=s'))->assertExactJson([]);
+});
+
+it('na home não repete a busca no topo nem mostra a trilha; nas subpáginas mostra', function () {
+    publishedListing($this->tenant);
+
+    $this->get(hostUrl('directory'))->assertOk()
+        ->assertSee('id="busca-hero"', false)
+        ->assertDontSee('id="busca"', false)
+        ->assertDontSee('class="crumbs"', false);
+
+    $this->get(hostUrl('directory', 'sao-paulo-sp'))->assertOk()
+        ->assertSee('id="busca"', false)
+        ->assertSee('class="crumbs"', false);
+});
+
 it('filtra por cidade e tipo e pagina de 24 em 24', function () {
     publishedListing($this->tenant, ['Tântrica']);
     $bia = TenantFactory::provisioned(plan: $this->plan, slug: 'bia');

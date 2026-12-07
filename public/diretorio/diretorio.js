@@ -172,3 +172,97 @@ var tr = function (s) { return (window.I18N && window.I18N[s]) || s; };
     fundo.addEventListener('click', function () { set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && form.classList.contains('is-open')) set(false); });
 })();
+
+/* Busca de cidade com sugestões enquanto digita (topo, menu e home). Enter
+   sem escolher segue para /buscar, que acha a cidade mais próxima. */
+(function () {
+    var inputs = document.querySelectorAll('[data-city-suggest]');
+    if (!inputs.length) return;
+    var endpoint = '/cidades';
+    var seq = 0;
+
+    inputs.forEach(function (input, n) {
+        var form = input.form;
+        var list = document.createElement('ul');
+        var id = 'cidades-' + n;
+        var items = [];
+        var active = -1;
+        var timer;
+
+        list.id = id;
+        list.className = 'suggest';
+        list.setAttribute('role', 'listbox');
+        list.hidden = true;
+        form.appendChild(list);
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-controls', id);
+        input.setAttribute('aria-expanded', 'false');
+
+        function close() {
+            list.hidden = true;
+            active = -1;
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+        }
+
+        function highlight(i) {
+            active = i;
+            list.querySelectorAll('[role="option"]').forEach(function (li, k) {
+                li.setAttribute('aria-selected', k === i ? 'true' : 'false');
+            });
+            if (i >= 0) input.setAttribute('aria-activedescendant', id + '-' + i);
+        }
+
+        function render(data) {
+            items = data;
+            list.innerHTML = '';
+            if (!data.length) {
+                var empty = document.createElement('li');
+                empty.className = 'suggest__empty';
+                empty.textContent = tr('Nenhuma cidade com anúncios');
+                list.appendChild(empty);
+            }
+            data.forEach(function (c, i) {
+                var li = document.createElement('li');
+                li.id = id + '-' + i;
+                li.setAttribute('role', 'option');
+                li.setAttribute('aria-selected', 'false');
+                var name = document.createElement('span');
+                name.textContent = c.name + ' · ' + c.state;
+                var total = document.createElement('small');
+                total.textContent = c.total + ' ' + (c.total === 1 ? tr('anúncio') : tr('anúncios'));
+                li.appendChild(name);
+                li.appendChild(total);
+                li.addEventListener('mousedown', function (e) { e.preventDefault(); window.location.href = c.url; });
+                list.appendChild(li);
+            });
+            list.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            active = -1;
+        }
+
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            var q = input.value.trim();
+            if (q.length < 2) { close(); return; }
+            timer = setTimeout(function () {
+                var mine = ++seq;
+                fetch(endpoint + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } })
+                    .then(function (r) { return r.ok ? r.json() : []; })
+                    .then(function (data) { if (mine === seq && input.value.trim().length >= 2) render(data); })
+                    .catch(function () {});
+            }, 180);
+        });
+
+        input.addEventListener('keydown', function (e) {
+            if (list.hidden || !items.length) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); highlight((active + 1) % items.length); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(active <= 0 ? items.length - 1 : active - 1); }
+            else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); window.location.href = items[active].url; }
+            else if (e.key === 'Escape') { close(); }
+        });
+
+        input.addEventListener('blur', function () { setTimeout(close, 120); });
+    });
+})();

@@ -46,6 +46,8 @@
 @section('content')
 <main id="conteudo" class="wrap">
 
+    {{-- Trilha só nas subpáginas: na home ela seria só "Início". --}}
+    @if ($city !== null)
     <nav class="crumbs" aria-label="{{ __('Você está em') }}">
         <a href="{{ route('directory.home') }}">{{ __('Início') }}</a>
         @if ($city !== null)
@@ -61,6 +63,7 @@
             @endif
         @endif
     </nav>
+    @endif
 
     @if (session('search_miss'))
         <p class="notice">{{ __('Não encontramos anúncios em “:busca”. Veja as cidades com profissionais abaixo.', ['busca' => session('search_miss')]) }}</p>
@@ -71,9 +74,9 @@
         <h1 class="list-title">{{ $seo['heading']['pre'] }}<em>{{ $seo['heading']['em'] }}</em>{{ $seo['heading']['post'] }}</h1>
         <p class="muted">{{ $listings->total() }} {{ $listings->total() === 1 ? __('perfil ativo') : __('perfis ativos') }}{{ $city !== null ? '' : ' '.__('em todas as cidades') }} · {{ __('atendimento com hora marcada') }}</p>
         @if ($city === null)
-            <form class="hero-search" action="{{ route('directory.search') }}" method="GET" role="search">
+            <form class="hero-search city-suggest" action="{{ route('directory.search') }}" method="GET" role="search">
                 <label class="sr" for="busca-hero">{{ __('Buscar por cidade') }}</label>
-                <input id="busca-hero" name="q" type="search" placeholder="{{ __('Em qual cidade você está?') }}" autocomplete="off">
+                <input id="busca-hero" name="q" type="search" placeholder="{{ __('Em qual cidade você está?') }}" autocomplete="off" data-city-suggest>
                 <button type="submit">{{ __('Buscar') }}</button>
             </form>
         @endif

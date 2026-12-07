@@ -19,6 +19,7 @@ use App\Models\Neighborhood;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -184,6 +185,47 @@ final class DirectoryController extends Controller
         return $city !== null
             ? redirect()->route('directory.city', $city->slug)
             : redirect()->route('directory.home')->with('search_miss', $term);
+    }
+
+    /**
+     * Cidades com anúncio no ar que combinam com o que foi digitado, para a
+     * lista de sugestões. Sem acento e sem diferença de maiúscula.
+     */
+    public function cities(Request $request): JsonResponse
+    {
+        $term = Str::slug(Str::of($request->string('q')->toString())->squish()->limit(60, '')->toString());
+
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
+
+        $counts = DirectoryListing::query()->visible()
+            ->whereNotNull('city_id')
+            ->selectRaw('city_id, count(*) as total')
+            ->groupBy('city_id')
+            ->pluck('total', 'city_id');
+
+        $cities = City::query()
+            ->whereIn('id', $counts->keys())
+            ->where(fn (Builder $q) => $q->where('slug', 'like', $term.'%')->orWhere('slug', 'like', '%-'.$term.'%'))
+            ->orderBy('name')
+            ->limit(30)
+            ->get()
+            // Começa com o termo primeiro, depois as com mais anúncios.
+            ->sortBy([
+                fn (City $a, City $b) => (int) ! str_starts_with($a->slug, $term) <=> (int) ! str_starts_with($b->slug, $term),
+                fn (City $a, City $b) => (int) $counts[$b->id] <=> (int) $counts[$a->id],
+            ])
+            ->take(8)
+            ->map(fn (City $c): array => [
+                'name' => $c->name,
+                'state' => $c->state,
+                'url' => route('directory.city', $c->slug),
+                'total' => (int) $counts[$c->id],
+            ])
+            ->values();
+
+        return response()->json($cities)->header('Cache-Control', 'public, max-age=300');
     }
 
     public function show(string $slug): View

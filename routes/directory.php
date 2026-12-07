@@ -12,6 +12,8 @@ Route::get('/', [DirectoryController::class, 'index'])->name('home');
 // Perto de mim: mapa com as profissionais que escolheram aparecer (centro do bairro).
 Route::get('/perto-de-mim', [DirectoryController::class, 'map'])->name('map');
 Route::get('/buscar', [DirectoryController::class, 'search'])->middleware('throttle:shortener')->name('search');
+// Sugestões de cidade enquanto digita (busca do topo, do menu e da home).
+Route::get('/cidades', [DirectoryController::class, 'cities'])->middleware('throttle:120,1')->name('cities');
 Route::get('/anuncio/{slug}', [DirectoryController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('show');
 
 Route::get('/ir/agendar/{slug}', [DirectoryController::class, 'book'])

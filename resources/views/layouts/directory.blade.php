@@ -30,16 +30,20 @@
 @endisset
 <a class="skip" href="#conteudo">{{ __('Pular para o conteúdo') }}</a>
 
+{{-- Na home a busca fica no destaque da página: o topo não repete. --}}
+@php($isHome = request()->routeIs('directory.home'))
 @php($platformUrl = (app()->isProduction() ? 'https' : request()->getScheme()).'://'.config('platform.hosts.platform').(request()->getPort() && ! in_array(request()->getPort(), [80, 443], true) ? ':'.request()->getPort() : ''))
 
 <header class="topbar">
     <div class="wrap topbar__inner">
         <a class="logo-lux" href="{{ route('directory.home') }}" aria-label="{{ __('Anúncios') }} {{ config('app.name') }}"><img src="{{ asset('plataforma/logo.png') }}" alt="" width="360" height="113"><span>{{ __('Anúncios') }}</span></a>
 
-        <form class="search" action="{{ route('directory.search') }}" method="GET" role="search">
-            <label class="sr" for="busca">{{ __('Buscar por cidade') }}</label>
-            <input id="busca" name="q" type="search" placeholder="{{ __('Buscar por cidade') }}" value="{{ request()->routeIs('directory.search') ? request('q') : '' }}" autocomplete="off">
-        </form>
+        @unless ($isHome)
+            <form class="search city-suggest" action="{{ route('directory.search') }}" method="GET" role="search">
+                <label class="sr" for="busca">{{ __('Buscar por cidade') }}</label>
+                <input id="busca" name="q" type="search" placeholder="{{ __('Buscar por cidade') }}" autocomplete="off" data-city-suggest>
+            </form>
+        @endunless
 
         <nav class="nav" aria-label="{{ __('Principal') }}">
             <a class="nav__map" href="{{ route('directory.map') }}">{{ __('Perto de mim') }}</a>
@@ -58,10 +62,12 @@
         </button>
     </div>
     <div class="menu-mobile" id="menu-mobile" hidden>
-        <form action="{{ route('directory.search') }}" method="GET" role="search" style="padding:.5rem 0">
-            <label class="sr" for="busca-m">{{ __('Buscar por cidade') }}</label>
-            <input id="busca-m" name="q" type="search" placeholder="{{ __('Buscar por cidade') }}" style="width:100%;padding:.6rem 1rem;border-radius:999px;border:0;font:inherit">
-        </form>
+        @unless ($isHome)
+            <form class="city-suggest" action="{{ route('directory.search') }}" method="GET" role="search" style="padding:.5rem 0">
+                <label class="sr" for="busca-m">{{ __('Buscar por cidade') }}</label>
+                <input id="busca-m" name="q" type="search" placeholder="{{ __('Buscar por cidade') }}" autocomplete="off" data-city-suggest style="width:100%;padding:.6rem 1rem;border-radius:999px;border:0;font:inherit">
+            </form>
+        @endunless
         <a href="{{ route('directory.home') }}">{{ __('Todas as cidades') }}</a>
         <a href="{{ route('directory.map') }}">{{ __('Perto de mim') }}</a>
         <a href="{{ $platformUrl }}/seja-profissional">{{ __('Anunciar') }}</a>
