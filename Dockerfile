@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY vite.config.js ./
+COPY scripts ./scripts
 COPY resources ./resources
 RUN npm run build
 
